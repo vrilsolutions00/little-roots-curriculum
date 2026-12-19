@@ -1,0 +1,4255 @@
+{
+  "standard": "Little Roots 5-Classroom QR Paper-to-Portal v2",
+  "weeks": [
+    {
+      "week": 1,
+      "theme": "Seeds & Sprouts",
+      "monday": "2027-03-01",
+      "sheets": [
+        {
+          "file": "w1/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w1/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W1|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w1/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w1/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w1/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W1|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w1/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w1/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w1/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W1|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w1/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w1/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w1/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W1|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w1/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w1/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w1/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W1|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w1/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w1/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w1/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W1|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w1/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w1/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w1/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W1|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w1/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w1/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w1/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W1|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w1/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w1/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w1/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W1|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w1/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w1/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w1/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W1|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w1/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w1/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w1/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W1|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w1/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w1/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w1/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W1|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w1/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w1/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w1/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W1|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w1/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w1/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w1/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W1|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w1/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w1/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w1/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W1|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w1/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w1/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w1/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W1|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w1/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w1/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w1/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W1|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w1/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w1/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w1/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W1|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w1/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w1/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w1/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W1|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w1/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w1/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w1/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W1|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w1/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w1/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w1/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W1|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w1/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w1/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w1/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W1|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w1/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w1/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w1/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W1|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w1/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w1/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w1/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W1|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w1/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w1/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W1|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w1/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W1|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w1/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W1|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "theme": "Rain, Puddles & Mud",
+      "monday": "2027-03-08",
+      "sheets": [
+        {
+          "file": "w2/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w2/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W2|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w2/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w2/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w2/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W2|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w2/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w2/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w2/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W2|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w2/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w2/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w2/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W2|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w2/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w2/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w2/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W2|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w2/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w2/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w2/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W2|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w2/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w2/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w2/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W2|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w2/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w2/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w2/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W2|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w2/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w2/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w2/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W2|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w2/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w2/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w2/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W2|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w2/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w2/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w2/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W2|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w2/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w2/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w2/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W2|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w2/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w2/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w2/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W2|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w2/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w2/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w2/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W2|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w2/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w2/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w2/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W2|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w2/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w2/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w2/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W2|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w2/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w2/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w2/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W2|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w2/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w2/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w2/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W2|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w2/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w2/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w2/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W2|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w2/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w2/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w2/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W2|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w2/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w2/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w2/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W2|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w2/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w2/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w2/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W2|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w2/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w2/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w2/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W2|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w2/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w2/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w2/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W2|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w2/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w2/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W2|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w2/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W2|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w2/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W2|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    },
+    {
+      "week": 3,
+      "theme": "Birds & Nests",
+      "monday": "2027-03-15",
+      "sheets": [
+        {
+          "file": "w3/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w3/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W3|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w3/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w3/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w3/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W3|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w3/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w3/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w3/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W3|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w3/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w3/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w3/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W3|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w3/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w3/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w3/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W3|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w3/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w3/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w3/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W3|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w3/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w3/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w3/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W3|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w3/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w3/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w3/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W3|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w3/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w3/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w3/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W3|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w3/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w3/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w3/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W3|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w3/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w3/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w3/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W3|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w3/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w3/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w3/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W3|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w3/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w3/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w3/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W3|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w3/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w3/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w3/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W3|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w3/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w3/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w3/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W3|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w3/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w3/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w3/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W3|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w3/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w3/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w3/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W3|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w3/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w3/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w3/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W3|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w3/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w3/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w3/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W3|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w3/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w3/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w3/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W3|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w3/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w3/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w3/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W3|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w3/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w3/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w3/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W3|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w3/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w3/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w3/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W3|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w3/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w3/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w3/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W3|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w3/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w3/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W3|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w3/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W3|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w3/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W3|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "theme": "He Is Risen: New Life",
+      "monday": "2027-03-22",
+      "sheets": [
+        {
+          "file": "w4/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w4/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W4|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w4/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w4/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w4/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W4|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w4/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w4/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w4/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W4|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w4/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w4/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w4/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W4|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w4/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w4/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w4/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W4|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w4/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w4/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w4/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W4|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w4/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w4/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w4/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W4|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w4/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w4/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w4/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W4|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w4/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w4/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w4/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W4|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w4/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w4/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w4/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W4|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w4/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w4/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w4/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W4|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w4/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w4/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w4/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W4|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w4/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w4/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w4/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W4|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w4/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w4/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w4/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W4|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w4/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w4/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w4/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W4|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w4/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w4/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w4/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W4|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w4/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w4/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w4/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W4|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w4/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w4/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w4/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W4|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w4/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w4/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w4/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W4|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w4/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w4/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w4/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W4|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w4/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w4/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w4/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W4|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w4/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w4/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w4/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W4|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w4/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w4/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w4/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W4|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w4/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w4/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w4/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W4|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w4/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w4/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W4|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w4/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W4|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w4/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W4|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "theme": "Bugs & Crawlers",
+      "monday": "2027-03-29",
+      "sheets": [
+        {
+          "file": "w5/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w5/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W5|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w5/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w5/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w5/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W5|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w5/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w5/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w5/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W5|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w5/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w5/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w5/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W5|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w5/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w5/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w5/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W5|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w5/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w5/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w5/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W5|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w5/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w5/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w5/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W5|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w5/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w5/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w5/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W5|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w5/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w5/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w5/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W5|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w5/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w5/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w5/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W5|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w5/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w5/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w5/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W5|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w5/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w5/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w5/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W5|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w5/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w5/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w5/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W5|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w5/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w5/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w5/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W5|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w5/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w5/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w5/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W5|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w5/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w5/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w5/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W5|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w5/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w5/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w5/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W5|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w5/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w5/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w5/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W5|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w5/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w5/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w5/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W5|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w5/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w5/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w5/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W5|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w5/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w5/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w5/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W5|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w5/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w5/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w5/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W5|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w5/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w5/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w5/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W5|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w5/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w5/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w5/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W5|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w5/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w5/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W5|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w5/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W5|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w5/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W5|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "theme": "Rocks, Dirt & Worms",
+      "monday": "2027-04-05",
+      "sheets": [
+        {
+          "file": "w6/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w6/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W6|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w6/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w6/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w6/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W6|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w6/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w6/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w6/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W6|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w6/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w6/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w6/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W6|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w6/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w6/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w6/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W6|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w6/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w6/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w6/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W6|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w6/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w6/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w6/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W6|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w6/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w6/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w6/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W6|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w6/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w6/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w6/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W6|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w6/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w6/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w6/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W6|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w6/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w6/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w6/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W6|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w6/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w6/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w6/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W6|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w6/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w6/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w6/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W6|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w6/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w6/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w6/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W6|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w6/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w6/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w6/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W6|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w6/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w6/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w6/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W6|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w6/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w6/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w6/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W6|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w6/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w6/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w6/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W6|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w6/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w6/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w6/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W6|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w6/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w6/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w6/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W6|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w6/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w6/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w6/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W6|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w6/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w6/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w6/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W6|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w6/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w6/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w6/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W6|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w6/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w6/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w6/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W6|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w6/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w6/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W6|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w6/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W6|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w6/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W6|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "theme": "Butterflies & Change",
+      "monday": "2027-04-12",
+      "sheets": [
+        {
+          "file": "w7/c1-d1-literacy.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D1|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w7/c1-d1-math.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W7|D1|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w7/c1-d1-discovery.svg",
+          "day": 1,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D1|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w7/c2-d1-literacy.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D1|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w7/c2-d1-math.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W7|D1|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w7/c2-d1-discovery.svg",
+          "day": 1,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D1|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w7/c3-d1-literacy.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D1|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w7/c3-d1-math.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W7|D1|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w7/c3-d1-discovery.svg",
+          "day": 1,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D1|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w7/c4-d1-literacy.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D1|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w7/c4-d1-math.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W7|D1|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w7/c4-d1-discovery.svg",
+          "day": 1,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D1|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w7/c5-d1-literacy.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D1|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w7/c5-d1-math.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W7|D1|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w7/c5-d1-discovery.svg",
+          "day": 1,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D1|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w7/c1-d2-literacy.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D2|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w7/c1-d2-math.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W7|D2|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w7/c1-d2-discovery.svg",
+          "day": 2,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D2|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w7/c2-d2-literacy.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D2|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w7/c2-d2-math.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W7|D2|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w7/c2-d2-discovery.svg",
+          "day": 2,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D2|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w7/c3-d2-literacy.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D2|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w7/c3-d2-math.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W7|D2|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w7/c3-d2-discovery.svg",
+          "day": 2,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D2|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w7/c4-d2-literacy.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D2|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w7/c4-d2-math.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W7|D2|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w7/c4-d2-discovery.svg",
+          "day": 2,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D2|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w7/c5-d2-literacy.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D2|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w7/c5-d2-math.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W7|D2|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w7/c5-d2-discovery.svg",
+          "day": 2,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D2|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w7/c1-d3-literacy.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D3|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w7/c1-d3-math.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W7|D3|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w7/c1-d3-discovery.svg",
+          "day": 3,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D3|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w7/c2-d3-literacy.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D3|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w7/c2-d3-math.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W7|D3|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w7/c2-d3-discovery.svg",
+          "day": 3,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D3|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w7/c3-d3-literacy.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D3|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w7/c3-d3-math.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W7|D3|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w7/c3-d3-discovery.svg",
+          "day": 3,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D3|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w7/c4-d3-literacy.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D3|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w7/c4-d3-math.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W7|D3|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w7/c4-d3-discovery.svg",
+          "day": 3,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D3|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w7/c5-d3-literacy.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D3|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w7/c5-d3-math.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W7|D3|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w7/c5-d3-discovery.svg",
+          "day": 3,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D3|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w7/c1-d4-literacy.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D4|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w7/c1-d4-math.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W7|D4|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w7/c1-d4-discovery.svg",
+          "day": 4,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D4|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w7/c2-d4-literacy.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D4|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w7/c2-d4-math.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W7|D4|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w7/c2-d4-discovery.svg",
+          "day": 4,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D4|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w7/c3-d4-literacy.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D4|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w7/c3-d4-math.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W7|D4|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w7/c3-d4-discovery.svg",
+          "day": 4,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D4|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w7/c4-d4-literacy.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D4|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w7/c4-d4-math.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W7|D4|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w7/c4-d4-discovery.svg",
+          "day": 4,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D4|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w7/c5-d4-literacy.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D4|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w7/c5-d4-math.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W7|D4|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w7/c5-d4-discovery.svg",
+          "day": 4,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D4|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        },
+        {
+          "file": "w7/c1-d5-literacy.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D5|C1|LITERACY|MASTER",
+          "tn_elds": "LE.13-24.1"
+        },
+        {
+          "file": "w7/c1-d5-math.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "MATH",
+          "qr": "LR|W7|D5|C1|MATH|MASTER",
+          "tn_elds": "MA.13-24.1"
+        },
+        {
+          "file": "w7/c1-d5-discovery.svg",
+          "day": 5,
+          "classroom": 1,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D5|C1|DISCOVERY|MASTER",
+          "tn_elds": "S.13-24.1"
+        },
+        {
+          "file": "w7/c2-d5-literacy.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D5|C2|LITERACY|MASTER",
+          "tn_elds": "LE.25-36.2"
+        },
+        {
+          "file": "w7/c2-d5-math.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "MATH",
+          "qr": "LR|W7|D5|C2|MATH|MASTER",
+          "tn_elds": "MA.25-36.2"
+        },
+        {
+          "file": "w7/c2-d5-discovery.svg",
+          "day": 5,
+          "classroom": 2,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D5|C2|DISCOVERY|MASTER",
+          "tn_elds": "S.25-36.1"
+        },
+        {
+          "file": "w7/c3-d5-literacy.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D5|C3|LITERACY|MASTER",
+          "tn_elds": "LE.37-48.3"
+        },
+        {
+          "file": "w7/c3-d5-math.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "MATH",
+          "qr": "LR|W7|D5|C3|MATH|MASTER",
+          "tn_elds": "MA.37-48.2"
+        },
+        {
+          "file": "w7/c3-d5-discovery.svg",
+          "day": 5,
+          "classroom": 3,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D5|C3|DISCOVERY|MASTER",
+          "tn_elds": "S.37-48.1"
+        },
+        {
+          "file": "w7/c4-d5-literacy.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D5|C4|LITERACY|MASTER",
+          "tn_elds": "PK.FL.PA.2"
+        },
+        {
+          "file": "w7/c4-d5-math.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "MATH",
+          "qr": "LR|W7|D5|C4|MATH|MASTER",
+          "tn_elds": "PK.CC.B.4"
+        },
+        {
+          "file": "w7/c4-d5-discovery.svg",
+          "day": 5,
+          "classroom": 4,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D5|C4|DISCOVERY|MASTER",
+          "tn_elds": "PK.RL.KID.2"
+        },
+        {
+          "file": "w7/c5-d5-literacy.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "LITERACY",
+          "qr": "LR|W7|D5|C5|LITERACY|MASTER",
+          "tn_elds": "K.FL.PWR.3"
+        },
+        {
+          "file": "w7/c5-d5-math.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "MATH",
+          "qr": "LR|W7|D5|C5|MATH|MASTER",
+          "tn_elds": "K.OA.A.1"
+        },
+        {
+          "file": "w7/c5-d5-discovery.svg",
+          "day": 5,
+          "classroom": 5,
+          "subject": "DISCOVERY",
+          "qr": "LR|W7|D5|C5|DISCOVERY|MASTER",
+          "tn_elds": "K.W.TTP.2"
+        }
+      ]
+    }
+  ],
+  "total_sheets": 525
+}
