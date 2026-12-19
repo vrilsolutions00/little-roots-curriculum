@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { StaffView } from '../data/types'
 import { useStaff } from '../state/StaffContext'
 import { CurriculumView } from '../views/CurriculumView'
@@ -9,6 +10,12 @@ import { StaffShell } from './StaffShell'
 
 export function StaffPortal({ view }: { view: StaffView }) {
   const { preset, login } = useStaff()
+
+  useEffect(() => {
+    if (!preset && window.location.hash !== '#/staff') {
+      window.location.hash = '#/staff'
+    }
+  }, [preset])
 
   if (!preset) {
     return <StaffLogin onEnter={login} />
