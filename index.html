@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Little Roots Academy Ages 2–6 curriculum explorer, paper-to-portal QR worksheets, and classroom portal mockups."
+      content="Little Roots Academy staff portal for teachers and directors, plus a separate parent portal for daily check-in, worksheets, and home activities."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,12 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <title>Little Roots Academy — Curriculum & Portal Mockups</title>
+    <title>Little Roots Academy — Staff & Parent Portals</title>
+    <script>
+      if (!location.hash || location.hash === '#' || location.hash === '#/') {
+        location.replace(location.pathname + location.search + '#/staff')
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -11,12 +11,20 @@ const accessories = [
 type MiniStudioProps = {
   child: Child
   onClose: () => void
+  onPointsChange?: (points: number) => void
 }
 
-export function MiniStudio({ child, onClose }: MiniStudioProps) {
+export function MiniStudio({ child, onClose, onPointsChange }: MiniStudioProps) {
   const [step, setStep] = useState<'snap' | 'mini' | 'shop'>('snap')
   const [points, setPoints] = useState(child.sproutPoints)
   const [owned, setOwned] = useState<string[]>([])
+
+  function spend(cost: number, id: string) {
+    const next = points - cost
+    setOwned((current) => [...current, id])
+    setPoints(next)
+    onPointsChange?.(next)
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1c1917]/35 p-4 md:items-center">
@@ -51,7 +59,7 @@ export function MiniStudio({ child, onClose }: MiniStudioProps) {
 
         {step === 'mini' ? (
           <div className="mt-6 text-center">
-            <Avatar file={child.avatar} alt={child.name} size={140} className="mx-auto" />
+            <Avatar file={child.avatar} alt={child.name} size={140} ring={child.ring} className="mx-auto" />
             <p className="mt-4 text-sm text-muted">Photo transformed into {child.firstName}’s 3D Mini.</p>
             <button
               type="button"
@@ -66,7 +74,7 @@ export function MiniStudio({ child, onClose }: MiniStudioProps) {
         {step === 'shop' ? (
           <div className="mt-6">
             <div className="flex items-center justify-center gap-3">
-              <Avatar file={child.avatar} alt={child.name} size={88} />
+              <Avatar file={child.avatar} alt={child.name} size={88} ring={child.ring} />
               <p className="text-sm text-emerald">{points} Sprout Points</p>
             </div>
             <ul className="mt-5 space-y-3">
@@ -78,10 +86,7 @@ export function MiniStudio({ child, onClose }: MiniStudioProps) {
                     <button
                       type="button"
                       disabled={has || points < item.cost}
-                      onClick={() => {
-                        setOwned((current) => [...current, item.id])
-                        setPoints((value) => value - item.cost)
-                      }}
+                      onClick={() => spend(item.cost, item.id)}
                       className="text-sm text-emerald disabled:text-muted"
                     >
                       {has ? 'Wearing' : `${item.cost} pts`}
