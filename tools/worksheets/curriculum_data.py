@@ -456,3 +456,18 @@ def tonight_at_home(week_theme: str, focus: str, word: str, classroom_id: int, s
     if subject == "MATH":
         return f"Make up one quick “{week_theme}” story problem at dinner (e.g., 4 + 3 or 8 − 2) and let your child solve it aloud."
     return f"Ask your child to share their Discovery Journal sentence and explain one label from today’s “{focus}” diagram."
+
+
+ROOTED_MOMENTS = {
+    1: "Take 3 slow 'grow tall like a sprout' breaths together—curl up like a seed, then stretch fingers up to the sun.",
+    2: "Tap fingertips gently on knees like soft rain, then pause for one deep rainbow breath in and out.",
+    3: "Spread arms wide like calm bird wings, inhale slowly, and float arms down on a gentle exhale.",
+    4: "Place both hands over your heart, feel its steady beat, and name one thing you are thankful for today.",
+    5: "Walk on tiptoes like gentle ants for 10 steps, then pause and notice two quiet sounds around you.",
+    6: "Stand tall and steady like a strong rock—press both feet into the floor and take two deep belly breaths.",
+    7: "Hug your knees like a cozy chrysalis, then open wide and flutter calm butterfly wings three times.",
+}
+
+
+def rooted_moment(week_num: int) -> str:
+    return ROOTED_MOMENTS.get(week_num, "Take 3 slow, calm breaths together and notice one peaceful thing God made today.")
