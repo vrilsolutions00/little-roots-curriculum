@@ -50,7 +50,7 @@ export function StaffProvider({ children }: { children: ReactNode }) {
       setRemaining(remainingMs(current))
     }
     tick()
-    const timer = window.setInterval(tick, 15000)
+    const timer = window.setInterval(tick, 5000)
     return () => window.clearInterval(timer)
   }, [])
 

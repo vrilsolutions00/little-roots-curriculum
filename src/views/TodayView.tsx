@@ -160,8 +160,7 @@ function ChildCard({
       <button type="button" onClick={onStudio} className="flex w-full items-center gap-4 text-left">
         <Avatar file={child.avatar} alt={child.name} size={72} ring={child.ring} />
         <div>
-          <p className="font-display text-xl">{child.firstName}</p>
-          <p className="text-sm text-muted">{child.name}</p>
+          <p className="font-display text-xl">{child.name}</p>
           <p className="mt-1 inline-flex items-center gap-2 text-[12px] text-muted">
             <span className={`h-2 w-2 rounded-full ${presenceTone(child.presence)}`} />
             {presenceLabel(child.presence)}

@@ -61,41 +61,39 @@ export function CurriculumView() {
           })}
         </div>
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search themes, verses, or daily focus"
-            className="w-full rounded-full bg-white px-5 py-3 text-sm text-ink shadow-[var(--shadow-soft)] outline-none placeholder:text-muted md:max-w-sm"
-          />
-          <div className="flex flex-wrap gap-2">
-            {seasons.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setSeason(item)}
-                className={`rounded-full px-3 py-2 text-[13px] ${
-                  season === item ? 'bg-emerald-soft text-emerald' : 'text-muted'
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {quarters.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setQuarter(item)}
-                className={`rounded-full px-3 py-2 text-[13px] ${
-                  quarter === item ? 'bg-emerald-soft text-emerald' : 'text-muted'
-                }`}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search themes, verses, or daily focus"
+          className="w-full rounded-full bg-white px-5 py-3 text-sm text-ink shadow-[var(--shadow-soft)] outline-none placeholder:text-muted md:max-w-sm"
+        />
+        <div className="flex flex-wrap gap-2">
+          {seasons.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setSeason(item)}
+              className={`rounded-full px-3 py-2 text-[13px] ${
+                season === item ? 'bg-emerald-soft text-emerald' : 'text-muted'
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {quarters.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setQuarter(item)}
+              className={`rounded-full px-3 py-2 text-[13px] ${
+                quarter === item ? 'bg-emerald-soft text-emerald' : 'text-muted'
+              }`}
+            >
+              {item}
+            </button>
+          ))}
         </div>
       </div>
 

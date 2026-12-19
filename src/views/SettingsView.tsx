@@ -1,7 +1,9 @@
+import { DemoSwitch } from '../components/DemoSwitch'
 import { ScopeToggle } from '../components/ScopeToggle'
 import { classroomById, classrooms } from '../data/classrooms'
 import { staffById, staffProfiles } from '../data/staff'
 import type { ClassroomId, StaffRoleId } from '../data/types'
+import { parentPath } from '../lib/hash'
 import { formatRemaining } from '../lib/preset'
 import { useStaff } from '../state/StaffContext'
 
@@ -31,7 +33,10 @@ export function SettingsView() {
         </div>
         <button
           type="button"
-          onClick={signOut}
+          onClick={() => {
+            signOut()
+            window.location.hash = '#/staff'
+          }}
           className="mt-5 rounded-full bg-canvas px-5 py-3 text-sm text-ink"
         >
           Reset preset / Sign Out
@@ -83,6 +88,10 @@ export function SettingsView() {
           })}
         </div>
       </section>
+
+      <p className="mt-8">
+        <DemoSwitch href={parentPath()} label="Switch to Parent View" />
+      </p>
     </div>
   )
 }

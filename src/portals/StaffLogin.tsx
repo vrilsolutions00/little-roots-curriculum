@@ -118,7 +118,7 @@ export function StaffLogin({ onEnter }: StaffLoginProps) {
         </button>
         <p className="mt-3 text-[13px] text-muted">This lock stays on this device for 12 hours, then asks again.</p>
       </div>
-      <DemoSwitch href={parentPath()} label="Switch to Parent View" />
+      <DemoSwitch href={parentPath()} label="Switch to Parent View" floating />
     </div>
   )
 }

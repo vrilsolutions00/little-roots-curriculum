@@ -155,7 +155,7 @@ function MasterSheet({
 function CubbySheet({ roster }: { roster: RosterChild[] }) {
   return (
     <SheetChrome kicker="Cubby QR sticker sheet" title="Mini beside the code">
-      <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+      <div className="space-y-2">
         {roster.map((child) => (
           <div key={child.id} className="flex items-center gap-3 rounded-2xl bg-[#f7f4ee] px-3 py-2">
             <Avatar file={child.avatar} alt={child.name} size={40} ring={child.ring} />

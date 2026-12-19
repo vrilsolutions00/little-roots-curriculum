@@ -23,10 +23,16 @@ export function ParentPortal() {
   const points = live?.sproutPoints ?? child.sproutPoints
   const presence = live?.presence ?? 'not-yet-in'
 
-  const moments = [
-    { title: 'Circle time', note: `${child.firstName} named today’s focus: ${focus.focus}.` },
-    { title: 'Studio table', note: `${child.firstName} finished the ${week.theme.toLowerCase()} invitation with a grown-up nearby.` },
-  ]
+  const scanned = presence === 'picked-up'
+  const inCare = presence === 'homeroom' || presence === 'in-classroom'
+  const moments = scanned
+    ? [
+        { title: 'Circle time', note: `${child.firstName} named today’s focus: ${focus.focus}.` },
+        { title: 'Studio table', note: `${child.firstName} finished the ${week.theme.toLowerCase()} invitation with a grown-up nearby.` },
+      ]
+    : inCare
+      ? [{ title: 'Morning arrival', note: `${child.firstName} is settled in for the day. Moments will appear after pickup.` }]
+      : []
 
   return (
     <div className="min-h-screen bg-canvas px-4 py-6 md:py-10">
@@ -45,6 +51,9 @@ export function ParentPortal() {
             ))}
           </select>
         </label>
+        <div className="mt-2 text-right">
+          <DemoSwitch href={staffPath()} label="Switch to Staff View" />
+        </div>
 
         <div className="mt-5 overflow-hidden rounded-[36px] bg-white shadow-[var(--shadow-soft)]">
           <div className="px-6 pb-8 pt-7">
@@ -68,34 +77,44 @@ export function ParentPortal() {
             <section className="mt-8">
               <p className="text-[12px] tracking-[0.14em] text-muted uppercase">Today’s worksheets</p>
               <div className="mt-3 space-y-2">
-                {subjects.map((subject) => (
-                  <button
-                    key={subject}
-                    type="button"
-                    onClick={() => setPreview(subject)}
-                    className="flex w-full items-center justify-between rounded-2xl bg-canvas px-3 py-3 text-left"
-                  >
-                    <div>
-                      <p className="text-sm">{subject}</p>
-                      <p className="text-[12px] text-muted">
-                        {week.theme} · scanned 3:42 PM
-                      </p>
-                    </div>
-                    <QrMark value={`LR:${child.id.toUpperCase()}:${subject.toUpperCase().replace(' ', '')}:W${String(week.week).padStart(2, '0')}`} size={36} />
-                  </button>
-                ))}
+                {scanned ? (
+                  subjects.map((subject) => (
+                    <button
+                      key={subject}
+                      type="button"
+                      onClick={() => setPreview(subject)}
+                      className="flex w-full items-center justify-between rounded-2xl bg-canvas px-3 py-3 text-left"
+                    >
+                      <div>
+                        <p className="text-sm">{subject}</p>
+                        <p className="text-[12px] text-muted">{week.theme} · scanned 3:42 PM</p>
+                      </div>
+                      <QrMark value={`LR:${child.id.toUpperCase()}:${subject.toUpperCase().replace(' ', '')}:W${String(week.week).padStart(2, '0')}`} size={36} />
+                    </button>
+                  ))
+                ) : (
+                  <p className="rounded-2xl bg-canvas px-4 py-4 text-sm leading-6 text-muted">
+                    {inCare
+                      ? 'Today’s pages are in the classroom. They will appear here after the end-of-day scan.'
+                      : 'Worksheets appear after check-in and the end-of-day scan.'}
+                  </p>
+                )}
               </div>
             </section>
 
             <section className="mt-8">
               <p className="text-[12px] tracking-[0.14em] text-muted uppercase">Teacher moments</p>
               <div className="mt-3 space-y-2">
-                {moments.map((moment) => (
-                  <div key={moment.title} className="rounded-2xl bg-canvas px-4 py-3">
-                    <p className="text-sm">{moment.title}</p>
-                    <p className="text-[12px] text-muted">{moment.note}</p>
-                  </div>
-                ))}
+                {moments.length > 0 ? (
+                  moments.map((moment) => (
+                    <div key={moment.title} className="rounded-2xl bg-canvas px-4 py-3">
+                      <p className="text-sm">{moment.title}</p>
+                      <p className="text-[12px] text-muted">{moment.note}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="rounded-2xl bg-canvas px-4 py-4 text-sm text-muted">No teacher moments yet today.</p>
+                )}
               </div>
             </section>
 
@@ -108,7 +127,6 @@ export function ParentPortal() {
       </div>
 
       {preview ? <PaperPreview child={child} subject={preview} theme={week.theme} week={week.week} onClose={() => setPreview(null)} /> : null}
-      <DemoSwitch href={staffPath()} label="Switch to Staff View" />
     </div>
   )
 }
@@ -139,7 +157,19 @@ function PaperPreview({
           </div>
           <QrMark value={`LR:${child.id.toUpperCase()}:${subject.toUpperCase().replace(' ', '')}:W${String(week).padStart(2, '0')}`} size={72} />
         </div>
-        <div className="mt-6 h-36 rounded-2xl bg-[#f3efe6]" />
+        <div className="mt-6 rounded-2xl bg-[#f3efe6] p-4">
+          <p className="text-[12px] tracking-[0.14em] text-muted uppercase">{theme} invitation</p>
+          <p className="mt-2 font-display text-xl text-ink">
+            {subject === 'Literacy'
+              ? `Trace and tell one word about ${theme.toLowerCase()}.`
+              : subject === 'Math'
+                ? `Count the ${theme.toLowerCase()} pictures on the page.`
+                : subject === 'Art'
+                  ? `Draw today’s ${theme.toLowerCase()} scene.`
+                  : `Cut, glue, or pinch materials that belong with ${theme.toLowerCase()}.`}
+          </p>
+          <div className="mt-4 h-24 rounded-xl bg-white/70" />
+        </div>
         <p className="mt-4 text-sm leading-6 text-muted">
           Auto-filed from the end-of-day scan. This page belongs only to {child.firstName}’s family portal.
         </p>

@@ -1,6 +1,4 @@
-import { DemoSwitch } from '../components/DemoSwitch'
 import type { StaffView } from '../data/types'
-import { parentPath } from '../lib/hash'
 import { useStaff } from '../state/StaffContext'
 import { CurriculumView } from '../views/CurriculumView'
 import { QrView } from '../views/QrView'
@@ -17,14 +15,11 @@ export function StaffPortal({ view }: { view: StaffView }) {
   }
 
   return (
-    <>
-      <StaffShell view={view}>
-        {view === 'today' ? <TodayView /> : null}
-        {view === 'qr' ? <QrView /> : null}
-        {view === 'curriculum' ? <CurriculumView /> : null}
-        {view === 'settings' ? <SettingsView /> : null}
-      </StaffShell>
-      <DemoSwitch href={parentPath()} label="Switch to Parent View" />
-    </>
+    <StaffShell view={view}>
+      {view === 'today' ? <TodayView /> : null}
+      {view === 'qr' ? <QrView /> : null}
+      {view === 'curriculum' ? <CurriculumView /> : null}
+      {view === 'settings' ? <SettingsView /> : null}
+    </StaffShell>
   )
 }
