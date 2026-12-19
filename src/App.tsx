@@ -1,23 +1,18 @@
-import { Footer } from './components/Footer'
-import { Header } from './components/Header'
-import { CurriculumExplorer } from './sections/CurriculumExplorer'
-import { Hero } from './sections/Hero'
-import { HomeroomPortal } from './sections/HomeroomPortal'
-import { ParentPortal } from './sections/ParentPortal'
-import { PrintStudio } from './sections/PrintStudio'
+import { useHashRoute } from './hooks/useHashRoute'
+import { ParentPortal } from './portals/ParentPortal'
+import { StaffPortal } from './portals/StaffPortal'
+import { StaffProvider } from './state/StaffContext'
 
 export default function App() {
+  const route = useHashRoute()
+
+  if (route.portal === 'parent') {
+    return <ParentPortal />
+  }
+
   return (
-    <div className="min-h-screen bg-canvas">
-      <Header />
-      <main>
-        <Hero />
-        <CurriculumExplorer />
-        <PrintStudio />
-        <HomeroomPortal />
-        <ParentPortal />
-      </main>
-      <Footer />
-    </div>
+    <StaffProvider>
+      <StaffPortal view={route.view} />
+    </StaffProvider>
   )
 }

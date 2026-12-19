@@ -2,53 +2,60 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Avatar } from '../components/Avatar'
 import { QrMark } from '../components/QrMark'
 import { classroomById } from '../data/classrooms'
-import { children, subjects } from '../data/children'
-import type { Child, Subject } from '../data/types'
+import { subjects } from '../data/children'
+import type { Child, RosterChild, Subject } from '../data/types'
+import { weekForDate } from '../lib/today'
+import { useStaff } from '../state/StaffContext'
 
 type Sheet = {
   id: string
-  child: Child
+  child: RosterChild
   subject: Subject
-  kind: 'batch' | 'late'
 }
 
-const demoChild = children.find((child) => child.id === 'ava') ?? children[0]
-const demoSubject: Subject = 'Science'
-const roster = children.slice(0, 6)
-
-function childSubjectCode(child: Child, subject: Subject) {
-  return `LR:${child.id.toUpperCase()}:${subject.toUpperCase()}:W01`
+function childSubjectCode(child: Child, subject: Subject, week: number) {
+  return `LR:${child.id.toUpperCase()}:${subject.toUpperCase().replace(' ', '')}:W${String(week).padStart(2, '0')}`
 }
 
-function subjectCode(subject: Subject) {
-  return `LR:MASTER:${subject.toUpperCase()}:W01`
+function subjectCode(subject: Subject, week: number) {
+  return `LR:MASTER:${subject.toUpperCase().replace(' ', '')}:W${String(week).padStart(2, '0')}`
 }
 
 function cubbyCode(child: Child) {
   return `LR:CUBBY:${child.id.toUpperCase()}`
 }
 
-export function PrintStudio() {
+export function QrView() {
+  const { preset, visibleRoster } = useStaff()
+  const week = weekForDate()
+  const checkedIn = visibleRoster.filter(
+    (child) => child.presence === 'homeroom' || child.presence === 'in-classroom',
+  )
+  const demoChild = checkedIn[0] ?? visibleRoster[0]
+  const demoSubject: Subject = 'Literacy'
+  const classroomLabel = preset
+    ? preset.scope === 'my-classroom'
+      ? `${classroomById(preset.classroomId).label} · ${classroomById(preset.classroomId).ages}`
+      : 'All classrooms'
+    : 'All classrooms'
+
   return (
-    <section id="print" className="mx-auto max-w-6xl px-5 py-20 md:px-8">
-      <div className="max-w-2xl">
-        <p className="text-[13px] font-medium tracking-[0.18em] text-emerald uppercase">Paper to portal</p>
-        <h2 className="mt-3 font-display text-4xl text-ink md:text-5xl">Print once at 9:00. Scan once at pickup.</h2>
-        <p className="mt-4 text-[16px] leading-7 text-muted">
-          Each morning the printer lays down a named sheet for every child. Late arrivals get a blank
-          master. Cubby stickers carry the child’s Mini and personal QR so a photocopy still finds the
-          right family.
-        </p>
+    <div className="mx-auto max-w-6xl">
+      <p className="text-[13px] font-medium tracking-[0.16em] text-emerald uppercase">QR Print & Scan</p>
+      <h1 className="mt-2 font-display text-4xl text-ink">Print once at 9:00. Scan once at pickup.</h1>
+      <p className="mt-3 max-w-2xl text-[16px] leading-7 text-muted">
+        The 09:00 AM batch covers every checked-in child in the current roster scope. Late arrivals use a
+        blank master. Cubby stickers carry each Mini and personal QR.
+      </p>
+
+      <div className="mt-10 grid gap-8 lg:grid-cols-3">
+        {demoChild ? <BatchSheet child={demoChild} subject={demoSubject} week={week.week} theme={week.theme} /> : null}
+        <MasterSheet subject={demoSubject} classroomLabel={classroomLabel} week={week.week} theme={week.theme} />
+        <CubbySheet roster={visibleRoster} />
       </div>
 
-      <div className="mt-12 grid gap-8 lg:grid-cols-3">
-        <BatchSheet child={demoChild} subject={demoSubject} />
-        <MasterSheet subject={demoSubject} classroomLabel="Classroom 3 · Age 3" />
-        <CubbySheet />
-      </div>
-
-      <BatchSimulator />
-    </section>
+      <BatchSimulator roster={checkedIn} week={week.week} />
+    </div>
   )
 }
 
@@ -70,26 +77,38 @@ function SheetChrome({
   )
 }
 
-function BatchSheet({ child, subject }: { child: Child; subject: Subject }) {
+function BatchSheet({
+  child,
+  subject,
+  week,
+  theme,
+}: {
+  child: Child
+  subject: Subject
+  week: number
+  theme: string
+}) {
   const room = classroomById(child.classroomId)
   return (
     <SheetChrome kicker="09:00 AM batch sheet" title="Named for the child">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Avatar file={child.avatar} alt={child.name} size={64} />
+          <Avatar file={child.avatar} alt={child.name} size={64} ring={child.ring} />
           <div>
             <p className="font-display text-xl">{child.name}</p>
             <p className="text-sm text-muted">{room.label}</p>
             <p className="text-sm text-muted">{room.ages}</p>
-            <p className="mt-1 text-sm text-emerald">{subject} · Seeds & Sprouts</p>
+            <p className="mt-1 text-sm text-emerald">
+              {subject} · {theme}
+            </p>
           </div>
         </div>
-        <QrMark value={childSubjectCode(child, subject)} size={84} />
+        <QrMark value={childSubjectCode(child, subject, week)} size={84} />
       </div>
       <div className="mt-8 space-y-3">
         <div className="h-24 rounded-2xl bg-[#f3efe6]" />
         <p className="text-sm leading-6 text-muted">
-          Draw the seed, the roots, and the sprout. Teacher note prints under the drawing box after
+          Draw today’s {theme.toLowerCase()} invitation. Teacher note prints under the drawing box after
           circle time.
         </p>
       </div>
@@ -98,22 +117,34 @@ function BatchSheet({ child, subject }: { child: Child; subject: Subject }) {
   )
 }
 
-function MasterSheet({ subject, classroomLabel }: { subject: Subject; classroomLabel: string }) {
+function MasterSheet({
+  subject,
+  classroomLabel,
+  week,
+  theme,
+}: {
+  subject: Subject
+  classroomLabel: string
+  week: number
+  theme: string
+}) {
   return (
     <SheetChrome kicker="Blank master copy" title="One per worksheet, per room">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="font-display text-xl">Late arrival</p>
           <p className="text-sm text-muted">{classroomLabel}</p>
-          <p className="mt-1 text-sm text-emerald">{subject} · Seeds & Sprouts</p>
+          <p className="mt-1 text-sm text-emerald">
+            {subject} · {theme}
+          </p>
         </div>
-        <QrMark value={subjectCode(subject)} size={84} />
+        <QrMark value={subjectCode(subject, week)} size={84} />
       </div>
       <div className="mt-8 space-y-3">
         <div className="h-24 rounded-2xl bg-[#f3efe6]" />
         <p className="text-sm leading-6 text-muted">
-          Name line stays blank. After photocopying, the cubby QR tells the scanner which child owns
-          the page.
+          Name line stays blank. After photocopying, the cubby QR tells the scanner which child owns the
+          page.
         </p>
       </div>
       <p className="mt-6 text-[11px] tracking-wide text-muted">Subject QR · waits for cubby routing</p>
@@ -121,16 +152,16 @@ function MasterSheet({ subject, classroomLabel }: { subject: Subject; classroomL
   )
 }
 
-function CubbySheet() {
+function CubbySheet({ roster }: { roster: RosterChild[] }) {
   return (
     <SheetChrome kicker="Cubby QR sticker sheet" title="Mini beside the code">
-      <div className="space-y-2">
+      <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
         {roster.map((child) => (
           <div key={child.id} className="flex items-center gap-3 rounded-2xl bg-[#f7f4ee] px-3 py-2">
-            <Avatar file={child.avatar} alt={child.name} size={40} />
+            <Avatar file={child.avatar} alt={child.name} size={40} ring={child.ring} />
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-medium">{child.firstName}</p>
-              <p className="text-[11px] text-muted">Cubby · Classroom {child.classroomId}</p>
+              <p className="text-[11px] text-muted">Cubby · Classroom {child.assigned}</p>
             </div>
             <QrMark value={cubbyCode(child)} size={40} />
           </div>
@@ -143,18 +174,17 @@ function CubbySheet() {
   )
 }
 
-function BatchSimulator() {
+function BatchSimulator({ roster, week }: { roster: RosterChild[]; week: number }) {
   const sheets = useMemo<Sheet[]>(
     () =>
       roster.flatMap((child) =>
-        subjects.slice(0, 3).map((subject) => ({
+        subjects.map((subject) => ({
           id: `${child.id}-${subject}`,
           child,
           subject,
-          kind: 'batch' as const,
         })),
       ),
-    [],
+    [roster],
   )
 
   const [printed, setPrinted] = useState(false)
@@ -187,23 +217,28 @@ function BatchSimulator() {
         window.clearInterval(timer)
         setRunning(false)
       }
-    }, 180)
+    }, 90)
   }
 
   return (
-    <div className="surface mt-16 rounded-[32px] p-6 md:p-10">
+    <div className="surface mt-12 rounded-[32px] p-6 md:p-10">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[13px] font-medium tracking-[0.18em] text-emerald uppercase">Simulator</p>
-          <h3 className="mt-2 font-display text-3xl text-ink">09:00 batch print & end-of-day scan</h3>
+          <h2 className="mt-2 font-display text-3xl text-ink">09:00 batch print & end-of-day scan</h2>
           <p className="mt-3 max-w-xl text-[15px] leading-6 text-muted">
-            Teachers feed the stack once. Pages auto-sort by child and subject, then land in the parent
-            portal.
+            {roster.length} checked-in {roster.length === 1 ? 'child' : 'children'} · Week {week}. Teachers
+            feed the stack once. Pages auto-sort by child and subject.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={printBatch} className="rounded-full bg-emerald px-5 py-3 text-sm text-white">
-            Print 09:00 batch
+          <button
+            type="button"
+            onClick={printBatch}
+            disabled={roster.length === 0}
+            className="rounded-full bg-emerald px-5 py-3 text-sm text-white disabled:opacity-40"
+          >
+            Print 09:00 batch ({sheets.length || roster.length * subjects.length})
           </button>
           <button
             type="button"
@@ -228,7 +263,7 @@ function BatchSimulator() {
           <div className="mt-4 space-y-2">
             {(printed ? sheets : []).slice(scanned, scanned + 5).map((sheet) => (
               <div key={sheet.id} className="flex items-center gap-3 rounded-2xl bg-white px-3 py-2 shadow-[var(--shadow-soft)]">
-                <Avatar file={sheet.child.avatar} alt={sheet.child.name} size={36} />
+                <Avatar file={sheet.child.avatar} alt={sheet.child.name} size={36} ring={sheet.child.ring} />
                 <div className="flex-1">
                   <p className="text-sm">{sheet.child.firstName}</p>
                   <p className="text-[12px] text-muted">{sheet.subject}</p>
@@ -242,13 +277,13 @@ function BatchSimulator() {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid max-h-[480px] gap-3 overflow-y-auto sm:grid-cols-2">
           {roster.map((child) => {
             const filed = folders.get(child.id) ?? []
             return (
               <div key={child.id} className="rounded-[24px] bg-canvas p-4">
                 <div className="flex items-center gap-3">
-                  <Avatar file={child.avatar} alt={child.name} size={40} />
+                  <Avatar file={child.avatar} alt={child.name} size={40} ring={child.ring} />
                   <div>
                     <p className="text-sm font-medium">{child.firstName}</p>
                     <p className="text-[12px] text-muted">{filed.length} pages filed</p>

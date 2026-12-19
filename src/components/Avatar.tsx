@@ -5,10 +5,11 @@ type AvatarProps = {
   file: AvatarFile
   alt: string
   size?: number
+  ring?: string
   className?: string
 }
 
-export function Avatar({ file, alt, size, className = '' }: AvatarProps) {
+export function Avatar({ file, alt, size, ring, className = '' }: AvatarProps) {
   return (
     <img
       src={avatarSrc(file)}
@@ -16,7 +17,10 @@ export function Avatar({ file, alt, size, className = '' }: AvatarProps) {
       width={size}
       height={size}
       className={`max-w-none shrink-0 rounded-full object-cover object-top ${className}`}
-      style={size ? { width: size, height: size } : undefined}
+      style={{
+        ...(size ? { width: size, height: size } : {}),
+        ...(ring ? { boxShadow: `0 0 0 3px ${ring}` } : {}),
+      }}
     />
   )
 }
