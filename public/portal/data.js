@@ -53,6 +53,7 @@ window.LR_DATA = {
       pass: "roots2026",
       role: "parent",
       childId: "s-maya",
+      childIds: ["s-maya", "s-noah"],
       name: "Sarah Chen",
       title: "Parent · Maya Chen (Age 4, C4)",
       badge: "Growth Trends · Pre-K"
@@ -62,6 +63,7 @@ window.LR_DATA = {
       pass: "roots2026",
       role: "parent",
       childId: "s-leo",
+      childIds: ["s-leo"],
       name: "David Brooks",
       title: "Parent · Leo Brooks (Age 3, C3)",
       badge: "Age-3 Differentiated View"
@@ -91,7 +93,7 @@ window.LR_DATA = {
     ],
     b2bHooks: [
       {
-        title: "Stop looking like a babysitting log.",
+        title: "Show families the learning, under your own name.",
         desc: "Generic apps track bottles while hiding your curriculum. Showcase real student work, state-aligned milestones, and your own brand."
       },
       {
@@ -419,11 +421,63 @@ window.LR_DATA = {
   students: [
     // C1 (Age 2)
     {
-      id: "s-noah", name: "Noah Rivera", age: "2y 3m", classroomId: "C1", avatar: "./assets/avatars/mini-bear.jpg",
-      checkedIn: true, checkInTime: "7:54 AM", allergy: "None",
-      pickups: ["Elena Rivera (Mom)", "Carlos Rivera (Dad)", "Rosa Rivera (Grandma)"],
+      id: "s-noah", name: "Noah Chen", age: "2y 3m", classroomId: "C1", avatar: "./assets/avatars/mini-bear.jpg",
+      checkedIn: true, checkInTime: "7:51 AM", allergy: "None",
+      parentName: "Sarah Chen",
+      pickups: ["Sarah Chen (Mom)", "Kevin Chen (Dad)", "Aunt Mei Lin"],
       lastCare: "Meal · 11:40 AM",
-      stages: { literacy: 2, math: 2, motor: 2, sensory: 3 }
+      joyCount: 1,
+      tuitionStatus: "Auto-Pay Active · Sibling Plan",
+      stages: { literacy: 2, math: 2, motor: 2, sensory: 3 },
+      careTimeline: [
+        { time: "7:51 AM", type: "Check-In", note: "Arrived with big sister Maya; hugged Bear Mini badge." },
+        { time: "9:15 AM", type: "Sensory Ritual", note: "Stretched tall like a seed during Warm Palms warm-up." },
+        { time: "11:40 AM", type: "Lunch", note: "Ate soft peaches, turkey, and sipped full water cup." },
+        { time: "12:25 PM", type: "Rest", note: "Settled smoothly on cot for afternoon nap." }
+      ],
+      trends6: {
+        labels: ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5", "Wk 6"],
+        literacy: [1.3, 1.5, 1.7, 1.9, 2.1, 2.3],
+        math:     [1.4, 1.6, 1.8, 2.0, 2.2, 2.4],
+        motor:    [1.2, 1.4, 1.7, 1.9, 2.1, 2.3],
+        sensory:  [1.8, 2.1, 2.4, 2.6, 2.9, 3.1],
+        milestones: [
+          { wk: "Wk 1", domain: "Fine Motor", text: "Week 1: Explored big-grip dot daubers with hand guidance." },
+          { wk: "Wk 3", domain: "Early Math", text: "Week 3: Matched big vs. small garden leaves with 2 choices." },
+          { wk: "Wk 5", domain: "Sensory & Calm", text: "Week 5: Used 3 gentle 'smell the sprout' breaths at clean-up." },
+          { wk: "Wk 6", domain: "Literacy", text: "Week 6: Pointed to and named 4 garden picture words at circle time." }
+        ]
+      },
+      trends12: {
+        labels: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12"],
+        literacy: [1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.9,2.0,2.2,2.3],
+        math:     [1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,2.0,2.1,2.3,2.4],
+        motor:    [1.0,1.1,1.1,1.2,1.3,1.4,1.6,1.7,1.9,2.0,2.2,2.3],
+        sensory:  [1.3,1.4,1.5,1.6,1.8,2.0,2.2,2.4,2.6,2.8,3.0,3.1]
+      },
+      thenNow: {
+        thenLabel: "6 Weeks Ago · Week 1",
+        thenCaption: "Wide whole-arm dauber taps, needed gentle hand cue to aim near circles.",
+        nowLabel: "This Week · Week 6",
+        nowCaption: "Steady two-hand paper hold, landing big green dots right inside the sprout circles!"
+      },
+      completedWork: [
+        {
+          id: "cw-noah-1",
+          date: "Today · 10:35 AM",
+          subject: "Sensory & Shapes",
+          title: "Seeds & Sprouts — Big-Grip Dot Dauber Match",
+          tnCode: "Early Math · Sorting",
+          support: "Light Prompt",
+          skills: ["Matched big & small seeds", "Steady palmar dauber grip", "Stayed engaged for full activity"],
+          teacherNote: "Noah beamed every time a green dot landed inside a sprout circle!"
+        }
+      ],
+      tonightAtHome: {
+        title: "2-Minute Floor Play: Big & Small",
+        prompt: "Hold up one big spoon and one baby spoon at dinner and let Noah tap which one is 'big' and which one is 'little.'",
+        rootedMoment: "Rub warm palms together before pajamas and stretch arms high like a growing sprout."
+      }
     },
     {
       id: "s-lily", name: "Lily Patel", age: "2y 5m", classroomId: "C1", avatar: "./assets/avatars/mini-bunny.jpg",
