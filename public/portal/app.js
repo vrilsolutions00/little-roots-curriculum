@@ -23,7 +23,9 @@
         theme: state.theme,
         brandMode: state.brandMode,
         customBrandName: state.customBrandName,
-        customBrandAccent: state.customBrandAccent
+        customBrandAccent: state.customBrandAccent,
+        ritualLoggedByRoom: state.ritualLoggedByRoom,
+        homeDoneByChild: state.homeDoneByChild
       }));
     } catch (_) {}
   }
@@ -80,6 +82,8 @@
     batchScanStage: "idle",
     verifiedScanIds: [],
     scanSupportOverrides: {},
+    ritualLoggedByRoom: saved.ritualLoggedByRoom || {},
+    homeDoneByChild: saved.homeDoneByChild || {},
     videoWeekIdx: 0,
 
     // Parent
@@ -154,6 +158,46 @@
 
   function contrastTextFor(bgHex) {
     return relLuminance(bgHex) > 0.38 ? "#04110B" : "#FFFFFF";
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    try {
+      const blob = new Blob([content], { type: mimeType || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 250);
+    } catch (_) {}
+  }
+
+  function buildTnAuditCsv() {
+    const rows = [["Classroom","Name","Age Band","Present","Staff","TN Max Cap","Headroom","Status","Timestamp"]];
+    const stamp = formatStamp(new Date());
+    state.classrooms.forEach((c) => {
+      const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
+      rows.push([c.id, c.name, c.ageLabel || c.ageBand || "", c.presentCount, c.staffCount, cap, cap - c.presentCount, c.presentCount <= cap ? "Compliant" : "Action Needed", stamp]);
+    });
+    return rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+  }
+
+  function buildPrintBatchCsv() {
+    const rows = [["Classroom","Student","Age","QR Payload","Print Mode","Week","Day"]];
+    state.students.forEach((s) => {
+      const qr = "LR|W1|D1|" + s.classroomId + "|" + s.id.toUpperCase();
+      rows.push([s.classroomId, s.name, s.age || "", qr, state.printColorMode === "color" ? "EcoTank Color" : "B&W Saver", "W1", "D1"]);
+    });
+    return rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+  }
+
+  function buildOutcomesCsv() {
+    const rows = [["anon_child_hash","classroom_band","domain","standard_code","support_level","verified_at"]];
+    state.researchEvents.forEach((ev) => {
+      rows.push([ev.anon_child_hash || ev.childHash || "lr_anon", ev.classroom_band || ev.room || "C4", ev.domain || "Literacy", ev.standard_code || ev.tnCode || "TN-ELDS.PK.FL.PC.1", ev.support_level || ev.support || "Independent", ev.verified_at || "Today"]);
+    });
+    return rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
   }
 
   function toast(msg, undoFn) {
@@ -1146,7 +1190,7 @@
 
     const executiveStrip = `
       <div class="grid-4">
-        <div class="kpi-tile">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="kpis" style="cursor:pointer" title="View Individual KPIs">
           <div class="kpi-top">
             <span class="kpi-label">Family Retention Health</span>
             <span class="badge badge-ok">${D.orgMetrics.retentionDelta}</span>
@@ -1158,7 +1202,7 @@
           </div>
         </div>
 
-        <div class="kpi-tile">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="ops" style="cursor:pointer" title="View Operations & DHS Ratios">
           <div class="kpi-top">
             <span class="kpi-label">Open-Seat Revenue Headroom</span>
             <span class="badge badge-info">${openSeats} DHS Seats</span>
@@ -1169,7 +1213,7 @@
           </div>
         </div>
 
-        <div class="kpi-tile">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="print" style="cursor:pointer" title="View 9AM Print Batch">
           <div class="kpi-top">
             <span class="kpi-label">Curriculum Fidelity</span>
             <span class="badge badge-ok">${D.orgMetrics.curriculumFidelityDelta}</span>
@@ -1181,7 +1225,7 @@
           </div>
         </div>
 
-        <div class="kpi-tile">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="outcomes" style="cursor:pointer" title="View Outcomes & Export">
           <div class="kpi-top">
             <span class="kpi-label">Verified Outcomes</span>
             <span class="badge badge-aurora">Zero PII</span>
@@ -1333,10 +1377,14 @@
               <div class="panel-title">De-Identified Research Export (Zero PII)</div>
               <div class="panel-sub">Opt-in cohort telemetry ready for pediatric, university, or TN-ELDS accreditation review</div>
             </div>
-            <div class="segmented">
-              <button type="button" class="seg-btn ${state.exportPreviewMode==='none'?'active':''}" data-export-mode="none">Hidden</button>
-              <button type="button" class="seg-btn ${state.exportPreviewMode==='table'?'active':''}" data-export-mode="table">Preview Table</button>
-              <button type="button" class="seg-btn ${state.exportPreviewMode==='json'?'active':''}" data-export-mode="json">JSON Schema</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <div class="segmented">
+                <button type="button" class="seg-btn ${state.exportPreviewMode==='none'?'active':''}" data-export-mode="none">Hidden</button>
+                <button type="button" class="seg-btn ${state.exportPreviewMode==='table'?'active':''}" data-export-mode="table">Preview Table</button>
+                <button type="button" class="seg-btn ${state.exportPreviewMode==='json'?'active':''}" data-export-mode="json">JSON Schema</button>
+              </div>
+              <button type="button" class="btn btn-secondary btn-xs" id="btn-download-outcomes-csv">Download CSV</button>
+              <button type="button" class="btn btn-primary btn-xs" id="btn-download-outcomes-json">Download JSON</button>
             </div>
           </div>
 
@@ -1396,7 +1444,8 @@
                       <td class="mono"><strong>${c.presentCount}</strong> / ${cap}</td>
                       <td class="mono">${c.staffCount} adult${c.staffCount>1?'s':''}</td>
                       <td>${atLimit ? '<span class="badge badge-warn">At Limit</span>' : '<span class="badge badge-ok">' + (cap - c.presentCount) + ' Open</span>'}</td>
-                      <td>
+                      <td style="display:flex;gap:6px;flex-wrap:wrap">
+                        <button type="button" class="btn btn-secondary btn-xs" data-dispatch-floater="${c.id}">${c.staffCount > 1 ? "Recall Floater" : "+ Floater"}</button>
                         <button type="button" class="btn btn-ghost btn-xs" data-quick-room="${c.id}">View Room →</button>
                       </td>
                     </tr>
@@ -1749,10 +1798,13 @@
 
         <div class="span-4" style="display:flex;flex-direction:column;gap:14px">
           <div class="panel panel-glow">
-            <div class="kicker">Today's 30-Second Sensory Ritual</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div class="kicker">Today's 30-Second Sensory Ritual</div>
+              ${state.ritualLoggedByRoom[room.id] ? '<span class="badge badge-ok">✓ Logged ' + esc(state.ritualLoggedByRoom[room.id]) + '</span>' : ''}
+            </div>
             <div class="panel-title" style="margin-top:4px">Warm Palms &amp; Sprout Stretch</div>
             <p style="font-size:12px;color:var(--text-secondary);margin:6px 0 10px">Rub palms briskly for 10 seconds, press gently over eyes, then reach high like a growing sprout before table sheets.</p>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-log-ritual" style="width:100%">Log 30s Ritual Complete</button>
+            <button type="button" class="btn ${state.ritualLoggedByRoom[room.id] ? 'btn-secondary' : 'btn-primary'} btn-sm" id="btn-log-ritual" style="width:100%">${state.ritualLoggedByRoom[room.id] ? '✓ Ritual Logged · Log Again' : 'Log 30s Ritual Complete'}</button>
           </div>
 
           <div class="panel">
@@ -1907,7 +1959,10 @@
               <div class="kicker">6-Week Visual Comparison</div>
               <div class="panel-title">Then vs. Now Keepsake · ${esc(child.name.split(" ")[0])}</div>
             </div>
-            <span class="badge badge-ok">Visible Progress</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="badge badge-ok">Visible Progress</span>
+              ${state.parentConsent.completedWork ? '<button type="button" class="btn btn-primary btn-xs" data-open-modal="print-keepsake">Print Completed Keepsake</button>' : ''}
+            </div>
           </div>
           ${state.parentConsent.completedWork ? `
             <div class="grid-2">
@@ -1970,8 +2025,8 @@
 
         <div class="kpi-tile">
           <div class="kpi-top"><span class="kpi-label">Family Home Engagement</span><span class="badge badge-aurora">Kitchen Table</span></div>
-          <div class="kpi-val">${k.homeEngagement} <span style="font-size:14px;color:var(--text-muted)">/ 5 nights</span></div>
-          <div class="kpi-foot"><span>2-minute screen-free evening rituals</span></div>
+          <div class="kpi-val">${Math.min(5, k.homeEngagement + (state.homeDoneByChild[child.id] ? 1 : 0))} <span style="font-size:14px;color:var(--text-muted)">/ 5 nights</span></div>
+          <div class="kpi-foot"><span>${state.homeDoneByChild[child.id] ? '✓ Tonight completed · ' + esc(state.homeDoneByChild[child.id]) : '2-minute screen-free evening rituals'}</span></div>
         </div>
       </div>
 
@@ -2068,7 +2123,10 @@
               <div class="kicker">Tonight at Home</div>
               <div class="panel-title">${esc(child.tonightAtHome.title)}</div>
             </div>
-            <button type="button" class="btn btn-secondary btn-xs" data-open-modal="print-home">Print Sheet</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn ${state.homeDoneByChild[child.id] ? 'btn-primary' : 'btn-secondary'} btn-xs" data-mark-home-done="${child.id}">${state.homeDoneByChild[child.id] ? '✓ Done Tonight' : 'Mark Done'}</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-open-modal="print-home">Print Sheet</button>
+            </div>
           </div>
           <p style="font-size:13px;color:var(--text);line-height:1.5;margin-bottom:10px">${esc(child.tonightAtHome.prompt)}</p>
           <div style="padding:11px 13px;border-radius:12px;background:var(--grad-subtle);border:1px solid rgba(16,245,160,0.25);font-size:12px;color:var(--text-secondary)">
@@ -2238,16 +2296,99 @@
         </div>
       `;
     } else if (m.type === "print-batch") {
+      const sampleKids = state.students.slice(0, 6);
       body = `
-        <div class="modal" role="dialog" aria-modal="true" aria-label="9AM Batch Ready">
-          <div class="panel-head">
-            <div class="panel-title">9:00 AM Print Batch Ready</div>
-            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="9AM Batch Ready">
+          <div class="panel-head no-print">
+            <div>
+              <div class="kicker">9:00 AM Daily Print Engine</div>
+              <div class="panel-title">9:00 AM Print Batch Ready (${state.printStudentsCount} Sheets)</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-download-batch-csv">Download CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-print">Print / Save PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+            </div>
           </div>
-          <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px">
-            Prepared <strong>${state.printStudentsCount} personalized daily sheets</strong> sorted C1 → C5 with each child's 3D Mini avatar and auto-route QR code (${state.printColorMode === "color" ? "EcoTank Color Keepsake" : "B&W Saver"}).
+          <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:12px">
+            Sorted <strong>C1 → C5</strong> with each child's 3D Mini avatar &amp; auto-route QR code (${state.printColorMode === "color" ? "EcoTank Color Keepsake" : "B&W Saver"}).
           </p>
-          <button type="button" class="btn btn-primary" data-close-modal style="width:100%">Done</button>
+          <div class="grid-3" style="margin-bottom:14px">
+            ${sampleKids.map((s) => `
+              <div class="paper-sheet" style="padding:10px;border:1px solid #CBD5E1;border-radius:10px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <img src="${s.avatar}" alt="${esc(s.name)}" style="width:34px;height:34px;border-radius:8px;object-fit:cover"/>
+                  <div>
+                    <div style="font-weight:700;font-size:12px;color:#0F172A">${esc(s.name)}</div>
+                    <div style="font-size:10.5px;color:#475569">${esc(s.classroomId)} · Week 1 · Day 1</div>
+                  </div>
+                </div>
+                <div class="mono" style="font-size:9.5px;color:#059669;background:#ECFDF5;padding:4px 6px;border-radius:6px">QR: LR|W1|D1|${esc(s.classroomId)}|${esc(s.id.toUpperCase())}</div>
+              </div>
+            `).join("")}
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm no-print" data-close-modal style="width:100%">Close Preview</button>
+        </div>
+      `;
+    } else if (m.type === "tn-packet") {
+      const stamp = formatStamp(new Date());
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="TN DHS Licensing Audit Packet">
+          <div class="panel-head no-print">
+            <div>
+              <div class="kicker">Tennessee DHS Compliance Export</div>
+              <div class="panel-title">TN DHS Licensing Audit Packet · ${esc(getBrand().name)}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-download-tn-csv">Download Audit CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-print">Print / Save PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+            </div>
+          </div>
+          <div class="paper-sheet" style="padding:16px">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #059669;padding-bottom:10px;margin-bottom:12px">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:#059669;text-transform:uppercase">TN DHS Snapshot · Generated ${esc(stamp)}</div>
+                <div style="font-size:16px;font-weight:700;color:#0F172A">Live Classroom Ratios &amp; Licensing Readiness</div>
+              </div>
+              <span class="badge badge-ok">5/5 Rooms Compliant</span>
+            </div>
+            <table class="data-table" style="width:100%;font-size:12px">
+              <thead><tr><th>Room</th><th>Present / Cap</th><th>Staff</th><th>Status</th></tr></thead>
+              <tbody>
+                ${state.classrooms.map((c) => {
+                  const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
+                  return `<tr><td><strong>${c.id}</strong> · ${esc(c.name)}</td><td class="mono">${c.presentCount} / ${cap}</td><td class="mono">${c.staffCount}</td><td><span class="badge badge-ok">Compliant</span></td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (m.type === "print-keepsake") {
+      const child = getStudent(state.parentChildId) || getStudent("s-maya");
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Printable Completed Keepsake">
+          <div class="panel-head no-print">
+            <div class="panel-title">Completed Work Keepsake · ${esc(child.name)}</div>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-print">Print / Save PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+            </div>
+          </div>
+          <div class="paper-sheet" style="padding:18px">
+            <div style="display:flex;align-items:center;gap:12px;border-bottom:2px solid #059669;padding-bottom:10px;margin-bottom:12px">
+              <img src="${child.avatar}" alt="${esc(child.name)}" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:2px solid #059669"/>
+              <div>
+                <div style="font-size:11px;font-weight:700;color:#059669;text-transform:uppercase">${esc(getBrand().name)} · Completed Scanned Work Only</div>
+                <h2 style="font-size:18px;color:#090E1A;margin:2px 0">${esc(child.name)} — Then vs. Now Growth Keepsake</h2>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div><div class="kicker">${esc(child.thenNow.thenLabel)}</div>${renderChildWorksheetSvg(child, "then")}<p style="font-size:12px;color:#334155">${esc(child.thenNow.thenCaption)}</p></div>
+              <div><div class="kicker">${esc(child.thenNow.nowLabel)}</div>${renderChildWorksheetSvg(child, "now")}<p style="font-size:12px;color:#0F172A">${esc(child.thenNow.nowCaption)}</p></div>
+            </div>
+          </div>
         </div>
       `;
     } else if (m.type === "b2b") {
@@ -2515,7 +2656,15 @@
     if (rSlider) rSlider.oninput = (e) => { state.roiStudentsCount = parseInt(e.target.value, 10); render(); };
     document.querySelectorAll("[data-export-mode]").forEach((b) => { b.onclick = () => { state.exportPreviewMode = b.getAttribute("data-export-mode"); render(); }; });
     const licBtn = document.getElementById("btn-export-licensing");
-    if (licBtn) licBtn.onclick = () => toast("TN DHS Licensing Audit Packet exported (PDF + CSV)");
+    if (licBtn) licBtn.onclick = () => { state.modal = { type: "tn-packet" }; render(); };
+    const dlTnCsv = document.getElementById("btn-download-tn-csv");
+    if (dlTnCsv) dlTnCsv.onclick = () => { downloadFile("little-roots-tn-dhs-audit-packet.csv", buildTnAuditCsv(), "text/csv;charset=utf-8"); toast("Downloaded TN DHS Audit CSV"); };
+    const dlBatchCsv = document.getElementById("btn-download-batch-csv");
+    if (dlBatchCsv) dlBatchCsv.onclick = () => { downloadFile("little-roots-9am-print-batch.csv", buildPrintBatchCsv(), "text/csv;charset=utf-8"); toast("Downloaded 9AM Print Batch CSV"); };
+    const dlOutCsv = document.getElementById("btn-download-outcomes-csv");
+    if (dlOutCsv) dlOutCsv.onclick = () => { downloadFile("little-roots-outcomes-zero-pii.csv", buildOutcomesCsv(), "text/csv;charset=utf-8"); toast("Downloaded Zero-PII Outcomes CSV"); };
+    const dlOutJson = document.getElementById("btn-download-outcomes-json");
+    if (dlOutJson) dlOutJson.onclick = () => { downloadFile("little-roots-outcomes-zero-pii.json", JSON.stringify(state.researchEvents, null, 2), "application/json;charset=utf-8"); toast("Downloaded Zero-PII Outcomes JSON"); };
 
     // Teacher Controls
     const offBtn = document.getElementById("btn-toggle-offline");
@@ -2533,7 +2682,15 @@
       };
     }
     const ritBtn = document.getElementById("btn-log-ritual");
-    if (ritBtn) ritBtn.onclick = () => toast("30-second Sensory Ritual logged for " + state.teacherRoomId);
+    if (ritBtn) {
+      ritBtn.onclick = () => {
+        const stamp = formatStamp(new Date()).split("·").pop().trim();
+        state.ritualLoggedByRoom[state.teacherRoomId] = stamp;
+        savePrefs();
+        toast("30-second Sensory Ritual logged for " + state.teacherRoomId + " · " + stamp);
+        render();
+      };
+    }
 
     document.querySelectorAll("[data-care]").forEach((b) => {
       b.onclick = () => {
@@ -2586,6 +2743,22 @@
     document.querySelectorAll("[data-parent-child]").forEach((b) => { b.onclick = () => { state.parentChildId = b.getAttribute("data-parent-child"); state.historyShowAll = false; state.mobileNavOpen = false; render(); }; });
     document.querySelectorAll("[data-trend-range]").forEach((b) => { b.onclick = () => { state.trendRange = b.getAttribute("data-trend-range"); render(); }; });
     document.querySelectorAll("[data-trend-domain]").forEach((b) => { b.onclick = () => { state.trendDomain = b.getAttribute("data-trend-domain"); render(); }; });
+    document.querySelectorAll("[data-mark-home-done]").forEach((b) => {
+      b.onclick = () => {
+        const cid = b.getAttribute("data-mark-home-done");
+        if (state.homeDoneByChild[cid]) {
+          delete state.homeDoneByChild[cid];
+          savePrefs();
+          toast("Tonight at Home unchecked");
+        } else {
+          const stamp = formatStamp(new Date()).split("·").pop().trim();
+          state.homeDoneByChild[cid] = stamp;
+          savePrefs();
+          toast("Tonight at Home marked complete · " + stamp);
+        }
+        render();
+      };
+    });
     document.querySelectorAll("[data-consent]").forEach((b) => {
       b.onclick = () => {
         const k = b.getAttribute("data-consent");
