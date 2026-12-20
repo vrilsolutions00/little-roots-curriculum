@@ -9,6 +9,8 @@ import { loadRoster, presenceLabel, presenceTone } from '../lib/attendance'
 import { planFor } from '../lib/curriculum'
 import { staffPath } from '../lib/hash'
 import { formatToday, todayFocus, weekForDate } from '../lib/today'
+import { WeeklyInsightCard } from './parent/WeeklyInsightCard'
+import { WeekendPlay } from './parent/WeekendPlay'
 
 export function ParentPortal() {
   const roster = useMemo(() => loadRoster(), [])
@@ -16,9 +18,10 @@ export function ParentPortal() {
   const [preview, setPreview] = useState<Subject | null>(null)
   const child = children.find((item) => item.id === childId) ?? featuredChild
   const live = roster.find((item) => item.id === child.id)
-  const room = classroomById(live?.assigned ?? child.classroomId)
+  const classroomId = live?.assigned ?? child.classroomId
+  const room = classroomById(classroomId)
   const week = weekForDate()
-  const plan = planFor(week.week, child.classroomId)
+  const plan = planFor(week.week, classroomId)
   const focus = todayFocus(week)
   const points = live?.sproutPoints ?? child.sproutPoints
   const presence = live?.presence ?? 'not-yet-in'
@@ -117,6 +120,10 @@ export function ParentPortal() {
                 )}
               </div>
             </section>
+
+            <WeeklyInsightCard key={child.id} firstName={child.firstName} classroom={room} week={week} />
+
+            <WeekendPlay child={child} classroom={room} week={week} />
 
             <section className="mt-8 rounded-[24px] bg-emerald-soft p-4">
               <p className="text-[12px] tracking-[0.14em] text-emerald uppercase">Tonight · 2 minutes</p>
