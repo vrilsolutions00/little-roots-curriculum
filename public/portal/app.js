@@ -1219,9 +1219,7 @@
                       <td class="mono">${c.staffCount} adult${c.staffCount>1?'s':''}</td>
                       <td>${atLimit ? '<span class="badge badge-warn">At Limit</span>' : '<span class="badge badge-ok">' + (cap - c.presentCount) + ' Open</span>'}</td>
                       <td>
-                        <button type="button" class="btn ${c.staffCount>1?'btn-secondary':'btn-primary'} btn-xs" data-dispatch-floater="${c.id}">
-                          ${c.staffCount > 1 ? "Recall Floater" : "Dispatch Floater"}
-                        </button>
+                        <button type="button" class="btn btn-ghost btn-xs" data-quick-room="${c.id}">View Room →</button>
                       </td>
                     </tr>
                   `;
