@@ -1172,3 +1172,70 @@ window.LR_DATA = {
     }
   });
 })();
+
+// === LRC-11 APPEND-ONLY COMMENTS & WIN HISTORY (seeded, timestamped) ===
+(function () {
+  const D = window.LR_DATA;
+  if (!D || !D.students) return;
+  const wins = {
+    "s-noah": "Stacked three big rings in order and clapped for himself!",
+    "s-lily": "Matched every color card on the first try during circle.",
+    "s-ezra": "Peeled and placed all four stickers independently today.",
+    "s-owen": "Sorted big and small leaves and named each one out loud.",
+    "s-chloe": "Traced the big circle and proudly showed a friend.",
+    "s-mateo": "Counted three sprouts in English and Spanish!",
+    "s-leo": "Wrote a big uppercase S all by himself.",
+    "s-ava": "Built an ABAB pattern with seed and leaf tiles.",
+    "s-caleb": "Finished the curved-letter sheet with a calm, relaxed grip.",
+    "s-maya": "Solved the ten-frame up to 8 and explained her thinking.",
+    "s-liam": "Counted past 6 one-to-one with the wooden line-up tray.",
+    "s-zoe": "Retold the sprout story from beginning to end.",
+    "s-elijah": "Helped set out the ten-frames and smiled when thanked.",
+    "s-harper": "Read a CVC mini-passage and answered the 'why' question.",
+    "s-lucas": "Blended 'ship' and 'shop' correctly on the first try.",
+    "s-sofia": "Wrote two neat sentences with capitals and periods."
+  };
+  const care = {
+    "s-noah": "Ate a full lunch and napped 1 hr 20 min.",
+    "s-lily": "Smooth nap transition after the calm-down song.",
+    "s-ezra": "Tried peaches at lunch; drank a full water cup.",
+    "s-owen": "Settled for rest with his favorite blanket.",
+    "s-chloe": "Ate most of lunch; happy outdoor play afterward.",
+    "s-mateo": "Napped well; woke up cheerful and ready for centers.",
+    "s-leo": "Finished lunch and helped wipe the table.",
+    "s-ava": "Rested quietly and read a picture book.",
+    "s-caleb": "Ate lunch with friends; great handwashing routine.",
+    "s-maya": "Enjoyed lunch; chose quiet reading during rest.",
+    "s-liam": "Finished lunch; played building blocks at rest time.",
+    "s-zoe": "Rested well and helped tidy the reading corner.",
+    "s-elijah": "Ate a good lunch; enjoyed outdoor time.",
+    "s-harper": "Lunch with friends; led clean-up afterward.",
+    "s-lucas": "Finished lunch; chose the puzzle table at rest.",
+    "s-sofia": "Lunch with friends; mentored a younger buddy at recess."
+  };
+  const stamp = (iso) => {
+    const d = new Date(iso);
+    const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+    let h = d.getHours(); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+    return mon + " " + d.getDate() + ", " + d.getFullYear() + " · " + h + ":" + String(d.getMinutes()).padStart(2, "0") + " " + ap;
+  };
+  D.students.forEach((s) => {
+    const room = (D.classrooms || []).find((c) => c.id === s.classroomId);
+    const teacher = room ? room.teacher : "Lead Teacher";
+    const first = s.name.split(" ")[0];
+    const mk = (n, iso, category, text, visibility) => ({
+      id: "c-" + s.id + "-" + n, dateISO: iso, timestamp: stamp(iso), author: teacher,
+      category: category, text: text, visibility: visibility, seed: true
+    });
+    const note = (s.kpi && s.kpi.sensoryNote) || "Steady, focused engagement during table play.";
+    s.comments = [
+      mk(3, "2026-12-20T09:50:00", "Win / Joy", wins[s.id] || (first + " had a joyful learning moment today."), "family"),
+      mk(2, "2026-12-19T14:40:00", "Care", care[s.id] || "Good lunch and rest today.", "family"),
+      mk(1, "2026-12-18T10:15:00", "Sensory", note, "family")
+    ];
+    if (s.kpi && s.kpi.readiness === "Targeted Support") {
+      s.comments.push(mk(0, "2026-12-17T13:05:00", "Coaching", "Staff plan: keep the light-prompt scaffold for one more week and re-check.", "staff"));
+      s.comments.sort((a, b) => b.dateISO.localeCompare(a.dateISO));
+    }
+  });
+})();

@@ -102,6 +102,12 @@
     // Spotlight Drawer & Modals
     spotlightChildId: null,
     drawerNoteDraft: "",
+    drawerNoteCategory: "Win / Joy",
+    historyFilter: "ALL",
+    historyShowAll: false,
+    drawerScrollToHistory: false,
+    adminRoomView: null,
+    adminRoomReturnTab: "command",
     modal: null,
     b2bShowForm: false,
     b2bSubmitted: false,
@@ -212,6 +218,177 @@
 
   function getStudent(id) { return state.students.find((s) => s.id === id); }
   function getClassroom(id) { return state.classrooms.find((c) => c.id === id); }
+
+  // ==========================================================================
+  // APPEND-ONLY COMMENTS & WIN HISTORY (never overwrite; date + time stamped)
+  // ==========================================================================
+  const COMMENTS_KEY = "lr_os_comments_v1";
+  const COMMENT_CATEGORIES = ["Win / Joy", "Sensory", "Coaching", "Care"];
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function localISO(d) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+  function formatStamp(d) {
+    let hh = d.getHours(); const ap = hh >= 12 ? "PM" : "AM"; hh = hh % 12 || 12;
+    return MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear() + " · " + hh + ":" + pad2(d.getMinutes()) + " " + ap;
+  }
+  function loadCommentStore() {
+    try { const raw = localStorage.getItem(COMMENTS_KEY); return raw ? JSON.parse(raw) : {}; } catch (_) { return {}; }
+  }
+  function saveCommentStore() {
+    try {
+      const out = {};
+      state.students.forEach((s) => { out[s.id] = (s.comments || []).filter((c) => !c.seed); });
+      localStorage.setItem(COMMENTS_KEY, JSON.stringify(out));
+    } catch (_) {}
+  }
+  function sortComments(s) {
+    s.comments.sort((a, b) => String(b.dateISO).localeCompare(String(a.dateISO)));
+  }
+  function refreshWinState(s) {
+    if (!s.kpi) return;
+    const wins = (s.comments || []).filter((c) => c.category === "Win / Joy");
+    if (wins.length && !wins[0].seed) {
+      const then = new Date(wins[0].dateISO); const now = new Date();
+      s.kpi.daysSinceWin = Math.max(0, Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(then.getFullYear(), then.getMonth(), then.getDate())) / 86400000));
+    }
+  }
+  function applyStoredComments() {
+    const store = loadCommentStore();
+    state.students.forEach((s) => {
+      if (!Array.isArray(s.comments)) s.comments = [];
+      const extra = Array.isArray(store[s.id]) ? store[s.id] : [];
+      extra.forEach((c) => { if (c && c.id && !s.comments.some((x) => x.id === c.id)) s.comments.push(c); });
+      sortComments(s);
+      refreshWinState(s);
+      const logged = s.comments.filter((c) => !c.seed && c.category !== "Coaching");
+      if (logged.length) {
+        const c = logged[0];
+        s.lastCare = (c.category === "Win / Joy" ? "Joy" : c.category) + " · " + c.timestamp.split(" · ")[1];
+      }
+    });
+  }
+  function authorName() {
+    return state.currentUser ? state.currentUser.name : "Little Roots Staff";
+  }
+  // Append a new entry to the TOP of the child's timeline. Never replaces earlier entries.
+  function logComment(studentId, category, text) {
+    const st = getStudent(studentId);
+    if (!st) return null;
+    if (!Array.isArray(st.comments)) st.comments = [];
+    const now = new Date();
+    const cat = COMMENT_CATEGORIES.includes(category) ? category : "Win / Joy";
+    const entry = {
+      id: "c-" + st.id + "-" + now.getTime() + "-" + Math.random().toString(36).slice(2, 7),
+      dateISO: localISO(now),
+      timestamp: formatStamp(now),
+      author: authorName(),
+      category: cat,
+      text: text,
+      visibility: cat === "Coaching" ? "staff" : "family",
+      seed: false,
+      offline: !!state.offlineMode
+    };
+    st.comments.unshift(entry);
+    sortComments(st);
+    if (cat === "Win / Joy" && st.kpi) st.kpi.daysSinceWin = 0;
+    if (cat !== "Coaching") st.lastCare = (cat === "Win / Joy" ? "Joy" : cat) + " · " + entry.timestamp.split(" · ")[1];
+    saveCommentStore();
+    return entry;
+  }
+  function removeComment(studentId, entryId) {
+    const st = getStudent(studentId);
+    if (!st || !st.comments) return;
+    st.comments = st.comments.filter((c) => c.id !== entryId);
+    refreshWinState(st);
+    saveCommentStore();
+  }
+  function commentsFor(s, audience) {
+    const list = Array.isArray(s.comments) ? s.comments : [];
+    return audience === "family" ? list.filter((c) => c.visibility !== "staff" && c.category !== "Coaching") : list;
+  }
+  function catBadgeClass(cat) {
+    return cat === "Win / Joy" ? "badge-ok" : cat === "Sensory" ? "badge-aurora" : cat === "Coaching" ? "badge-warn" : "badge-info";
+  }
+  function catLabel(cat) { return cat === "Win / Joy" ? "★ Win / Joy" : cat; }
+
+  function renderHistoryList(entries, opts) {
+    const o = opts || {};
+    if (!entries.length) return '<div class="hist-empty">No entries yet' + (o.filter && o.filter !== "ALL" ? " in this category" : "") + '.</div>';
+    return '<ol class="hist-list">' + entries.map((c, i) => `
+      <li class="hist-item ${i === 0 ? 'is-latest' : ''}" data-comment-id="${esc(c.id)}" data-comment-cat="${esc(c.category)}">
+        <div class="hist-meta">
+          <span class="badge ${catBadgeClass(c.category)}">${esc(catLabel(c.category))}</span>
+          <time class="mono hist-stamp">${esc(c.timestamp)}</time>
+          ${i === 0 ? '<span class="hist-latest">Latest</span>' : ''}
+        </div>
+        <div class="hist-text">${esc(c.text)}</div>
+        <div class="hist-author">${esc(c.author)}${c.offline ? ' · logged offline' : ''}</div>
+      </li>`).join("") + '</ol>';
+  }
+
+  function renderStaffHistorySection(child) {
+    const all = commentsFor(child, "staff");
+    const f = state.historyFilter;
+    const filtered = f === "ALL" ? all : all.filter((c) => c.category === f);
+    const LIMIT = 3;
+    const shown = state.historyShowAll ? filtered : filtered.slice(0, LIMIT);
+    return `
+      <section class="hist-section" id="comment-history" aria-label="Comments and Win History">
+        <div class="hist-head">
+          <div>
+            <div class="kicker">Timeline · Newest First</div>
+            <div class="hist-title">Comments &amp; Win History</div>
+          </div>
+          <span class="badge badge-neutral" id="hist-count-pill">${all.length} logged</span>
+        </div>
+
+        <form id="drawer-obs-form" class="hist-add">
+          <select id="drawer-obs-cat" class="select hist-cat" aria-label="Entry category">
+            ${COMMENT_CATEGORIES.map((c) => `<option value="${esc(c)}" ${state.drawerNoteCategory === c ? 'selected' : ''}>${esc(c)}</option>`).join("")}
+          </select>
+          <input id="drawer-obs-input" class="input hist-input" value="${esc(state.drawerNoteDraft)}" placeholder="Add a win, observation or note for ${esc(child.name.split(' ')[0])}..." aria-label="Log observation"/>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-log-entry">Log Entry</button>
+        </form>
+        <div class="hist-hint">Every entry is saved with its date, time and your name. Earlier entries are never overwritten.</div>
+
+        <div class="hist-toolbar">
+          <div class="segmented hist-filters" role="group" aria-label="Filter history">
+            ${["ALL"].concat(COMMENT_CATEGORIES).map((c) => `<button type="button" class="seg-btn ${f === c ? 'active' : ''}" data-hist-filter="${esc(c)}">${c === "ALL" ? "All" : esc(c)}</button>`).join("")}
+          </div>
+          ${filtered.length > LIMIT ? `<button type="button" class="btn btn-ghost btn-xs" data-hist-toggle>${state.historyShowAll ? 'Show Recent' : 'Show All (' + filtered.length + ')'}</button>` : ''}
+        </div>
+
+        <div class="hist-scroll">${renderHistoryList(shown, { filter: f })}</div>
+      </section>
+    `;
+  }
+
+  function renderParentHistoryPanel(child, compact) {
+    const all = commentsFor(child, "family");
+    const LIMIT = 4;
+    const shown = (compact && !state.historyShowAll) ? all.slice(0, LIMIT) : all;
+    const first = child.name.split(" ")[0];
+    return `
+      <div class="panel hist-parent" id="parent-win-history">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">Wins &amp; Teacher Notes</div>
+            <div class="panel-title">${esc(first)}'s Moments, Day by Day</div>
+            <div class="panel-sub">Every win and note from the classroom, newest first, with date and time.</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="badge badge-neutral">${all.length} shared</span>
+            ${compact && all.length > LIMIT ? `<button type="button" class="btn btn-ghost btn-xs" data-hist-toggle>${state.historyShowAll ? 'Show Recent' : 'Show All (' + all.length + ')'}</button>` : ''}
+          </div>
+        </div>
+        ${renderHistoryList(shown, {})}
+      </div>
+    `;
+  }
+
   function parentThreadFor(child) {
     if (!state.parentMessagesByChild[child.id]) state.parentMessagesByChild[child.id] = [];
     return state.parentMessagesByChild[child.id];
@@ -717,7 +894,7 @@
             <div class="sidebar-label">Quick Room Jump</div>
             <div class="sidebar-rooms">
               ${state.classrooms.map((c) => {
-                const isAct = (state.role === "teacher" && state.teacherRoomId === c.id) || (state.role === "admin" && state.kpiRoomFilter === c.id);
+                const isAct = (state.role === "teacher" && state.teacherRoomId === c.id) || (state.role === "admin" && state.adminRoomView === c.id);
                 return `<button type="button" class="room-chip ${isAct?'active':''}" data-quick-room="${c.id}">${c.id}</button>`;
               }).join("")}
             </div>
@@ -768,7 +945,7 @@
 
   function renderTopbar() {
     const isParent = isParentSession();
-    const roleTitle = state.role === "admin" ? "Director Command" : state.role === "teacher" ? "Educator Cockpit · " + state.teacherRoomId : "Family Growth Intelligence";
+    const roleTitle = state.role === "admin" ? (state.adminRoomView ? "Director Command / Live Classroom View · " + state.adminRoomView : "Director Command") : state.role === "teacher" ? "Educator Cockpit · " + state.teacherRoomId : "Family Growth Intelligence";
 
     // Instant student search hits (strictly scoped to own children for Parent!)
     const q = state.globalSearch.trim().toLowerCase();
@@ -961,6 +1138,7 @@
   // ==========================================================================
 
   function renderAdmin() {
+    if (state.adminRoomView) return renderAdminRoomView(state.adminRoomView);
     const totalPresent = state.classrooms.reduce((a, c) => a + c.presentCount, 0);
     const totalCap = state.classrooms.reduce((a, c) => a + (c.tnRatioMax || c.maxRatio || 10) * c.staffCount, 0);
     const openSeats = Math.max(0, totalCap - totalPresent);
@@ -1258,6 +1436,119 @@
     `;
   }
 
+
+  // ==========================================================================
+  // ADMIN · LIVE CLASSROOM VIEW (opened by View Room → and C1–C5 Quick Room Jump)
+  // ==========================================================================
+  function renderAdminRoomView(roomId) {
+    const room = getClassroom(roomId) || state.classrooms[0];
+    const kids = state.students.filter((s) => s.classroomId === room.id);
+    const tm = D.teacherMetricsByRoom[room.id] || {};
+    const cap = (room.tnRatioMax || 10) * room.staffCount;
+    const open = cap - room.presentCount;
+    const avg = (key) => kids.length ? Math.round(kids.reduce((a, s) => a + (s.kpi[key] || 0), 0) / kids.length) : 0;
+    const quiet = tm.quietChildId ? getStudent(tm.quietChildId) : null;
+    return `
+      <div class="room-breadcrumb" id="room-breadcrumb">
+        <button type="button" class="btn btn-secondary btn-sm" data-back-director id="btn-back-director">← Back to Director Command</button>
+        <div class="room-breadcrumb-path"><span>Director Command</span><span>/</span><strong>Live Classroom View · ${esc(room.id)}</strong></div>
+        <div class="segmented room-switch" role="group" aria-label="Switch classroom">
+          ${state.classrooms.map((c) => `<button type="button" class="seg-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}">${c.id}</button>`).join("")}
+        </div>
+      </div>
+
+      <section class="parent-hero room-hero">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <span class="badge badge-aurora">${esc(room.id)} · ${esc(room.ageLabel || '')}</span>
+            <span class="badge ${open <= 0 ? 'badge-warn' : 'badge-ok'}">${open <= 0 ? 'At Ratio Limit' : open + ' Open Seats'} · ${esc(room.tnRatioLabel || '')}</span>
+          </div>
+          <h1 id="room-view-title" style="font-size:26px;line-height:1.1">${esc(room.name)} · Live Classroom View</h1>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px">Lead Teacher: <strong>${esc(room.teacher)}</strong> · ${room.staffCount} adult${room.staffCount > 1 ? 's' : ''} on floor · ${room.presentCount} present / ${cap} capacity</div>
+        </div>
+        <div class="grid-3 room-hero-kpis">
+          <div class="kpi-tile" style="padding:10px 12px"><div class="kpi-label">Avg Mastery</div><div class="kpi-val" style="font-size:20px">${avg('masteryIndex')}%</div></div>
+          <div class="kpi-tile" style="padding:10px 12px"><div class="kpi-label">Intervention Closure</div><div class="kpi-val" style="font-size:20px">${tm.interventionClosurePct || '—'}%</div></div>
+          <div class="kpi-tile" style="padding:10px 12px"><div class="kpi-label">Admin Time Reclaimed</div><div class="kpi-val" style="font-size:20px">${tm.adminHoursReclaimed || '—'}<span style="font-size:11px;color:var(--text-muted)"> hrs/wk</span></div></div>
+        </div>
+      </section>
+
+      <div class="grid-12">
+        <div class="panel span-8">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">${esc(room.id)} Live Roster</div>
+              <div class="panel-title">${kids.length} Students · 3D Mini Profiles &amp; Win History</div>
+              <div class="panel-sub">Click any child to open their Individual KPI Spotlight &amp; Comments history</div>
+            </div>
+          </div>
+          <div class="grid-2" id="room-student-list">
+            ${kids.map((s) => {
+              const all = commentsFor(s, "staff");
+              const latestWin = all.find((c) => c.category === "Win / Joy");
+              return `
+              <div class="roster-card" data-room-student="${s.id}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                  <button type="button" data-open-spotlight="${s.id}" style="display:flex;align-items:center;gap:11px;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left;min-width:0">
+                    ${miniAvatar(s.avatar, s.name, "sz-52")}
+                    <div style="min-width:0">
+                      <div style="font-weight:700;font-size:14px;color:var(--text)">${esc(s.name)}</div>
+                      <div style="font-size:11px;color:var(--text-muted)">${esc(s.age)} · ${esc(s.lastCare)}</div>
+                    </div>
+                  </button>
+                  <button type="button" data-open-spotlight="${s.id}" style="background:none;border:none;padding:0;cursor:pointer" title="Open Individual KPI Spotlight">${renderKpiRing(s.kpi.masteryIndex, 48)}</button>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                  ${readinessBadge(s.kpi.readiness)}
+                  <span class="badge badge-neutral">Balance ${s.kpi.domainBalance}</span>
+                  <span class="badge badge-neutral">Ready ${s.kpi.nextStageReadiness}%</span>
+                  ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
+                </div>
+                ${latestWin ? `<div class="card-latest-win"><span class="mono hist-stamp">${esc(latestWin.timestamp)}</span> · ${esc(latestWin.text)}</div>` : ''}
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Joy">Log Joy ★</button>
+                  <button type="button" class="hist-pill" data-open-history="${s.id}">View ${all.length} past note${all.length === 1 ? '' : 's'} →</button>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="span-4" style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel panel-glow">
+            <div class="kicker">Today's 30-Second Sensory Ritual</div>
+            <div class="panel-title" style="margin-top:4px">${esc(room.ritualTitle || '')}</div>
+            <p style="font-size:12px;color:var(--text-secondary);margin:6px 0 0">${esc(room.ritualSteps || '')}</p>
+          </div>
+          <div class="panel">
+            <div class="kicker">Classroom Focus Takeaways</div>
+            <div class="panel-title" style="margin:4px 0 10px">Top 3 Coaching Cues</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-secondary)">
+              ${(room.takeaways || []).map((t, i) => `
+                <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
+                  <strong style="color:var(--text)">${i + 1}. ${esc(t.title)}</strong>
+                  <div style="font-size:10.5px;color:var(--text-muted);margin:2px 0">${esc(t.domain)} · ${esc(t.code)} · ${esc(t.affected)}</div>
+                  ${esc(t.action)}
+                </div>`).join("")}
+            </div>
+          </div>
+          ${quiet ? `
+          <div class="panel">
+            <div class="kicker">Quiet-Child Equity Check</div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+              ${miniAvatar(quiet.avatar, quiet.name, "sz-44")}
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:700;font-size:13px">${esc(quiet.name)}</div>
+                <div style="font-size:11px;color:var(--text-muted)">${quiet.kpi.daysSinceWin}d since last logged win</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-xs" data-care="${quiet.id}|Joy">Log Joy</button>
+            </div>
+          </div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
   // ==========================================================================
   // TEACHER VIEW (COCKPIT KPIs, ROSTER WITH BITMOJIS, QUIET-CHILD CHECK, BATCH SCAN)
   // ==========================================================================
@@ -1438,6 +1729,12 @@
                   ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
                 </div>
 
+                ${(() => { const all = commentsFor(s, "staff"); const lw = all.find((c) => c.category === "Win / Joy") || all[0]; return `
+                <div class="card-win-row">
+                  ${lw ? `<div class="card-latest-win"><span class="badge ${catBadgeClass(lw.category)}" style="margin-right:4px">${esc(catLabel(lw.category))}</span><span class="mono hist-stamp">${esc(lw.timestamp)}</span><div class="card-latest-text">${esc(lw.text)}</div></div>` : ''}
+                  <button type="button" class="hist-pill" data-open-history="${s.id}">View ${all.length} past note${all.length === 1 ? '' : 's'} →</button>
+                </div>`; })()}
+
                 <div style="display:flex;gap:5px;flex-wrap:wrap">
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Meal">Meal</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Nap">Nap</button>
@@ -1597,6 +1894,8 @@
             </form>
           </div>
         </div>
+
+        ${renderParentHistoryPanel(child, false)}
       `;
     }
 
@@ -1777,6 +2076,8 @@
           </div>
         </div>
       </div>
+
+      ${renderParentHistoryPanel(child, true)}
     `;
   }
 
@@ -1854,21 +2155,20 @@
             `).join("")}
           </div>
 
-          <!-- Sensory Notes & 1-Tap Observation Log -->
+          <!-- Sensory Profile (stable) + append-only Comments & Win History -->
           <div class="roster-card">
-            <div class="kicker">Sensory &amp; Coaching Note</div>
+            <div class="kicker">Sensory Profile</div>
             <div style="font-size:12.5px;color:var(--text-secondary)">${esc(k.sensoryNote)}</div>
-            <div style="display:flex;gap:8px;font-size:11.5px;color:var(--text-muted)">
+            <div style="display:flex;gap:8px;font-size:11.5px;color:var(--text-muted);flex-wrap:wrap">
               <span>QR Streak: <strong class="mono" style="color:var(--text)">${k.qrStreak}d (${k.qrCompletion}%)</strong></span>
               <span>·</span>
               <span>Attendance: <strong class="mono" style="color:var(--text)">${k.attendance}%</strong></span>
+              <span>·</span>
+              <span>Last Win: <strong class="mono" style="color:var(--text)">${k.daysSinceWin === 0 ? 'Today' : k.daysSinceWin + 'd ago'}</strong></span>
             </div>
           </div>
 
-          <form id="drawer-obs-form" style="display:flex;gap:8px">
-            <input id="drawer-obs-input" class="input" style="flex:1" value="${esc(state.drawerNoteDraft)}" placeholder="Log 1-tap observation or Joy win for ${esc(child.name.split(' ')[0])}..." aria-label="Log observation"/>
-            <button type="submit" class="btn btn-primary btn-sm">Log Win</button>
-          </form>
+          ${renderStaffHistorySection(child)}
         </aside>
       </div>
     `;
@@ -1981,7 +2281,7 @@
 
   function currentViewKey() {
     if (!state.signedIn) return "signin";
-    return state.role + ":" + (state.role === "admin" ? state.adminTab : state.role === "teacher" ? state.teacherTab : state.parentTab);
+    return state.role + ":" + (state.role === "admin" ? state.adminTab + ":" + (state.adminRoomView || "") : state.role === "teacher" ? state.teacherTab : state.parentTab);
   }
 
   function render() {
@@ -2094,9 +2394,9 @@
     document.querySelectorAll("[data-nav-tab]").forEach((b) => {
       b.onclick = () => {
         const t = b.getAttribute("data-nav-tab");
-        if (state.role === "admin") state.adminTab = t;
+        if (state.role === "admin") { state.adminTab = t; state.adminRoomView = null; }
         else if (state.role === "teacher") state.teacherTab = t;
-        else state.parentTab = t;
+        else { state.parentTab = t; state.historyShowAll = false; }
         state.mobileNavOpen = false;
         render();
       };
@@ -2105,15 +2405,19 @@
     document.querySelectorAll("[data-quick-room]").forEach((b) => {
       b.onclick = () => {
         const rm = b.getAttribute("data-quick-room");
-        if (state.role === "teacher") state.teacherRoomId = rm;
-        else state.kpiRoomFilter = state.kpiRoomFilter === rm ? "ALL" : rm;
+        if (state.role === "teacher") { state.teacherRoomId = rm; if (state.teacherTab === "floater") state.teacherTab = "classroom"; }
+        else {
+          if (!state.adminRoomView) state.adminRoomReturnTab = state.adminTab;
+          state.adminRoomView = rm;
+        }
         state.mobileNavOpen = false;
+        state.spotlightChildId = null;
         render();
       };
     });
 
     document.querySelectorAll("[data-role]").forEach((b) => {
-      b.onclick = () => { state.role = b.getAttribute("data-role"); state.mobileNavOpen = false; render(); };
+      b.onclick = () => { state.role = b.getAttribute("data-role"); state.adminRoomView = null; state.mobileNavOpen = false; render(); };
     });
 
     const signOutBtn = document.getElementById("btn-sign-out");
@@ -2132,7 +2436,7 @@
 
     // Spotlight Drawer
     document.querySelectorAll("[data-open-spotlight]").forEach((el) => {
-      el.onclick = () => { state.spotlightChildId = el.getAttribute("data-open-spotlight"); state.globalSearch = ""; render(); };
+      el.onclick = () => { state.spotlightChildId = el.getAttribute("data-open-spotlight"); state.globalSearch = ""; state.historyFilter = "ALL"; state.historyShowAll = false; state.drawerNoteDraft = ""; render(); };
     });
     document.querySelectorAll("[data-close-drawer]").forEach((el) => {
       el.onclick = () => { state.spotlightChildId = null; render(); };
@@ -2143,16 +2447,52 @@
         e.preventDefault();
         const inp = document.getElementById("drawer-obs-input");
         const txt = inp ? inp.value.trim() : "";
-        if (!txt) return;
+        const catSel = document.getElementById("drawer-obs-cat");
+        const cat = catSel ? catSel.value : state.drawerNoteCategory;
+        if (!txt) { toast("Type a quick note before logging"); if (inp) inp.focus(); return; }
         const st = getStudent(state.spotlightChildId);
         if (st) {
-          st.kpi.sensoryNote = txt;
-          st.kpi.daysSinceWin = 0;
+          const entry = logComment(st.id, cat, txt);
           state.drawerNoteDraft = "";
-          toast("Saved individual win for " + st.name);
+          state.drawerNoteCategory = "Win / Joy";
+          state.historyFilter = "ALL";
+          state.drawerScrollToHistory = true;
+          toast(cat + " logged for " + st.name.split(" ")[0] + " · " + entry.timestamp, () => { removeComment(st.id, entry.id); render(); });
           render();
         }
       };
+    }
+
+    // Back to Director Command
+    document.querySelectorAll("[data-back-director]").forEach((b) => {
+      b.onclick = () => { state.adminRoomView = null; state.adminTab = state.adminRoomReturnTab || "command"; render(); };
+    });
+
+    // Comment & Win History
+    document.querySelectorAll("[data-open-history]").forEach((b) => {
+      b.onclick = () => {
+        state.spotlightChildId = b.getAttribute("data-open-history");
+        state.historyFilter = "ALL"; state.historyShowAll = true; state.drawerNoteDraft = "";
+        state.drawerScrollToHistory = true;
+        render();
+      };
+    });
+    document.querySelectorAll("[data-hist-filter]").forEach((b) => {
+      b.onclick = () => { state.historyFilter = b.getAttribute("data-hist-filter"); render(); };
+    });
+    document.querySelectorAll("[data-hist-toggle]").forEach((b) => {
+      b.onclick = () => { state.historyShowAll = !state.historyShowAll; render(); };
+    });
+    const obsInput = document.getElementById("drawer-obs-input");
+    if (obsInput) obsInput.oninput = (e) => { state.drawerNoteDraft = e.target.value; };
+    const obsCat = document.getElementById("drawer-obs-cat");
+    if (obsCat) obsCat.onchange = (e) => { state.drawerNoteCategory = e.target.value; };
+    const pmInput = document.getElementById("parent-msg-input");
+    if (pmInput) pmInput.oninput = (e) => { state.parentMsgDraft = e.target.value; };
+    if (state.drawerScrollToHistory) {
+      state.drawerScrollToHistory = false;
+      const hs = document.getElementById("comment-history");
+      if (hs) hs.scrollIntoView({ block: "start", behavior: "auto" });
     }
 
     // Admin Controls
@@ -2201,10 +2541,22 @@
         const st = getStudent(sid);
         if (!st) return;
         const prev = st.lastCare;
-        st.lastCare = kind + " · Just now";
-        if (kind === "Joy") st.kpi.daysSinceWin = 0;
-        if (state.offlineMode) state.offlineQueue.push({ sid, kind });
-        toast(kind + " logged for " + st.name.split(" ")[0], () => { st.lastCare = prev; render(); });
+        const catMap = { Joy: "Win / Joy", Meal: "Care", Nap: "Care", Potty: "Care" };
+        const fn = st.name.split(" ")[0];
+        const textMap = {
+          Joy: fn + " had a joyful win moment celebrated by the teacher.",
+          Meal: "Meal logged for " + fn + ".",
+          Nap: "Nap / rest logged for " + fn + ".",
+          Potty: "Potty / diapering logged for " + fn + "."
+        };
+        const entry = logComment(sid, catMap[kind] || "Care", textMap[kind] || (kind + " logged."));
+        if (state.offlineMode) state.offlineQueue.push({ sid, kind, entryId: entry.id });
+        toast(kind + " logged for " + fn + " · " + entry.timestamp, () => {
+          removeComment(sid, entry.id);
+          st.lastCare = prev;
+          state.offlineQueue = state.offlineQueue.filter((q) => q.entryId !== entry.id);
+          render();
+        });
         render();
       };
     });
@@ -2231,7 +2583,7 @@
     });
 
     // Parent Controls
-    document.querySelectorAll("[data-parent-child]").forEach((b) => { b.onclick = () => { state.parentChildId = b.getAttribute("data-parent-child"); state.mobileNavOpen = false; render(); }; });
+    document.querySelectorAll("[data-parent-child]").forEach((b) => { b.onclick = () => { state.parentChildId = b.getAttribute("data-parent-child"); state.historyShowAll = false; state.mobileNavOpen = false; render(); }; });
     document.querySelectorAll("[data-trend-range]").forEach((b) => { b.onclick = () => { state.trendRange = b.getAttribute("data-trend-range"); render(); }; });
     document.querySelectorAll("[data-trend-domain]").forEach((b) => { b.onclick = () => { state.trendDomain = b.getAttribute("data-trend-domain"); render(); }; });
     document.querySelectorAll("[data-consent]").forEach((b) => {
@@ -2248,9 +2600,9 @@
         e.preventDefault();
         const inp = document.getElementById("parent-msg-input");
         const txt = inp ? inp.value.trim() : "";
-        if (!txt) return;
+        if (!txt) { toast("Write a quick note before sending"); if (inp) inp.focus(); return; }
         const child = getStudent(state.parentChildId);
-        parentThreadFor(child).push({ time: "Just now", sender: "You", text: txt });
+        parentThreadFor(child).push({ time: formatStamp(new Date()), sender: "You", text: txt });
         state.parentMsgDraft = "";
         toast("Message sent to classroom teacher");
         render();
@@ -2286,5 +2638,6 @@
     }
   });
 
+  applyStoredComments();
   render();
 })();

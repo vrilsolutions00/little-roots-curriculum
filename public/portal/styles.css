@@ -1333,3 +1333,41 @@ button, input, select, textarea { font-family: inherit; }
   .no-print, .sidebar, .topbar, .toast-root, .tour-card { display: none !important; }
   body { background: #FFFFFF !important; color: #0F172A !important; }
 }
+
+/* === LRC-11 Comments & Win History + Live Classroom View === */
+.hist-section { border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: var(--bg-subtle); display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 12px; }
+.hist-head, .hist-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hist-title { font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 16px; color: var(--text); }
+.hist-add { display: grid; grid-template-columns: 130px 1fr auto; gap: 8px; align-items: center; }
+.hist-hint { font-size: 11px; color: var(--text-muted); margin-top: -4px; }
+.hist-filters { flex-wrap: wrap; }
+.hist-scroll { max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.hist-list { list-style: none; margin: 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid transparent; border-image: linear-gradient(180deg, var(--aurora-1, #10F5A0), var(--aurora-3, #8B5CF6)) 1; }
+.hist-item { position: relative; padding: 10px 12px; border-radius: 12px; background: var(--surface-solid, #fff); border: 1px solid var(--border); }
+.hist-item::before { content: ""; position: absolute; left: -20px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface-solid, #fff); border: 2px solid var(--text-muted); }
+.hist-item.is-latest::before { background: linear-gradient(135deg, #10F5A0, #06B6D4); border-color: transparent; box-shadow: 0 0 0 4px rgba(16,245,160,0.18); }
+.hist-item.is-latest { border-color: rgba(16,245,160,0.38); }
+.hist-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.hist-stamp { font-size: 11px; color: var(--text-muted); }
+.hist-latest { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text, #059669); }
+.hist-text { font-size: 13px; color: var(--text); line-height: 1.45; }
+.hist-author { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.hist-empty { font-size: 12.5px; color: var(--text-muted); padding: 12px; text-align: center; }
+.hist-parent .hist-list { margin-top: 4px; }
+.card-win-row { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.card-latest-win { font-size: 11.5px; color: var(--text-secondary); line-height: 1.4; padding: 7px 10px; border-radius: 10px; background: var(--bg-subtle); width: 100%; }
+.card-latest-text { margin-top: 2px; color: var(--text); }
+.hist-pill { background: none; border: none; padding: 4px 2px; min-height: 32px; font-size: 11.5px; font-weight: 600; color: var(--accent-text, #059669); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.hist-pill:hover { opacity: .8; }
+.room-breadcrumb { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-subtle); margin-bottom: 14px; }
+.room-breadcrumb-path { display: flex; gap: 8px; font-size: 12.5px; color: var(--text-muted); }
+.room-breadcrumb-path strong { color: var(--text); }
+.room-switch { margin-left: auto; }
+.room-hero { margin-bottom: 14px; }
+.room-hero-kpis { min-width: 320px; }
+@media (max-width: 640px) {
+  .hist-add { grid-template-columns: 1fr; }
+  .room-switch { margin-left: 0; }
+  .room-hero-kpis { min-width: 0; width: 100%; }
+  .hist-pill { min-height: 44px; }
+}
