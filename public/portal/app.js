@@ -6,7 +6,7 @@
 
 (function () {
   const D = window.LR_DATA;
-  const PREFS_KEY = "lr_os_prefs_v4_frost2";
+  const PREFS_KEY = "lr_os_prefs_v5_botanical";
 
   function loadPrefs() {
     try {
@@ -41,7 +41,7 @@
   const THEME_ORDER = ["frost", "obsidian", "emerald"];
   const THEME_NAMES = {
     obsidian: "Obsidian Aurora",
-    frost: "Luminous Frost",
+    frost: "Botanical Frost",
     emerald: "Emerald Noir"
   };
 
@@ -85,6 +85,12 @@
     ritualLoggedByRoom: saved.ritualLoggedByRoom || {},
     homeDoneByChild: saved.homeDoneByChild || {},
     videoWeekIdx: 0,
+
+    // Curriculum & Worksheets Hub (Teacher + Admin only; strictly blocked for Parents)
+    wsWeek: 1,         // 1..10 or "roadmap"
+    wsRoom: "C4",      // C1..C5
+    wsDay: 1,          // 1..5 or "ALL"
+    wsSubject: "ALL",  // ALL | literacy | math | discovery
 
     // Parent
     parentTab: "overview", // overview | keepsakes | care | privacy
@@ -494,7 +500,7 @@
             <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#10F5A0"/>
               <stop offset="55%" stop-color="#06B6D4"/>
-              <stop offset="100%" stop-color="#8B5CF6"/>
+              <stop offset="100%" stop-color="#D97706"/>
             </linearGradient>
           </defs>
           <circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${stroke}"/>
@@ -575,12 +581,12 @@
             <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#10F5A0" stop-opacity="0.34"/>
               <stop offset="55%" stop-color="#06B6D4" stop-opacity="0.24"/>
-              <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#D97706" stop-opacity="0.28"/>
             </linearGradient>
             <linearGradient id="${gid}-st" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="#10F5A0"/>
               <stop offset="55%" stop-color="#06B6D4"/>
-              <stop offset="100%" stop-color="#8B5CF6"/>
+              <stop offset="100%" stop-color="#D97706"/>
             </linearGradient>
           </defs>
 
@@ -601,7 +607,7 @@
           }).join("")}
 
           <!-- Reference Polygon (6 Weeks Ago or Classroom Benchmark) -->
-          <path d="${polyPath(axes.map((a) => a.ref))}" fill="rgba(139, 92, 246, 0.11)" stroke="#8B5CF6" stroke-width="1.6" stroke-dasharray="4 3"/>
+          <path d="${polyPath(axes.map((a) => a.ref))}" fill="rgba(217, 119, 6, 0.12)" stroke="#D97706" stroke-width="1.6" stroke-dasharray="4 3"/>
 
           <!-- Active Child / Now Polygon -->
           <path d="${polyPath(axes.map((a) => a.now))}" fill="url(#${gid})" stroke="url(#${gid}-st)" stroke-width="2.4"/>
@@ -617,7 +623,7 @@
         <div class="chart-tooltip" data-chart-tip></div>
         <div style="display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px;font-size:11px;color:var(--text-muted);flex-wrap:wrap">
           <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:3px;border-radius:99px;background:var(--grad-primary)"></span><strong style="color:var(--text)">${esc(nowLabel)}</strong></span>
-          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:0;border-top:2px dashed #8B5CF6"></span>${esc(refLabel)}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:0;border-top:2px dashed #D97706"></span>${esc(refLabel)}</span>
           <span style="font-size:10.5px;color:var(--accent-text)">Hover points for exact breakdown</span>
         </div>
       </div>
@@ -631,7 +637,7 @@
     const seriesList = [
       { key: "literacy", label: "Literacy", color: "#10F5A0", pts: t.literacy },
       { key: "math",     label: "Early Math", color: "#06B6D4", pts: t.math },
-      { key: "motor",    label: "Fine Motor", color: "#8B5CF6", pts: t.motor },
+      { key: "motor",    label: "Fine Motor", color: "#D97706", pts: t.motor },
       { key: "sensory",  label: "Sensory & Calm", color: "#F59E0B", pts: t.sensory }
     ].filter((s) => state.trendDomain === "all" || state.trendDomain === s.key);
 
@@ -723,7 +729,7 @@
         <line x1="16" y1="68" x2="224" y2="68" stroke="#94A3B8" stroke-dasharray="3 3"/>
         <line x1="16" y1="98" x2="224" y2="98" stroke="#0F172A" stroke-width="1.2"/>
         ${isNow
-          ? '<path d="M36,54 C24,54 24,72 38,74 C52,76 52,96 34,96" fill="none" stroke="#059669" stroke-width="3.2" stroke-linecap="round"/><path d="M74,96 L74,54 L90,76 L106,54 L106,96" fill="none" stroke="#0891B2" stroke-width="3.2" stroke-linecap="round"/><rect x="134" y="54" width="84" height="42" rx="4" fill="none" stroke="#334155" stroke-width="1.5"/>' + [0,1,2,3,4,5,6,7].map((i)=>'<circle cx="'+(144+(i%5)*16)+'" cy="'+(65+Math.floor(i/5)*20)+'" r="5.5" fill="#7C3AED"/>').join("")
+          ? '<path d="M36,54 C24,54 24,72 38,74 C52,76 52,96 34,96" fill="none" stroke="#059669" stroke-width="3.2" stroke-linecap="round"/><path d="M74,96 L74,54 L90,76 L106,54 L106,96" fill="none" stroke="#0891B2" stroke-width="3.2" stroke-linecap="round"/><rect x="134" y="54" width="84" height="42" rx="4" fill="none" stroke="#334155" stroke-width="1.5"/>' + [0,1,2,3,4,5,6,7].map((i)=>'<circle cx="'+(144+(i%5)*16)+'" cy="'+(65+Math.floor(i/5)*20)+'" r="5.5" fill="#D97706"/>').join("")
           : '<path d="M34,58 C18,62 46,72 28,88 C18,98 48,104 42,92" fill="none" stroke="#64748B" stroke-width="3" stroke-linecap="round"/><path d="M78,94 C72,62 88,52 98,84 C104,98 112,64 114,96" fill="none" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>'}
       </svg>
     `;
@@ -735,6 +741,8 @@
 
   function renderSignIn() {
     const brand = getBrand();
+    const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
+    const liveWeeksCount = (D.curriculum && D.curriculum.liveWeeks && D.curriculum.liveWeeks.length) || 10;
     const avatarStrip = [
       { img: "./assets/avatars/mini-fox.jpg", name: "Maya · C4" },
       { img: "./assets/avatars/mini-bear.jpg", name: "Noah · C1" },
@@ -742,13 +750,6 @@
       { img: "./assets/avatars/mini-sprout.jpg", name: "Zoe · C4" },
       { img: "./assets/avatars/mini-raincoat.jpg", name: "Liam · C4" }
     ];
-
-    const demoAvatars = {
-      "director@littleroots.demo": ["./assets/avatars/mini-fox.jpg", "./assets/avatars/mini-bunny.jpg"],
-      "ms.claire@littleroots.demo": ["./assets/avatars/mini-sprout.jpg", "./assets/avatars/mini-raincoat.jpg"],
-      "sarah.chen@family.demo": ["./assets/avatars/mini-fox.jpg", "./assets/avatars/mini-bear.jpg"],
-      "david.brooks@family.demo": ["./assets/avatars/mini-bear.jpg"]
-    };
 
     return `
       <div class="signin-shell">
@@ -759,7 +760,7 @@
             <div style="display:flex;align-items:center;gap:11px">
               <div class="brand-mark">${esc(brand.initials)}</div>
               <div>
-                <div class="brand-name" style="font-size:15px">${esc(brand.name)}</div>
+                <div class="brand-name" style="font-size:17px">${esc(brand.name)}</div>
                 <div class="brand-sub">${esc(brand.tagline)}</div>
               </div>
             </div>
@@ -770,9 +771,9 @@
             </div>
           </div>
 
-          <div class="signin-hero-content" style="margin:28px 0">
+          <div class="signin-hero-content" style="margin:24px 0">
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <span class="badge badge-aurora">Early Learning Intelligence OS</span>
+              <span class="badge badge-aurora">Rooted Inside &amp; Out · Early Learning OS</span>
               <span class="badge badge-neutral">TN-ELDS Aligned</span>
               <span class="badge badge-neutral">White-Label Ready</span>
             </div>
@@ -786,7 +787,6 @@
               The first paper-to-portal operating system built for modern early learning academies. Turn daily hands-on classroom work into real-time individual KPIs, 5-axis growth radars, and 2-minute home rituals—without teachers typing a single report.
             </p>
 
-            <!-- Prominent 3D Mini Bitmoji Showcase Strip -->
             <div class="mini-showcase-strip">
               <div class="mini-stack">
                 ${avatarStrip.map((a) => miniAvatar(a.img, a.name, "sz-52")).join("")}
@@ -799,14 +799,14 @@
 
             <div class="grid-3" style="gap:10px">
               <div class="kpi-tile" style="padding:12px 14px">
-                <div class="kpi-label">Verified Outcomes</div>
-                <div class="kpi-val" style="font-size:22px">${state.researchObsCount.toLocaleString()}</div>
-                <div class="kpi-foot"><span>Zero PII · Longitudinal</span></div>
+                <div class="kpi-label">Live Master Sheets</div>
+                <div class="kpi-val" style="font-size:22px">${liveTotal.toLocaleString()}</div>
+                <div class="kpi-foot"><span>W1–W${liveWeeksCount} · C1–C5 Ready</span></div>
               </div>
               <div class="kpi-tile" style="padding:12px 14px">
                 <div class="kpi-label">Retention Health</div>
                 <div class="kpi-val" style="font-size:22px">96%</div>
-                <div class="kpi-foot"><span style="color:var(--ok)">+3.4% vs last quarter</span></div>
+                <div class="kpi-foot"><span>+6% vs. traditional daycare</span></div>
               </div>
               <div class="kpi-tile" style="padding:12px 14px">
                 <div class="kpi-label">Teacher Time Saved</div>
@@ -829,26 +829,77 @@
 
         <section class="signin-panel">
           <div>
-            <div class="kicker">Instant Interactive Access</div>
-            <h2 style="font-size:24px;margin-top:4px">Launch Workspace</h2>
-            <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">Choose a role below to explore live individual KPIs, 5-axis radars, and 3D Mini portfolios (illustrative dataset).</p>
+            <div class="kicker">Choose Your Workspace</div>
+            <h2 class="panel-title-serif" style="font-size:26px;margin-top:4px">Built for Every Audience</h2>
+            <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">One-click interactive tour across all three live roles—Director, Lead Teacher, and Parent.</p>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:9px">
-            ${D.demoAccounts.map((a) => `
-              <button type="button" class="demo-card" data-demo-login="${esc(a.email)}">
-                <div style="display:flex;align-items:center;gap:11px;min-width:0">
+          <div class="role-cards-stack">
+            <!-- 1. Academy Director -->
+            <button type="button" class="role-card" data-demo-login="director@littleroots.demo">
+              <div class="role-card-top">
+                <div class="role-card-left">
                   <div class="mini-stack">
-                    ${(demoAvatars[a.email] || ["./assets/avatars/mini-fox.jpg"]).map((img) => miniAvatar(img, a.name, "sz-44")).join("")}
+                    ${miniAvatar("./assets/avatars/mini-fox.jpg", "Teri Huff", "sz-44")}
+                    ${miniAvatar("./assets/avatars/mini-bunny.jpg", "Campus", "sz-44")}
                   </div>
                   <div style="min-width:0">
-                    <div style="font-weight:700;font-size:13.5px;color:var(--text)">${esc(a.name)}</div>
-                    <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.title)}</div>
+                    <div class="role-card-kicker">1 · Academy Director</div>
+                    <div class="role-card-title">Teri Huff</div>
+                    <div class="role-card-sub">All 5 Classrooms · Live TN DHS Ratios · School KPIs</div>
                   </div>
                 </div>
-                <span class="badge badge-aurora">${a.role.toUpperCase()} →</span>
+                <span class="badge badge-aurora">DIRECTOR →</span>
+              </div>
+              <div class="role-card-meta">
+                <span>Command Center · 9AM Print Engine · Zero-PII Outcomes</span>
+              </div>
+            </button>
+
+            <!-- 2. Lead Teacher (Highlighted!) -->
+            <button type="button" class="role-card role-teacher" data-demo-login="ms.claire@littleroots.demo">
+              <div class="role-card-top">
+                <div class="role-card-left">
+                  <div class="mini-stack">
+                    ${miniAvatar("./assets/avatars/mini-sprout.jpg", "Ms. Claire Vance", "sz-44")}
+                    ${miniAvatar("./assets/avatars/mini-raincoat.jpg", "Classroom 4", "sz-44")}
+                  </div>
+                  <div style="min-width:0">
+                    <div class="role-card-kicker">2 · Lead Teacher Cockpit</div>
+                    <div class="role-card-title">Ms. Claire Vance</div>
+                    <div class="role-card-sub">C4 Pre-K Cockpit · ${liveTotal} Differentiated Worksheets</div>
+                  </div>
+                </div>
+                <span class="badge badge-ok">TEACHER →</span>
+              </div>
+              <div class="role-card-meta">
+                <span>Live C1→C5 Curriculum Hub · 2:30 PM QR Batch Scan · Floater Mode</span>
+              </div>
+            </button>
+
+            <!-- 3. Parent Family View -->
+            <div class="role-card" style="cursor:default;gap:9px">
+              <button type="button" data-demo-login="sarah.chen@family.demo" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;width:100%;color:inherit">
+                <div class="role-card-top">
+                  <div class="role-card-left">
+                    <div class="mini-stack">
+                      ${miniAvatar("./assets/avatars/mini-fox.jpg", "Maya Chen", "sz-44")}
+                      ${miniAvatar("./assets/avatars/mini-bear.jpg", "Noah Chen", "sz-44")}
+                    </div>
+                    <div style="min-width:0">
+                      <div class="role-card-kicker">3 · Parent Family View</div>
+                      <div class="role-card-title">Sarah Chen</div>
+                      <div class="role-card-sub">Maya (Age 4, C4) &amp; Noah (Age 2, C1) · Sibling Switcher</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-info">PARENT →</span>
+                </div>
               </button>
-            `).join("")}
+              <div class="role-card-meta">
+                <span>5-Axis Growth Radar · Completed Keepsakes · 2-Min Home Ritual</span>
+                <button type="button" class="btn btn-ghost btn-xs" data-demo-login="david.brooks@family.demo" style="padding:3px 8px;height:auto">Or David Brooks (Leo · C3) →</button>
+              </div>
+            </div>
           </div>
 
           ${state.showBrandEditor ? `
@@ -863,7 +914,7 @@
             </div>
           ` : ""}
 
-          <form id="signin-form" style="display:flex;flex-direction:column;gap:10px;padding-top:8px;border-top:1px solid var(--border)">
+          <form id="signin-form" style="display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
             <div style="font-size:11px;font-weight:600;color:var(--text-muted)">Or sign in with credentials (password: <span class="mono">roots2026</span>)</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
               <input id="login-email" class="input" type="email" value="${esc(state.loginEmail)}" placeholder="Email" aria-label="Email address"/>
@@ -886,17 +937,21 @@
     const isParent = isParentSession();
     let navItems = [];
     if (state.role === "admin") {
+      const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
       navItems = [
-        { id: "command",  label: "Command Center",    badge: "5 Rooms" },
-        { id: "kpis",     label: "Individual KPIs",   badge: state.students.length + " Kids" },
+        { id: "command",    label: "Command Center",     badge: "5 Rooms" },
+        { id: "worksheets", label: "Curriculum Library", badge: liveTotal + " Live" },
+        { id: "kpis",       label: "Individual KPIs",    badge: state.students.length + " Kids" },
         { id: "print",    label: "9AM Print Batch",   badge: "QR + Mini" },
         { id: "ops",      label: "Operations & DHS",  badge: "TN Ready" },
         { id: "outcomes", label: "Outcomes & Export", badge: state.researchObsCount }
       ];
     } else if (state.role === "teacher") {
+      const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
       navItems = [
-        { id: "classroom", label: "Classroom Cockpit", badge: state.teacherRoomId },
-        { id: "kpis",      label: "Student KPIs",      badge: "Spotlight" },
+        { id: "classroom",  label: "Classroom Cockpit",       badge: state.teacherRoomId },
+        { id: "worksheets", label: "Curriculum & Worksheets", badge: liveTotal + " Live" },
+        { id: "kpis",       label: "Student KPIs",            badge: "Spotlight" },
         { id: "scan",      label: "2:30 PM Batch Scan",badge: (D.pendingBatchScans.length - state.verifiedScanIds.length) + " left" },
         { id: "floater",   label: "Floater Mode",      badge: "All Rooms" }
       ];
@@ -1140,7 +1195,7 @@
                         ${[
                           { l: "LIT", v: k.domains.literacy.pct, c: "#10F5A0" },
                           { l: "MTH", v: k.domains.math.pct,     c: "#06B6D4" },
-                          { l: "MOT", v: k.domains.motor.pct,    c: "#8B5CF6" },
+                          { l: "MOT", v: k.domains.motor.pct,    c: "#D97706" },
                           { l: "SEL", v: k.domains.sensory.pct,  c: "#F59E0B" }
                         ].map((b) => `
                           <div class="micro-bar-col">
@@ -1237,6 +1292,10 @@
         </div>
       </div>
     `;
+
+    if (state.adminTab === "worksheets") {
+      return renderWorksheetsHub("admin");
+    }
 
     if (state.adminTab === "kpis") {
       return executiveStrip + renderTelemetryTable(state.students, true);
@@ -1657,6 +1716,10 @@
       </div>
     `;
 
+    if (state.teacherTab === "worksheets") {
+      return renderWorksheetsHub("teacher");
+    }
+
     if (state.teacherTab === "kpis") {
       return cockpitStrip + renderTelemetryTable(roomStudents, false);
     }
@@ -1829,6 +1892,177 @@
   // ==========================================================================
   // PARENT VIEW (OURA / APPLE HEALTH / GROK PERSONAL INTELLIGENCE — STRICT ISOLATION)
   // ==========================================================================
+
+  // ==========================================================================
+  // CURRICULUM & WORKSHEETS HUB (TEACHER + ADMIN ONLY · 100% BLOCKED FOR PARENTS)
+  // ==========================================================================
+
+  function getWorksheetMeta(weekNum, roomId, dayNum, subjId) {
+    const cur = D.curriculum || {};
+    const weekObj = (cur.weeks || []).find((w) => w.week === weekNum) || { week: weekNum, theme: "Week " + weekNum, emoji: "🌱", verse: "", focus: [] };
+    const roomObj = (cur.classroomsMeta || []).find((c) => c.id === roomId) || { id: "C4", num: 4, name: "Oaks", age: "Age 4 · Pre-K", skill: "" };
+    const subjObj = (cur.subjects || []).find((s) => s.id === subjId) || { id: "literacy", label: "Literacy", qrCode: "LITERACY", accent: "#059669" };
+    const dayTopic = (weekObj.focus && weekObj.focus[dayNum - 1]) || ("Day " + dayNum + " Activity");
+    const tnElds = (cur.tnEldsMap && cur.tnEldsMap[roomObj.id + "|" + subjObj.id]) || "TN-ELDS";
+    const file = "../worksheets/w" + weekNum + "/c" + roomObj.num + "-d" + dayNum + "-" + subjObj.id + ".svg";
+    const qr = "LR|W" + weekNum + "|D" + dayNum + "|" + roomObj.id + "|" + subjObj.qrCode + "|MASTER";
+    return { weekObj, roomObj, subjObj, dayTopic, tnElds, file, qr, weekNum, dayNum };
+  }
+
+  function renderWorksheetsHub(viewMode) {
+    // Strict IP & Privacy isolation: Parents NEVER see blank master sheets
+    if (state.role === "parent" || isParentSession()) return "";
+
+    const cur = D.curriculum || { liveWeeks: [1,2,3,4,5,6,7,8,9,10], totalLiveSheets: 750, classroomsMeta: [], subjects: [], weeks: [] };
+    const liveWeeks = cur.liveWeeks || [1,2,3,4,5,6,7,8,9,10];
+    const maxLiveWeek = liveWeeks.length ? liveWeeks[liveWeeks.length - 1] : 10;
+    const isRoadmap = state.wsWeek === "roadmap";
+    const activeWeekNum = isRoadmap ? 1 : (liveWeeks.includes(state.wsWeek) ? state.wsWeek : liveWeeks[0]);
+    const activeWeekObj = (cur.weeks || []).find((w) => w.week === activeWeekNum) || { week: 1, theme: "Seeds & Sprouts", emoji: "🌱", verse: "", focus: [] };
+    const activeRoom = (cur.classroomsMeta || []).find((c) => c.id === state.wsRoom) || (cur.classroomsMeta && cur.classroomsMeta[3]) || { id: "C4", num: 4, name: "Oaks", age: "Age 4 · Pre-K", skill: "" };
+    const compareDay = state.wsDay === "ALL" ? 1 : state.wsDay;
+    const compareSubj = state.wsSubject === "ALL" ? "literacy" : state.wsSubject;
+
+    // Build visible cards for Live weeks
+    const daysToShow = state.wsDay === "ALL" ? [1, 2, 3, 4, 5] : [state.wsDay];
+    const subjsToShow = state.wsSubject === "ALL" ? ["literacy", "math", "discovery"] : [state.wsSubject];
+    const cards = [];
+    if (!isRoadmap) {
+      daysToShow.forEach((d) => {
+        subjsToShow.forEach((subj) => {
+          cards.push(getWorksheetMeta(activeWeekNum, activeRoom.id, d, subj));
+        });
+      });
+    }
+
+    const roadmapWeeks = (cur.weeks || []).filter((w) => !liveWeeks.includes(w.week));
+
+    return `
+      <div class="ws-hero">
+        <div style="flex:1;min-width:260px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="badge badge-aurora">${viewMode === "admin" ? "Director Curriculum Library" : "Teacher Curriculum Studio"}</span>
+            <span class="badge badge-ok">${cur.totalLiveSheets.toLocaleString()} Live Master SVGs · W1–W${maxLiveWeek}</span>
+            <span class="badge badge-neutral">Staff Only · Never Visible to Parents</span>
+          </div>
+          <h2 class="ws-hero-title">
+            ${isRoadmap
+              ? "52-Week Curriculum Roadmap (Weeks " + (maxLiveWeek + 1) + "–52)"
+              : esc(activeWeekObj.emoji) + " Week " + activeWeekObj.week + " · " + esc(activeWeekObj.theme)}
+          </h2>
+          ${!isRoadmap && activeWeekObj.verse ? `<div class="ws-hero-verse">${esc(activeWeekObj.verse)}</div>` : `<div class="ws-hero-verse">Full-year TN-ELDS aligned scope &amp; sequence across all 5 Little Roots classrooms.</div>`}
+          ${!isRoadmap && activeWeekObj.focus && activeWeekObj.focus.length ? `
+            <div class="ws-focus-pills">
+              ${activeWeekObj.focus.map((f, idx) => `
+                <button type="button" class="ws-focus-pill ${state.wsDay === (idx + 1) ? 'active' : ''}" data-ws-day="${idx + 1}" style="cursor:pointer">
+                  Day ${idx + 1}: ${esc(f)}
+                </button>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <button type="button" class="btn btn-primary" data-ws-compare="${activeWeekNum}|${compareDay}|${compareSubj}">
+            Compare C1 → C5 Differentiation
+          </button>
+          <span style="font-size:11px;color:var(--text-muted)">See Age 2 → Kindergarten side-by-side for the exact same lesson</span>
+        </div>
+      </div>
+
+      <div class="ws-filters-panel">
+        <div class="ws-filter-row">
+          <span class="ws-filter-label">Week</span>
+          <div class="ws-pill-group">
+            ${liveWeeks.map((w) => {
+              const wk = (cur.weeks || []).find((x) => x.week === w);
+              return `<button type="button" class="ws-pill ${!isRoadmap && activeWeekNum === w ? 'active' : ''}" data-ws-week="${w}" title="${wk ? esc(wk.theme) : 'Week ' + w}">W${w}${wk ? ' · ' + esc(wk.theme.split(' ')[0].replace(/,$/, '')) : ''}</button>`;
+            }).join("")}
+            <button type="button" class="ws-pill ws-pill-gold ${isRoadmap ? 'active' : ''}" data-ws-week="roadmap">W${maxLiveWeek + 1}–52 Roadmap (${roadmapWeeks.length})</button>
+          </div>
+        </div>
+
+        ${!isRoadmap ? `
+          <div class="ws-filter-row">
+            <span class="ws-filter-label">Classroom</span>
+            <div class="ws-pill-group">
+              ${(cur.classroomsMeta || []).map((c) => `
+                <button type="button" class="ws-pill ${activeRoom.id === c.id ? 'active' : ''}" data-ws-room="${c.id}">
+                  ${c.id} · ${esc(c.age)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="ws-filter-row">
+            <span class="ws-filter-label">Day &amp; Subject</span>
+            <div class="ws-pill-group">
+              ${[1, 2, 3, 4, 5].map((d) => `
+                <button type="button" class="ws-pill ${state.wsDay === d ? 'active' : ''}" data-ws-day="${d}">Day ${d}</button>
+              `).join("")}
+              <button type="button" class="ws-pill ${state.wsDay === 'ALL' ? 'active' : ''}" data-ws-day="ALL">All 5 Days</button>
+              <span style="width:1px;background:var(--border);margin:0 4px"></span>
+              <button type="button" class="ws-pill ws-pill-gold ${state.wsSubject === 'ALL' ? 'active' : ''}" data-ws-subject="ALL">All Subjects</button>
+              ${(cur.subjects || []).map((s) => `
+                <button type="button" class="ws-pill ws-pill-gold ${state.wsSubject === s.id ? 'active' : ''}" data-ws-subject="${s.id}">${esc(s.label)}</button>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+      </div>
+
+      ${isRoadmap ? `
+        <div class="ws-roadmap-grid">
+          ${roadmapWeeks.map((w) => `
+            <div class="ws-roadmap-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span class="badge badge-neutral">Week ${w.week} · ${esc(w.monday)}</span>
+                <span style="font-size:18px">${esc(w.emoji)}</span>
+              </div>
+              <div style="font-family:var(--font-serif);font-weight:700;font-size:15.5px;color:var(--text)">${esc(w.theme)}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);font-style:italic">${esc(w.verse)}</div>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;padding-top:6px;border-top:1px dashed var(--border)">
+                ${(w.focus || []).join(" · ")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      ` : `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div style="font-size:12.5px;color:var(--text-secondary)">
+            Showing <strong>${cards.length}</strong> differentiated master ${cards.length === 1 ? "sheet" : "sheets"} for <strong>${activeRoom.id} ${esc(activeRoom.name)} (${esc(activeRoom.age)})</strong> · <span style="color:var(--text-muted)">${esc(activeRoom.skill)}</span>
+          </div>
+        </div>
+
+        <div class="ws-grid">
+          ${cards.map((m) => `
+            <article class="ws-card">
+              <div class="ws-thumb-wrap" data-ws-preview="${m.weekNum}|${m.roomObj.id}|${m.dayNum}|${m.subjObj.id}" role="button" tabindex="0" aria-label="Preview ${esc(m.subjObj.label)} sheet for ${m.roomObj.id} Day ${m.dayNum}">
+                <span class="ws-thumb-badge">${m.roomObj.id} · Day ${m.dayNum}</span>
+                <span class="ws-thumb-elds">${esc(m.tnElds)}</span>
+                <div class="ws-thumb-paper">
+                  <img src="${m.file}" alt="Week ${m.weekNum} ${m.roomObj.id} Day ${m.dayNum} ${esc(m.subjObj.label)} Worksheet" loading="lazy" />
+                </div>
+              </div>
+              <div class="ws-card-body">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                  <span class="badge badge-ok" style="font-size:10.5px">${esc(m.subjObj.label)}</span>
+                  <span style="font-size:11px;color:var(--text-muted);font-weight:600">${esc(m.roomObj.age)}</span>
+                </div>
+                <div class="ws-card-title">Day ${m.dayNum} · ${esc(m.dayTopic)}</div>
+                <div class="ws-card-skill">${esc(m.roomObj.skill)}</div>
+                <div class="ws-card-qr" title="QR Paper-to-Portal Auto-Route Code">QR: ${esc(m.qr)}</div>
+                <div class="ws-card-actions">
+                  <button type="button" class="btn btn-primary btn-xs" data-ws-preview="${m.weekNum}|${m.roomObj.id}|${m.dayNum}|${m.subjObj.id}">Preview Sheet</button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-ws-compare="${m.weekNum}|${m.dayNum}|${m.subjObj.id}">Compare C1→C5</button>
+                </div>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `}
+    `;
+  }
 
   function renderParent() {
     const allowedIds = allowedParentChildIds();
@@ -2074,7 +2308,7 @@
         ${[
           { name: "Literacy & Phonics", d: k.domains.literacy, c: "#10F5A0" },
           { name: "Numeracy & Logic",   d: k.domains.math,     c: "#06B6D4" },
-          { name: "Sensory & Motor",    d: k.domains.motor,    c: "#8B5CF6" },
+          { name: "Sensory & Motor",    d: k.domains.motor,    c: "#D97706" },
           { name: "SEL & Inner-Self",   d: k.domains.sensory,  c: "#F59E0B" }
         ].map((dom) => `
           <div class="panel" style="padding:14px 16px;display:flex;align-items:center;gap:14px">
@@ -2198,7 +2432,7 @@
             ${[
               { name: "Literacy", d: k.domains.literacy, c: "#10F5A0" },
               { name: "Numeracy", d: k.domains.math,     c: "#06B6D4" },
-              { name: "Sensory & Motor", d: k.domains.motor, c: "#8B5CF6" },
+              { name: "Sensory & Motor", d: k.domains.motor, c: "#D97706" },
               { name: "SEL & Calm", d: k.domains.sensory, c: "#F59E0B" }
             ].map((dom) => `
               <div class="roster-card" style="flex-direction:row;align-items:center;padding:10px 12px">
@@ -2242,7 +2476,101 @@
     const m = state.modal;
     let body = "";
 
-    if (m.type === "release") {
+    if (m.type === "ws-preview" && state.role !== "parent" && !isParentSession()) {
+      const meta = getWorksheetMeta(m.week, m.room, m.day, m.subject);
+      body = `
+        <div class="modal modal-xl" role="dialog" aria-modal="true" aria-label="Worksheet Preview">
+          <div class="panel-head no-print">
+            <div>
+              <div class="kicker">Master Printable Sheet · US Letter 8.5×11"</div>
+              <div class="panel-title panel-title-serif" style="font-size:21px">Week ${meta.weekNum}: ${esc(meta.weekObj.theme)} · ${meta.roomObj.id} (${esc(meta.roomObj.age)})</div>
+              <div class="panel-sub">Day ${meta.dayNum}: ${esc(meta.dayTopic)} · ${esc(meta.subjObj.label)}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn btn-secondary btn-sm" data-ws-compare="${meta.weekNum}|${meta.dayNum}|${meta.subjObj.id}">Compare C1 → C5</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-download-svg" data-svg-url="${meta.file}" data-svg-name="LR-W${meta.weekNum}-${meta.roomObj.id}-D${meta.dayNum}-${meta.subjObj.id}.svg">Download SVG</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-print">Print Master Sheet</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+            </div>
+          </div>
+          <div class="ws-preview-layout">
+            <div class="ws-preview-stage">
+              <img src="${meta.file}" alt="Full-size worksheet preview" />
+            </div>
+            <div class="ws-preview-meta no-print">
+              <div class="ws-meta-box">
+                <span class="kicker">TN-ELDS Alignment</span>
+                <strong class="mono" style="font-size:15px;color:var(--accent-text)">${esc(meta.tnElds)}</strong>
+                <span style="font-size:12px;color:var(--text-secondary)">Aligned to Tennessee Early Learning Developmental Standards.</span>
+              </div>
+              <div class="ws-meta-box">
+                <span class="kicker">Differentiation Level</span>
+                <strong style="font-size:14px;color:var(--text)">${meta.roomObj.id} ${esc(meta.roomObj.name)} · ${esc(meta.roomObj.age)}</strong>
+                <span style="font-size:12px;color:var(--text-secondary)">${esc(meta.roomObj.skill)}</span>
+              </div>
+              <div class="ws-meta-box">
+                <span class="kicker">Paper-to-Portal QR Route</span>
+                <code class="mono" style="font-size:11px;color:var(--text);word-break:break-all">${esc(meta.qr)}</code>
+                <span style="font-size:11.5px;color:var(--text-muted)">Batch scan at 2:30 PM auto-sorts each child's completed work to their Parent Portal without exposing this blank master.</span>
+              </div>
+              <div class="ws-meta-box">
+                <span class="kicker">Switch Classroom Level</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+                  ${((D.curriculum && D.curriculum.classroomsMeta) || []).map((c) => `
+                    <button type="button" class="btn ${c.id === meta.roomObj.id ? 'btn-primary' : 'btn-secondary'} btn-xs" data-ws-preview="${meta.weekNum}|${c.id}|${meta.dayNum}|${meta.subjObj.id}">${c.id}</button>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (m.type === "ws-compare" && state.role !== "parent" && !isParentSession()) {
+      const cur = D.curriculum || {};
+      const weekObj = (cur.weeks || []).find((w) => w.week === m.week) || { week: m.week, theme: "Week " + m.week, focus: [] };
+      const subjObj = (cur.subjects || []).find((s) => s.id === m.subject) || { id: "literacy", label: "Literacy" };
+      const dayTopic = (weekObj.focus && weekObj.focus[m.day - 1]) || ("Day " + m.day);
+      const cols = (cur.classroomsMeta || []).map((c) => getWorksheetMeta(m.week, c.id, m.day, m.subject));
+      body = `
+        <div class="modal modal-compare" role="dialog" aria-modal="true" aria-label="Compare C1 to C5 Differentiation">
+          <div class="panel-head no-print" style="align-items:flex-start">
+            <div>
+              <div class="kicker">5-Classroom Differentiation Showcase · Same Theme, Same Day, 5 Skill Levels</div>
+              <div class="panel-title panel-title-serif" style="font-size:22px">Week ${m.week}: ${esc(weekObj.theme)} · Day ${m.day} (${esc(dayTopic)}) · ${esc(subjObj.label)}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                ${(cur.subjects || []).map((s) => `
+                  <button type="button" class="ws-pill ws-pill-gold ${s.id === m.subject ? 'active' : ''}" data-ws-compare="${m.week}|${m.day}|${s.id}">${esc(s.label)}</button>
+                `).join("")}
+                <span style="width:1px;background:var(--border);margin:0 4px"></span>
+                ${[1, 2, 3, 4, 5].map((d) => `
+                  <button type="button" class="ws-pill ${d === m.day ? 'active' : ''}" data-ws-compare="${m.week}|${d}|${m.subject}">Day ${d}</button>
+                `).join("")}
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+
+          <div class="ws-compare-grid">
+            ${cols.map((col) => `
+              <div class="ws-compare-col">
+                <div class="ws-compare-col-head">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+                    <strong style="font-size:13px;color:var(--text)">${col.roomObj.id} · ${esc(col.roomObj.name)}</strong>
+                    <span class="mono" style="font-size:10px;color:var(--accent-text);font-weight:700">${esc(col.tnElds)}</span>
+                  </div>
+                  <div style="font-size:11.5px;font-weight:600;color:var(--text-secondary)">${esc(col.roomObj.age)}</div>
+                  <div style="font-size:10.5px;color:var(--text-muted);line-height:1.35;min-height:28px">${esc(col.roomObj.skill)}</div>
+                </div>
+                <button type="button" class="ws-compare-img-btn" data-ws-preview="${col.weekNum}|${col.roomObj.id}|${col.dayNum}|${col.subjObj.id}" title="Click to open full-page preview & print">
+                  <img src="${col.file}" alt="${col.roomObj.id} ${esc(col.subjObj.label)} preview" />
+                </button>
+                <button type="button" class="btn btn-secondary btn-xs" style="width:100%" data-ws-preview="${col.weekNum}|${col.roomObj.id}|${col.dayNum}|${col.subjObj.id}">Inspect &amp; Print →</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    } else     if (m.type === "release") {
       const st = getStudent(m.childId);
       body = `
         <div class="modal" role="dialog" aria-modal="true" aria-label="Safe Release">
@@ -2769,6 +3097,58 @@
         state.parentMsgDraft = "";
         toast("Message sent to classroom teacher");
         render();
+      };
+    }
+
+    // Curriculum & Worksheets Hub filters & modals (Teacher + Admin only)
+    document.querySelectorAll("[data-ws-week]").forEach((b) => {
+      b.onclick = () => {
+        const val = b.getAttribute("data-ws-week");
+        state.wsWeek = val === "roadmap" ? "roadmap" : Number(val);
+        render();
+      };
+    });
+    document.querySelectorAll("[data-ws-room]").forEach((b) => {
+      b.onclick = () => { state.wsRoom = b.getAttribute("data-ws-room"); render(); };
+    });
+    document.querySelectorAll("[data-ws-day]").forEach((b) => {
+      b.onclick = () => {
+        const val = b.getAttribute("data-ws-day");
+        state.wsDay = val === "ALL" ? "ALL" : Number(val);
+        render();
+      };
+    });
+    document.querySelectorAll("[data-ws-subject]").forEach((b) => {
+      b.onclick = () => { state.wsSubject = b.getAttribute("data-ws-subject"); render(); };
+    });
+    document.querySelectorAll("[data-ws-preview]").forEach((b) => {
+      b.onclick = () => {
+        const [w, r, d, s] = b.getAttribute("data-ws-preview").split("|");
+        state.modal = { type: "ws-preview", week: Number(w), room: r, day: Number(d), subject: s };
+        render();
+      };
+    });
+    document.querySelectorAll("[data-ws-compare]").forEach((b) => {
+      b.onclick = () => {
+        const [w, d, s] = b.getAttribute("data-ws-compare").split("|");
+        state.modal = { type: "ws-compare", week: Number(w), day: Number(d), subject: s };
+        render();
+      };
+    });
+    const dlSvgBtn = document.getElementById("btn-ws-download-svg");
+    if (dlSvgBtn) {
+      dlSvgBtn.onclick = async () => {
+        const url = dlSvgBtn.getAttribute("data-svg-url");
+        const name = dlSvgBtn.getAttribute("data-svg-name") || "worksheet.svg";
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const svgText = await resp.text();
+          downloadFile(name, svgText, "image/svg+xml;charset=utf-8");
+          toast("Downloaded " + name);
+        } catch (err) {
+          toast("Could not download SVG (" + (err && err.message ? err.message : "network") + ")");
+        }
       };
     }
 

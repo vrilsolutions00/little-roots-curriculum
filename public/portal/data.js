@@ -1239,3 +1239,827 @@ window.LR_DATA = {
     }
   });
 })();
+
+// === CURRICULUM_LIBRARY_V5 ===
+window.LR_DATA.curriculum = {
+  "liveWeeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "totalLiveSheets": 750,
+  "classroomsMeta": [
+    {
+      "id": "C1",
+      "num": 1,
+      "name": "Sprouts",
+      "age": "Age 2",
+      "skill": "Sensory · Dot-Daubers · 2-Choice Matching"
+    },
+    {
+      "id": "C2",
+      "num": 2,
+      "name": "Seedlings",
+      "age": "Ages 2–3",
+      "skill": "Pre-Writing Lines · Counting 1–3 · Picture Match"
+    },
+    {
+      "id": "C3",
+      "num": 3,
+      "name": "Saplings",
+      "age": "Age 3",
+      "skill": "Letter Sounds · Uppercase · Counting 1–5 & AB"
+    },
+    {
+      "id": "C4",
+      "num": 4,
+      "name": "Oaks",
+      "age": "Age 4 · Pre-K",
+      "skill": "Beginning Sounds · Ten-Frames 1–10 · Story Retell"
+    },
+    {
+      "id": "C5",
+      "num": 5,
+      "name": "Canopy",
+      "age": "Ages 5–6 · K",
+      "skill": "CVC Decoding · Add/Sub Within 10 · Sentence Writing"
+    }
+  ],
+  "subjects": [
+    {
+      "id": "literacy",
+      "label": "Literacy",
+      "short": "Literacy",
+      "qrCode": "LITERACY",
+      "accent": "#059669"
+    },
+    {
+      "id": "math",
+      "label": "Math",
+      "short": "Math",
+      "qrCode": "MATH",
+      "accent": "#0D9488"
+    },
+    {
+      "id": "discovery",
+      "label": "Motor / Sensory",
+      "short": "Motor / Sensory",
+      "qrCode": "DISCOVERY",
+      "accent": "#D97706"
+    }
+  ],
+  "tnEldsMap": {
+    "C1|literacy": "LE.13-24.1",
+    "C1|math": "MA.13-24.1",
+    "C1|discovery": "S.13-24.1",
+    "C2|literacy": "LE.25-36.2",
+    "C2|math": "MA.25-36.2",
+    "C2|discovery": "S.25-36.1",
+    "C3|literacy": "LE.37-48.3",
+    "C3|math": "MA.37-48.2",
+    "C3|discovery": "S.37-48.1",
+    "C4|literacy": "PK.FL.PA.2",
+    "C4|math": "PK.CC.B.4",
+    "C4|discovery": "PK.RL.KID.2",
+    "C5|literacy": "K.FL.PWR.3",
+    "C5|math": "K.OA.A.1",
+    "C5|discovery": "K.W.TTP.2"
+  },
+  "weeks": [
+    {
+      "week": 1,
+      "monday": "2027-03-01",
+      "theme": "Seeds & Sprouts",
+      "emoji": "🌱",
+      "verse": "Genesis 1:11 — God made plants and seeds.",
+      "focus": [
+        "What is a seed?",
+        "Roots grow down",
+        "Sprouts grow up",
+        "Seeds need water",
+        "Plant a seed"
+      ]
+    },
+    {
+      "week": 2,
+      "monday": "2027-03-08",
+      "theme": "Rain, Puddles & Mud",
+      "emoji": "🌧️",
+      "verse": "Genesis 9:13 — The rainbow is God's promise.",
+      "focus": [
+        "Clouds",
+        "Raindrops",
+        "Puddle jumping",
+        "Mud play",
+        "Rainbows"
+      ]
+    },
+    {
+      "week": 3,
+      "monday": "2027-03-15",
+      "theme": "Birds & Nests",
+      "emoji": "🐦",
+      "verse": "Matthew 6:26 — God feeds the birds; He cares for you too.",
+      "focus": [
+        "Birds we see",
+        "Feathers",
+        "Building nests",
+        "Eggs",
+        "Bird songs"
+      ]
+    },
+    {
+      "week": 4,
+      "monday": "2027-03-22",
+      "theme": "He Is Risen: New Life",
+      "emoji": "✝️",
+      "verse": "Matthew 28:6 — He is not here; He is risen!",
+      "focus": [
+        "Palm Sunday joy",
+        "Jesus loves us",
+        "Jesus died for us",
+        "New life in spring",
+        "He is risen!"
+      ]
+    },
+    {
+      "week": 5,
+      "monday": "2027-03-29",
+      "theme": "Bugs & Crawlers",
+      "emoji": "🐞",
+      "verse": "Proverbs 6:6 — Look at the ant and learn.",
+      "focus": [
+        "Ladybugs",
+        "Ants work together",
+        "Bug legs",
+        "Bug homes",
+        "Gentle bug hunt"
+      ]
+    },
+    {
+      "week": 6,
+      "monday": "2027-04-05",
+      "theme": "Rocks, Dirt & Worms",
+      "emoji": "🪱",
+      "verse": "Matthew 7:24 — Build your house on the rock.",
+      "focus": [
+        "Rocks big and small",
+        "Dirt and soil",
+        "Worms",
+        "Underground homes",
+        "Build on the rock"
+      ]
+    },
+    {
+      "week": 7,
+      "monday": "2027-04-12",
+      "theme": "Butterflies & Change",
+      "emoji": "🦋",
+      "verse": "2 Corinthians 5:17 — God makes us new.",
+      "focus": [
+        "Caterpillars",
+        "Cocoons",
+        "Butterflies",
+        "Wings and patterns",
+        "Growing and changing"
+      ]
+    },
+    {
+      "week": 8,
+      "monday": "2027-04-19",
+      "theme": "Caring for God's Earth",
+      "emoji": "🌍",
+      "verse": "Genesis 2:15 — God asked us to care for the garden.",
+      "focus": [
+        "Earth is God's gift",
+        "Pick up litter",
+        "Save water",
+        "Reuse and recycle",
+        "Plant a tree"
+      ]
+    },
+    {
+      "week": 9,
+      "monday": "2027-04-26",
+      "theme": "Flowers & Bees",
+      "emoji": "🌼",
+      "verse": "Matthew 6:28 — See how the flowers grow.",
+      "focus": [
+        "Flower parts",
+        "Bees and pollen",
+        "Honey",
+        "Colors of flowers",
+        "Pick and press"
+      ]
+    },
+    {
+      "week": 10,
+      "monday": "2027-05-03",
+      "theme": "Moms & Families",
+      "emoji": "💐",
+      "verse": "Exodus 20:12 — Honor your father and mother.",
+      "focus": [
+        "My family",
+        "Moms and grandmas",
+        "Helping at home",
+        "Family love",
+        "A gift for Mom"
+      ]
+    },
+    {
+      "week": 11,
+      "monday": "2027-05-10",
+      "theme": "Frogs & Ponds",
+      "emoji": "🐸",
+      "verse": "Psalm 104:24 — God made so many creatures.",
+      "focus": [
+        "Pond life",
+        "Tadpoles",
+        "Frogs hop",
+        "Lily pads",
+        "Pond sounds"
+      ]
+    },
+    {
+      "week": 12,
+      "monday": "2027-05-17",
+      "theme": "Farm Animals",
+      "emoji": "🐄",
+      "verse": "Genesis 1:25 — God made the animals.",
+      "focus": [
+        "Cows",
+        "Chickens",
+        "Pigs",
+        "Sheep",
+        "Farmers"
+      ]
+    },
+    {
+      "week": 13,
+      "monday": "2027-05-24",
+      "theme": "Garden Helpers & Veggies",
+      "emoji": "🥕",
+      "verse": "Galatians 6:9 — Keep doing good; a harvest comes.",
+      "focus": [
+        "Garden tools",
+        "Carrots",
+        "Peas and beans",
+        "Watering",
+        "Taste test"
+      ]
+    },
+    {
+      "week": 14,
+      "monday": "2027-05-31",
+      "theme": "Sun, Shadows & Light",
+      "emoji": "☀️",
+      "verse": "Psalm 118:24 — This is the day the Lord has made.",
+      "focus": [
+        "The sun",
+        "Shadows",
+        "Light and dark",
+        "Staying cool",
+        "Jesus is the light"
+      ]
+    },
+    {
+      "week": 15,
+      "monday": "2027-06-07",
+      "theme": "Water & Creeks",
+      "emoji": "💧",
+      "verse": "John 4:14 — Jesus gives living water.",
+      "focus": [
+        "Water play",
+        "Float or sink",
+        "Creeks",
+        "Water cycle",
+        "Thirsty plants"
+      ]
+    },
+    {
+      "week": 16,
+      "monday": "2027-06-14",
+      "theme": "Dads & Helpers",
+      "emoji": "🧰",
+      "verse": "Psalm 103:13 — God loves us like a good father.",
+      "focus": [
+        "My dad",
+        "Grandpas and helpers",
+        "Tools",
+        "Fixing things",
+        "A gift for Dad"
+      ]
+    },
+    {
+      "week": 17,
+      "monday": "2027-06-21",
+      "theme": "Berries & Summer Fruit",
+      "emoji": "🍓",
+      "verse": "Galatians 5:22 — The fruit of the Spirit is love, joy, peace.",
+      "focus": [
+        "Strawberries",
+        "Blueberries",
+        "Watermelon",
+        "Fruit colors",
+        "Sharing fruit"
+      ]
+    },
+    {
+      "week": 18,
+      "monday": "2027-06-28",
+      "theme": "Fireflies & Night Sky",
+      "emoji": "✨",
+      "verse": "Genesis 1:16 — God made the sun, moon, and stars.",
+      "focus": [
+        "Fireflies",
+        "The moon",
+        "Stars",
+        "Night sounds",
+        "Thank you, God, for rest"
+      ]
+    },
+    {
+      "week": 19,
+      "monday": "2027-07-05",
+      "theme": "Our Town & Community Helpers",
+      "emoji": "🏡",
+      "verse": "Galatians 5:13 — Serve one another in love.",
+      "focus": [
+        "Our town",
+        "Firefighters",
+        "Doctors and nurses",
+        "Mail carriers",
+        "Being a good neighbor"
+      ]
+    },
+    {
+      "week": 20,
+      "monday": "2027-07-12",
+      "theme": "Fish, Turtles & Creek Life",
+      "emoji": "🐢",
+      "verse": "Genesis 1:21 — God made the creatures of the water.",
+      "focus": [
+        "Fish",
+        "Turtles",
+        "Crawdads",
+        "Creek rocks",
+        "Clean water"
+      ]
+    },
+    {
+      "week": 21,
+      "monday": "2027-07-19",
+      "theme": "Weather & Storms",
+      "emoji": "⛈️",
+      "verse": "Mark 4:39 — Jesus calmed the storm.",
+      "focus": [
+        "Sunny days",
+        "Wind",
+        "Thunder",
+        "Staying safe",
+        "Jesus calms storms"
+      ]
+    },
+    {
+      "week": 22,
+      "monday": "2027-07-26",
+      "theme": "Camping Out",
+      "emoji": "⛺",
+      "verse": "Psalm 4:8 — I lie down and sleep in peace.",
+      "focus": [
+        "Tents",
+        "Campfire safety",
+        "Trail walks",
+        "Maps",
+        "Stars at camp"
+      ]
+    },
+    {
+      "week": 23,
+      "monday": "2027-08-02",
+      "theme": "My Five Senses Outside",
+      "emoji": "👂",
+      "verse": "Psalm 34:8 — Taste and see that the Lord is good.",
+      "focus": [
+        "Seeing",
+        "Hearing",
+        "Smelling",
+        "Touching",
+        "Tasting"
+      ]
+    },
+    {
+      "week": 24,
+      "monday": "2027-08-09",
+      "theme": "Sunflowers",
+      "emoji": "🌻",
+      "verse": "Psalm 139:14 — I am wonderfully made.",
+      "focus": [
+        "Tall sunflowers",
+        "Sunflower seeds",
+        "Facing the sun",
+        "Measuring tall",
+        "Birds eat seeds"
+      ]
+    },
+    {
+      "week": 25,
+      "monday": "2027-08-16",
+      "theme": "Me & My Body",
+      "emoji": "🧒",
+      "verse": "Psalm 139:14 — I am fearfully and wonderfully made.",
+      "focus": [
+        "My face",
+        "My hands",
+        "My feet",
+        "Healthy food",
+        "Rest and sleep"
+      ]
+    },
+    {
+      "week": 26,
+      "monday": "2027-08-23",
+      "theme": "Friends & Kindness",
+      "emoji": "🤝",
+      "verse": "John 15:12 — Love each other.",
+      "focus": [
+        "Making friends",
+        "Sharing",
+        "Taking turns",
+        "Kind words",
+        "Helping a friend"
+      ]
+    },
+    {
+      "week": 27,
+      "monday": "2027-08-30",
+      "theme": "Hummingbirds & Late Summer",
+      "emoji": "🌸",
+      "verse": "Psalm 104:12 — The birds sing among the branches.",
+      "focus": [
+        "Hummingbirds",
+        "Late summer flowers",
+        "Fast wings",
+        "Feeding nectar",
+        "God gives us food"
+      ]
+    },
+    {
+      "week": 28,
+      "monday": "2027-09-06",
+      "theme": "Workers & Tools",
+      "emoji": "🔨",
+      "verse": "Colossians 3:23 — Work with all your heart.",
+      "focus": [
+        "Builders",
+        "Farmers",
+        "Bakers",
+        "Tools we use",
+        "We can work too"
+      ]
+    },
+    {
+      "week": 29,
+      "monday": "2027-09-13",
+      "theme": "Apples & Orchards",
+      "emoji": "🍎",
+      "verse": "Psalm 1:3 — Like a tree that bears fruit.",
+      "focus": [
+        "Apple trees",
+        "Apple colors",
+        "Inside an apple",
+        "Apple tasting",
+        "Johnny Appleseed"
+      ]
+    },
+    {
+      "week": 30,
+      "monday": "2027-09-20",
+      "theme": "Spiders & Webs",
+      "emoji": "🕷️",
+      "verse": "Psalm 104:24 — How many are your works, Lord!",
+      "focus": [
+        "Spiders",
+        "Eight legs",
+        "Webs",
+        "Dew on webs",
+        "Being brave"
+      ]
+    },
+    {
+      "week": 31,
+      "monday": "2027-09-27",
+      "theme": "Trees & Leaves",
+      "emoji": "🌳",
+      "verse": "Psalm 96:12 — The trees sing for joy.",
+      "focus": [
+        "Parts of a tree",
+        "Leaves change",
+        "Bark",
+        "Tree homes",
+        "Leaf piles"
+      ]
+    },
+    {
+      "week": 32,
+      "monday": "2027-10-04",
+      "theme": "Squirrels & Nuts",
+      "emoji": "🐿️",
+      "verse": "Proverbs 6:8 — The ant stores food in summer.",
+      "focus": [
+        "Squirrels",
+        "Acorns",
+        "Hiding food",
+        "Getting ready",
+        "Tails and fur"
+      ]
+    },
+    {
+      "week": 33,
+      "monday": "2027-10-11",
+      "theme": "Pumpkins & Harvest",
+      "emoji": "🎃",
+      "verse": "Genesis 8:22 — Seedtime and harvest will not stop.",
+      "focus": [
+        "Pumpkin patch",
+        "Inside a pumpkin",
+        "Pumpkin seeds",
+        "Harvest time",
+        "Sharing the harvest"
+      ]
+    },
+    {
+      "week": 34,
+      "monday": "2027-10-18",
+      "theme": "Owls & Night Animals",
+      "emoji": "🦉",
+      "verse": "Psalm 121:4 — God never sleeps; He watches over you.",
+      "focus": [
+        "Owls",
+        "Bats",
+        "Raccoons",
+        "Night eyes",
+        "God watches us"
+      ]
+    },
+    {
+      "week": 35,
+      "monday": "2027-10-25",
+      "theme": "Scarecrows & Fields",
+      "emoji": "🌾",
+      "verse": "Matthew 9:37 — The harvest is plenty.",
+      "focus": [
+        "Fields",
+        "Hay and straw",
+        "Scarecrows",
+        "Corn",
+        "Thank you for farmers"
+      ]
+    },
+    {
+      "week": 36,
+      "monday": "2027-11-01",
+      "theme": "Animals Get Ready for Winter",
+      "emoji": "🦔",
+      "verse": "Ecclesiastes 3:1 — There is a time for everything.",
+      "focus": [
+        "Migration",
+        "Hibernation",
+        "Storing food",
+        "Warm coats",
+        "Winter homes"
+      ]
+    },
+    {
+      "week": 37,
+      "monday": "2027-11-08",
+      "theme": "Bread & Grain",
+      "emoji": "🍞",
+      "verse": "John 6:35 — Jesus is the bread of life.",
+      "focus": [
+        "Wheat",
+        "Flour",
+        "Baking bread",
+        "Sharing bread",
+        "Bread of life"
+      ]
+    },
+    {
+      "week": 38,
+      "monday": "2027-11-15",
+      "theme": "Thankful Hearts",
+      "emoji": "🙏",
+      "verse": "1 Thessalonians 5:18 — Give thanks in all things.",
+      "focus": [
+        "Thank you, God",
+        "Thankful for family",
+        "Thankful for food",
+        "Thankful for friends",
+        "Thank-you notes"
+      ]
+    },
+    {
+      "week": 39,
+      "monday": "2027-11-22",
+      "theme": "Thanksgiving Table",
+      "emoji": "🦃",
+      "verse": "Psalm 100:4 — Enter His gates with thanksgiving.",
+      "focus": [
+        "Gathering together",
+        "Setting the table",
+        "Harvest foods",
+        "Helping cook",
+        "Thanksgiving prayer"
+      ]
+    },
+    {
+      "week": 40,
+      "monday": "2027-11-29",
+      "theme": "Advent: Waiting & Hope",
+      "emoji": "🕯️",
+      "verse": "Isaiah 9:6 — For to us a child is born.",
+      "focus": [
+        "Waiting",
+        "Candles of hope",
+        "Getting ready",
+        "Light in the dark",
+        "Joy is coming"
+      ]
+    },
+    {
+      "week": 41,
+      "monday": "2027-12-06",
+      "theme": "Evergreens & Pinecones",
+      "emoji": "🌲",
+      "verse": "Isaiah 40:8 — God's word lasts forever.",
+      "focus": [
+        "Evergreen trees",
+        "Pinecones",
+        "Needles",
+        "Winter birds in trees",
+        "Ever-lasting love"
+      ]
+    },
+    {
+      "week": 42,
+      "monday": "2027-12-13",
+      "theme": "Shepherds & Sheep",
+      "emoji": "🐑",
+      "verse": "Psalm 23:1 — The Lord is my shepherd.",
+      "focus": [
+        "Sheep",
+        "Shepherds",
+        "Wool",
+        "Lost sheep",
+        "Angels' news"
+      ]
+    },
+    {
+      "week": 43,
+      "monday": "2027-12-20",
+      "theme": "Jesus Is Born",
+      "emoji": "⭐",
+      "verse": "Luke 2:11 — A Savior is born to you.",
+      "focus": [
+        "Mary and Joseph",
+        "The stable",
+        "The star",
+        "Shepherds visit",
+        "Happy birthday, Jesus"
+      ]
+    },
+    {
+      "week": 44,
+      "monday": "2027-12-27",
+      "theme": "New Year, New Beginnings",
+      "emoji": "🎉",
+      "verse": "Lamentations 3:23 — His mercies are new every morning.",
+      "focus": [
+        "A new year",
+        "Calendars",
+        "Growing up",
+        "Good habits",
+        "God is with us"
+      ]
+    },
+    {
+      "week": 45,
+      "monday": "2028-01-03",
+      "theme": "Snow & Ice",
+      "emoji": "❄️",
+      "verse": "Isaiah 1:18 — White as snow.",
+      "focus": [
+        "Snowflakes",
+        "Ice melts",
+        "Cold and warm",
+        "Snow tracks",
+        "Winter clothes"
+      ]
+    },
+    {
+      "week": 46,
+      "monday": "2028-01-10",
+      "theme": "Winter Birds & Feeders",
+      "emoji": "🐦",
+      "verse": "Luke 12:24 — God feeds the ravens.",
+      "focus": [
+        "Cardinals",
+        "Bird feeders",
+        "Bird tracks",
+        "Keeping warm",
+        "Feeding birds"
+      ]
+    },
+    {
+      "week": 47,
+      "monday": "2028-01-17",
+      "theme": "Kindness & Helping",
+      "emoji": "💛",
+      "verse": "Ephesians 4:32 — Be kind to one another.",
+      "focus": [
+        "Kind hands",
+        "Kind words",
+        "Everyone is welcome",
+        "Helping hands",
+        "Peacemakers"
+      ]
+    },
+    {
+      "week": 48,
+      "monday": "2028-01-24",
+      "theme": "Mittens, Wool & Warmth",
+      "emoji": "🧤",
+      "verse": "Proverbs 31:21 — Her family is clothed warmly.",
+      "focus": [
+        "Mittens",
+        "Wool",
+        "Blankets",
+        "Hot cocoa",
+        "Warm hearts"
+      ]
+    },
+    {
+      "week": 49,
+      "monday": "2028-01-31",
+      "theme": "Shadows & Groundhogs",
+      "emoji": "🦫",
+      "verse": "Psalm 91:1 — Rest in the shadow of the Almighty.",
+      "focus": [
+        "Groundhogs",
+        "Shadows",
+        "Burrows",
+        "Light sources",
+        "Predicting spring"
+      ]
+    },
+    {
+      "week": 50,
+      "monday": "2028-02-07",
+      "theme": "Hearts & Love",
+      "emoji": "❤️",
+      "verse": "1 John 4:19 — We love because He first loved us.",
+      "focus": [
+        "God's love",
+        "Loving family",
+        "Loving friends",
+        "Valentine cards",
+        "Love is kind"
+      ]
+    },
+    {
+      "week": 51,
+      "monday": "2028-02-14",
+      "theme": "Bears & Hibernation",
+      "emoji": "🐻",
+      "verse": "Psalm 127:2 — God gives rest to those He loves.",
+      "focus": [
+        "Bears",
+        "Caves and dens",
+        "Sleeping all winter",
+        "Bear tracks",
+        "Rest is good"
+      ]
+    },
+    {
+      "week": 52,
+      "monday": "2028-02-21",
+      "theme": "Getting Ready for Spring",
+      "emoji": "🌷",
+      "verse": "Song of Songs 2:12 — Flowers appear on the earth.",
+      "focus": [
+        "First buds",
+        "Bulbs",
+        "Robins return",
+        "Lent is coming: talking to God",
+        "Spring is coming"
+      ]
+    }
+  ]
+};

@@ -5,6 +5,7 @@
    ========================================================================== */
 
 :root {
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1342,7 +1343,7 @@ button, input, select, textarea { font-family: inherit; }
 .hist-hint { font-size: 11px; color: var(--text-muted); margin-top: -4px; }
 .hist-filters { flex-wrap: wrap; }
 .hist-scroll { max-height: 420px; overflow-y: auto; padding-right: 4px; }
-.hist-list { list-style: none; margin: 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid transparent; border-image: linear-gradient(180deg, var(--aurora-1, #10F5A0), var(--aurora-3, #8B5CF6)) 1; }
+.hist-list { list-style: none; margin: 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid transparent; border-image: linear-gradient(180deg, var(--aurora-1, #059669), var(--aurora-3, #D97706)) 1; }
 .hist-item { position: relative; padding: 10px 12px; border-radius: 12px; background: var(--surface-solid, #fff); border: 1px solid var(--border); }
 .hist-item::before { content: ""; position: absolute; left: -20px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface-solid, #fff); border: 2px solid var(--text-muted); }
 .hist-item.is-latest::before { background: linear-gradient(135deg, #10F5A0, #06B6D4); border-color: transparent; box-shadow: 0 0 0 4px rgba(16,245,160,0.18); }
@@ -1370,4 +1371,521 @@ button, input, select, textarea { font-family: inherit; }
   .room-switch { margin-left: 0; }
   .room-hero-kpis { min-width: 0; width: 100%; }
   .hist-pill { min-height: 44px; }
+}
+
+/* === V5 WARM BOTANICAL FROST + TEACHER WORKSHEET HUB === */
+
+/* Typography Bridge: Fraunces editorial serif for brand & hero titles, Space Grotesk + Inter for sharp SaaS telemetry */
+.brand-name,
+.signin-h1,
+.topbar-title,
+.panel-title-serif {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.signin-h1 {
+  font-weight: 600;
+  line-height: 1.07;
+}
+.brand-name {
+  font-weight: 700;
+}
+
+/* Warm Botanical Frost hero & surface overrides (zero cool purple bleed) */
+[data-theme="frost"] .signin-hero {
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 12%, rgba(5, 150, 105, 0.14), transparent 60%),
+    radial-gradient(ellipse 65% 55% at 88% 78%, rgba(217, 119, 6, 0.15), transparent 60%),
+    radial-gradient(ellipse 50% 45% at 55% 42%, rgba(13, 148, 136, 0.10), transparent 60%),
+    #FAF9F6;
+}
+[data-theme="frost"] .signin-hero-grid {
+  background-image:
+    linear-gradient(rgba(15, 36, 29, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 36, 29, 0.045) 1px, transparent 1px);
+}
+[data-theme="frost"] .parent-hero {
+  background:
+    radial-gradient(ellipse 60% 90% at 8% 50%, rgba(5, 150, 105, 0.11), transparent 65%),
+    radial-gradient(ellipse 50% 80% at 92% 20%, rgba(217, 119, 6, 0.12), transparent 65%),
+    var(--surface);
+  border-color: rgba(5, 150, 105, 0.24);
+}
+[data-theme="frost"] .mini-showcase-strip {
+  border-color: rgba(5, 150, 105, 0.22);
+  background: rgba(255, 255, 255, 0.88);
+}
+[data-theme="frost"] .brand-mark {
+  background: linear-gradient(135deg, #059669 0%, #0D9488 60%, #D97706 100%);
+  color: #FAF9F6;
+  font-family: var(--font-serif);
+}
+[data-theme="frost"] .badge-aurora {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.12), rgba(217, 119, 6, 0.13));
+  border-color: rgba(5, 150, 105, 0.28);
+  color: #047857;
+}
+[data-theme="frost"] .btn-primary {
+  background: linear-gradient(135deg, #059669 0%, #0D9488 100%);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.24);
+}
+[data-theme="frost"] .btn-primary:hover {
+  background: linear-gradient(135deg, #047857 0%, #0F766E 100%);
+  transform: translateY(-1px);
+}
+[data-theme="frost"] .nav-item.active {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.12), rgba(217, 119, 6, 0.08));
+  border-color: rgba(5, 150, 105, 0.26);
+  color: #0F241D;
+}
+[data-theme="frost"] .nav-item.active .nav-dot {
+  background: linear-gradient(135deg, #059669, #D97706);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+}
+[data-theme="frost"] .room-chip.active {
+  background: #059669;
+  color: #FFFFFF;
+  border-color: #059669;
+}
+[data-theme="frost"] .input:focus,
+[data-theme="frost"] .select:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+}
+
+/* Sign-In 3 Equal-Weight Unmistakable Role Cards */
+.role-cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.role-card {
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  color: var(--text);
+}
+.role-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm), var(--shadow-glow);
+}
+.role-card.role-teacher {
+  border-color: rgba(5, 150, 105, 0.36);
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.06), rgba(217, 119, 6, 0.05)), var(--surface-solid);
+}
+.role-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.role-card-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.role-card-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.role-card-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.role-card-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.role-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.role-parent-sublinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: -2px;
+}
+
+/* Curriculum & Worksheets Hub (Teacher + Admin) */
+.ws-hero {
+  background:
+    radial-gradient(ellipse 55% 90% at 6% 45%, rgba(5, 150, 105, 0.11), transparent 65%),
+    radial-gradient(ellipse 45% 80% at 94% 15%, rgba(217, 119, 6, 0.12), transparent 65%),
+    var(--surface);
+  border: 1px solid rgba(5, 150, 105, 0.22);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+.ws-hero-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.15;
+  margin: 4px 0;
+}
+.ws-hero-verse {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+.ws-focus-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.ws-focus-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+.ws-focus-pill.active {
+  background: var(--accent-soft);
+  border-color: rgba(5, 150, 105, 0.35);
+  color: var(--accent-text);
+}
+
+.ws-filters-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-xs);
+}
+.ws-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ws-filter-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  min-width: 78px;
+}
+.ws-pill-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.ws-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+.ws-pill:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.ws-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+}
+.ws-pill.ws-pill-gold.active {
+  background: #D97706;
+  border-color: #D97706;
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.24);
+}
+
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 1120px) {
+  .ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .ws-grid { grid-template-columns: 1fr; }
+}
+
+.ws-card {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.ws-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(5, 150, 105, 0.38);
+  box-shadow: var(--shadow-sm);
+}
+.ws-thumb-wrap {
+  position: relative;
+  background: #F4F6F1;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.ws-thumb-paper {
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 8.5 / 11;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(15, 36, 29, 0.12), 0 1px 3px rgba(15, 36, 29, 0.08);
+  overflow: hidden;
+  border: 1px solid rgba(15, 36, 29, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ws-thumb-paper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.2s ease;
+}
+.ws-card:hover .ws-thumb-paper img {
+  transform: scale(1.025);
+}
+.ws-thumb-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 36, 29, 0.86);
+  color: #FAF9F6;
+  letter-spacing: 0.03em;
+}
+.ws-thumb-elds {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #047857;
+  border: 1px solid rgba(5, 150, 105, 0.28);
+}
+
+.ws-card-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.ws-card-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.3;
+}
+.ws-card-skill {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.ws-card-qr {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-card-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.ws-card-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Full-Page Worksheet Preview Modal */
+.modal-xl {
+  max-width: 1040px;
+  width: 100%;
+}
+.modal-compare {
+  max-width: 1340px;
+  width: 100%;
+}
+.ws-preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .ws-preview-layout { grid-template-columns: 1fr; }
+}
+.ws-preview-stage {
+  background: #EEF1EA;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  border: 1px solid var(--border);
+}
+.ws-preview-stage img {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  background: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 14px 36px rgba(15, 36, 29, 0.16);
+  display: block;
+}
+.ws-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ws-meta-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Side-by-Side C1 -> C5 Differentiation Compare Modal */
+.ws-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1180px) {
+  .ws-compare-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .ws-compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ws-compare-col {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.ws-compare-col:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.ws-compare-col-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ws-compare-img-btn {
+  border: 1px solid rgba(15, 36, 29, 0.10);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #FFFFFF;
+  padding: 0;
+  cursor: pointer;
+  aspect-ratio: 8.5 / 11;
+  box-shadow: 0 6px 16px rgba(15, 36, 29, 0.10);
+}
+.ws-compare-img-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Weeks 11-52 Roadmap Grid */
+.ws-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1020px) {
+  .ws-roadmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .ws-roadmap-grid { grid-template-columns: 1fr; }
+}
+.ws-roadmap-card {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
