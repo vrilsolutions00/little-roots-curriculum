@@ -36,7 +36,7 @@
     return !!(state.signedIn && state.currentUser && state.currentUser.role === "parent" && !urlPresent);
   }
 
-  const THEME_ORDER = ["obsidian", "frost", "emerald"];
+  const THEME_ORDER = ["frost", "obsidian", "emerald"];
   const THEME_NAMES = {
     obsidian: "Obsidian Aurora",
     frost: "Luminous Frost",
@@ -44,7 +44,7 @@
   };
 
   const state = {
-    theme: THEME_ORDER.includes(saved.theme) ? saved.theme : "obsidian",
+    theme: THEME_ORDER.includes(saved.theme) ? saved.theme : "frost",
     brandMode: saved.brandMode || "littleroots",
     customBrandName: saved.customBrandName || "Willow Creek Academy",
     customBrandAccent: saved.customBrandAccent || "#10B981",
