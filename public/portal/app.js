@@ -1445,7 +1445,6 @@
                       <td class="mono">${c.staffCount} adult${c.staffCount>1?'s':''}</td>
                       <td>${atLimit ? '<span class="badge badge-warn">At Limit</span>' : '<span class="badge badge-ok">' + (cap - c.presentCount) + ' Open</span>'}</td>
                       <td style="display:flex;gap:6px;flex-wrap:wrap">
-                        <button type="button" class="btn btn-secondary btn-xs" data-dispatch-floater="${c.id}">${c.staffCount > 1 ? "Recall Floater" : "+ Floater"}</button>
                         <button type="button" class="btn btn-ghost btn-xs" data-quick-room="${c.id}">View Room →</button>
                       </td>
                     </tr>
@@ -2640,15 +2639,6 @@
     document.querySelectorAll("[data-kpi-room]").forEach((b) => { b.onclick = () => { state.kpiRoomFilter = b.getAttribute("data-kpi-room"); render(); }; });
     const sortSel = document.getElementById("kpi-sort-select");
     if (sortSel) sortSel.onchange = (e) => { state.kpiSortBy = e.target.value; render(); };
-    document.querySelectorAll("[data-dispatch-floater]").forEach((b) => {
-      b.onclick = () => {
-        const c = getClassroom(b.getAttribute("data-dispatch-floater"));
-        if (!c) return;
-        c.staffCount = c.staffCount > 1 ? 1 : 2;
-        toast(c.staffCount > 1 ? "Floater dispatched to " + c.id : "Floater recalled from " + c.id);
-        render();
-      };
-    });
     document.querySelectorAll("[data-print-mode]").forEach((b) => { b.onclick = () => { state.printColorMode = b.getAttribute("data-print-mode"); render(); }; });
     const pSlider = document.getElementById("print-students-slider");
     if (pSlider) pSlider.oninput = (e) => { state.printStudentsCount = parseInt(e.target.value, 10); render(); };
