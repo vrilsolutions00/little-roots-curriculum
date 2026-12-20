@@ -6,7 +6,7 @@
 
 (function () {
   const D = window.LR_DATA;
-  const PREFS_KEY = "lr_os_prefs_v4";
+  const PREFS_KEY = "lr_os_prefs_v4_frost2";
 
   function loadPrefs() {
     try {
