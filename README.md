@@ -23,7 +23,7 @@ A subtle demo link in the corner switches between the two views for review.
 
 ## Parent portal
 
-Shows one child’s 3D Mini, Sprout Points, check-in status, today’s worksheets by subject, teacher moments, and tonight’s 2-minute home activity.
+Shows one child’s 3D Mini, Sprout Points, check-in status, today’s worksheets by subject, teacher moments, a classroom-aware Weekly Parent Insight Friday recap, optional weekend play (all-ages episode preview and a 1-page garden scavenger hunt), and tonight’s 2-minute home activity. The Friday recap follows the selected child’s classroom and age group, with Tennessee Early Learning Developmental Standards tucked behind a quiet disclosure.
 
 3D Mini avatars live in `public/avatars/`. Sample demo data is used for children, scans, and portal activity.
 

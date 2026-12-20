@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8.5in" height="11in" viewBox="0 0 816 1056">
+  <rect width="816" height="1056" fill="#fffdf8"/>
+  <rect x="36" y="36" width="744" height="984" rx="28" fill="#ffffff" stroke="#eceae4" stroke-width="2"/>
+  <text x="72" y="92" fill="#14532d" font-family="Georgia, serif" font-size="14" letter-spacing="3">LITTLE ROOTS ACADEMY</text>
+  <text x="72" y="142" fill="#1c1917" font-family="Georgia, serif" font-size="36">Weekend Garden Scavenger Hunt</text>
+  <text x="72" y="176" fill="#6f6a64" font-family="Georgia, serif" font-size="16">Optional · zero-prep · Seeds &amp; Sprouts · all ages</text>
+  <text x="72" y="214" fill="#1c1917" font-family="Georgia, serif" font-size="16">Walk the yard, a window, or one houseplant. Check only what you find.</text>
+  <text x="72" y="238" fill="#6f6a64" font-family="Georgia, serif" font-size="15">There is no score, no timer, and no need to finish the page.</text>
+
+  <g font-family="Georgia, serif" font-size="20" fill="#1c1917">
+    <rect x="72" y="272" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="293">Something green</text>
+    <rect x="72" y="324" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="345">A seed, bean, or picture of a seed</text>
+    <rect x="72" y="376" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="397">Dirt, soil, or a plant pot</text>
+    <rect x="72" y="428" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="449">Something that holds water</text>
+    <rect x="72" y="480" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="501">A leaf, sprout, or houseplant</text>
+    <rect x="72" y="532" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="553">A sunny window or patch of light</text>
+    <rect x="72" y="584" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="605">Something brown, like soil or bark</text>
+    <rect x="72" y="636" width="28" height="28" rx="8" fill="none" stroke="#8fa58a" stroke-width="2"/>
+    <text x="116" y="657">A place a root could grow down</text>
+  </g>
+
+  <text x="72" y="716" fill="#14532d" font-family="Georgia, serif" font-size="14" letter-spacing="2">DRAW IF YOU LIKE</text>
+  <rect x="72" y="736" width="672" height="168" rx="18" fill="#f7f7f5"/>
+  <text x="96" y="772" fill="#6f6a64" font-family="Georgia, serif" font-size="16">A seed, a root, or a sprout — any mark counts.</text>
+
+  <text x="72" y="948" fill="#6f6a64" font-family="Georgia, serif" font-size="14">Little Roots · optional weekend play · keep it gentle</text>
+  <text x="72" y="976" fill="#14532d" font-family="Georgia, serif" font-size="14">Genesis 1:11 — God made plants and seeds.</text>
+</svg>
