@@ -903,3 +903,272 @@ window.LR_DATA = {
     }
   ]
 };
+
+// === V4 INDIVIDUAL & FLAGSHIP KPI ENRICHMENT ===
+(function () {
+  const D = window.LR_DATA;
+  if (!D) return;
+
+  D.customSwatches = [
+    { name: "Aurora Emerald", hex: "#10B981" },
+    { name: "Cyber Cyan", hex: "#06B6D4" },
+    { name: "Iris Violet", hex: "#8B5CF6" },
+    { name: "Electric Indigo", hex: "#4F46E5" },
+    { name: "Solar Amber", hex: "#D97706" }
+  ];
+
+  D.orgMetrics = {
+    retentionHealthPct: 96,
+    retentionWatchlistCount: 1,
+    retentionDelta: "+3.4%",
+    monthlyTuitionPerSeat: 1080,
+    curriculumFidelityPct: 94,
+    curriculumFidelityDelta: "+5.1%"
+  };
+
+  D.teacherMetricsByRoom = {
+    C1: { interventionClosurePct: 86, adminHoursReclaimed: 3.8, quietChildId: "s-ezra", quietChildDays: 5 },
+    C2: { interventionClosurePct: 90, adminHoursReclaimed: 4.0, quietChildId: "s-mateo", quietChildDays: 5 },
+    C3: { interventionClosurePct: 84, adminHoursReclaimed: 4.1, quietChildId: "s-caleb", quietChildDays: 6 },
+    C4: { interventionClosurePct: 88, adminHoursReclaimed: 4.2, quietChildId: "s-elijah", quietChildDays: 5 },
+    C5: { interventionClosurePct: 93, adminHoursReclaimed: 4.5, quietChildId: "s-lucas", quietChildDays: 5 }
+  };
+
+  D.classroomBenchmarks = {
+    C1: { literacy: 74, math: 76, motor: 73, sensory: 79, readiness: 75 },
+    C2: { literacy: 78, math: 80, motor: 77, sensory: 82, readiness: 79 },
+    C3: { literacy: 80, math: 81, motor: 78, sensory: 83, readiness: 80 },
+    C4: { literacy: 83, math: 81, motor: 82, sensory: 84, readiness: 82 },
+    C5: { literacy: 86, math: 85, motor: 84, sensory: 86, readiness: 85 }
+  };
+
+  const kpiByStudent = {
+    "s-noah": {
+      masteryIndex: 82, masteryDelta: "+7.4%", velocity: "+1.9/wk", velocitySeries: [66, 69, 73, 76, 79, 82],
+      domainBalance: 91, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+12%", nextStageReadiness: 84, nextStageLabel: "C2 Toddler Transition",
+      qrStreak: 11, qrCompletion: 92, attendance: 97, homeEngagement: 4.4, readiness: "On Track", daysSinceWin: 1,
+      sensoryNote: "Loves deep-pressure palm warm-ups before table play; steady 2-hand dot-dauber control.",
+      domains: {
+        literacy: { pct: 79, prev: 65, delta: "+6%", label: "Picture-Word Naming" },
+        math:     { pct: 81, prev: 66, delta: "+8%", label: "Big/Small 2-Choice Sort" },
+        motor:    { pct: 78, prev: 60, delta: "+9%", label: "Palmar Dauber Precision" },
+        sensory:  { pct: 90, prev: 74, delta: "+7%", label: "Breath & Calm Transition" }
+      }
+    },
+    "s-lily": {
+      masteryIndex: 85, masteryDelta: "+6.1%", velocity: "+1.6/wk", velocitySeries: [72, 74, 77, 80, 83, 85],
+      domainBalance: 93, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+11%", nextStageReadiness: 87, nextStageLabel: "C2 Toddler Transition",
+      qrStreak: 9, qrCompletion: 94, attendance: 96, homeEngagement: 4.2, readiness: "On Track", daysSinceWin: 2,
+      sensoryNote: "Thrives with tactile wooden shape sorters; smooth nap transitions.",
+      domains: {
+        literacy: { pct: 82, prev: 71, delta: "+5%", label: "Story Pointing" },
+        math:     { pct: 89, prev: 74, delta: "+8%", label: "Color & Shape Match" },
+        motor:    { pct: 84, prev: 72, delta: "+6%", label: "Sticker Peel Control" },
+        sensory:  { pct: 85, prev: 75, delta: "+5%", label: "Co-Regulation" }
+      }
+    },
+    "s-ezra": {
+      masteryIndex: 69, masteryDelta: "+3.8%", velocity: "+0.9/wk", velocitySeries: [61, 62, 64, 65, 67, 69],
+      domainBalance: 74, domainBalanceLabel: "Motor Focus Gap",
+      homeSchoolLift: "+9%", nextStageReadiness: 66, nextStageLabel: "C2 Toddler Transition",
+      qrStreak: 5, qrCompletion: 78, attendance: 91, homeEngagement: 3.1, readiness: "Targeted Support", daysSinceWin: 5,
+      sensoryNote: "Pre-lifting sticker corners boosts independent starts; responds warmly to 1:1 encouragement.",
+      domains: {
+        literacy: { pct: 68, prev: 60, delta: "+4%", label: "Gesture & Sound Echo" },
+        math:     { pct: 74, prev: 64, delta: "+5%", label: "2-Choice Object Match" },
+        motor:    { pct: 61, prev: 55, delta: "+3%", label: "Grip & Peel Support" },
+        sensory:  { pct: 73, prev: 65, delta: "+4%", label: "Quiet Corner Reset" }
+      }
+    },
+    "s-owen": {
+      masteryIndex: 83, masteryDelta: "+6.8%", velocity: "+1.7/wk", velocitySeries: [69, 72, 74, 77, 80, 83],
+      domainBalance: 89, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+13%", nextStageReadiness: 85, nextStageLabel: "C3 Preschool Ready",
+      qrStreak: 12, qrCompletion: 93, attendance: 98, homeEngagement: 4.3, readiness: "On Track", daysSinceWin: 1,
+      sensoryNote: "Strong auditory rhythm focus during Raindrop Finger Tap; peanut-safe table station verified.",
+      domains: {
+        literacy: { pct: 81, prev: 69, delta: "+6%", label: "Picture-to-Word Match" },
+        math:     { pct: 82, prev: 68, delta: "+7%", label: "1–3 Counting Fluency" },
+        motor:    { pct: 80, prev: 64, delta: "+8%", label: "Vertical & Curve Lines" },
+        sensory:  { pct: 89, prev: 77, delta: "+6%", label: "Self-Soothing Cue" }
+      }
+    },
+    "s-chloe": {
+      masteryIndex: 92, masteryDelta: "+9.1%", velocity: "+2.4/wk", velocitySeries: [76, 80, 83, 86, 89, 92],
+      domainBalance: 95, domainBalanceLabel: "Highly Balanced",
+      homeSchoolLift: "+16%", nextStageReadiness: 94, nextStageLabel: "C3 Preschool Ready",
+      qrStreak: 16, qrCompletion: 98, attendance: 99, homeEngagement: 4.8, readiness: "Ahead of Pace", daysSinceWin: 1,
+      sensoryNote: "Independent shape tracing and peer helper during morning garden circle.",
+      domains: {
+        literacy: { pct: 91, prev: 75, delta: "+9%", label: "Vocabulary Recall" },
+        math:     { pct: 95, prev: 78, delta: "+10%", label: "1–5 Early Extension" },
+        motor:    { pct: 90, prev: 76, delta: "+8%", label: "Big Shape Precision" },
+        sensory:  { pct: 92, prev: 77, delta: "+9%", label: "Peer Empathy" }
+      }
+    },
+    "s-mateo": {
+      masteryIndex: 78, masteryDelta: "+5.0%", velocity: "+1.3/wk", velocitySeries: [67, 69, 71, 73, 76, 78],
+      domainBalance: 88, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+10%", nextStageReadiness: 79, nextStageLabel: "C3 Preschool Ready",
+      qrStreak: 8, qrCompletion: 86, attendance: 94, homeEngagement: 3.7, readiness: "On Track", daysSinceWin: 5,
+      sensoryNote: "Enjoys sand-tray tracing before marker sheets; steady bilingual vocabulary growth.",
+      domains: {
+        literacy: { pct: 76, prev: 66, delta: "+5%", label: "Dual-Language Naming" },
+        math:     { pct: 80, prev: 68, delta: "+6%", label: "1–3 Object Count" },
+        motor:    { pct: 77, prev: 67, delta: "+5%", label: "Curved Stroke Start" },
+        sensory:  { pct: 79, prev: 70, delta: "+4%", label: "Group Transition" }
+      }
+    },
+    "s-leo": {
+      masteryIndex: 87, masteryDelta: "+8.0%", velocity: "+2.0/wk", velocitySeries: [71, 74, 78, 81, 84, 87],
+      domainBalance: 92, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+14%", nextStageReadiness: 89, nextStageLabel: "C4 Pre-K Readiness",
+      qrStreak: 13, qrCompletion: 95, attendance: 97, homeEngagement: 4.5, readiness: "On Track", daysSinceWin: 1,
+      sensoryNote: "Confident big uppercase letter starts; loves leading the 30-second sprout stretch.",
+      domains: {
+        literacy: { pct: 86, prev: 70, delta: "+8%", label: "Letter-Sound S, M, R" },
+        math:     { pct: 85, prev: 71, delta: "+7%", label: "1–5 & AB Patterns" },
+        motor:    { pct: 84, prev: 67, delta: "+9%", label: "Uppercase Formation" },
+        sensory:  { pct: 93, prev: 78, delta: "+8%", label: "Calm Focus Stamina" }
+      }
+    },
+    "s-ava": {
+      masteryIndex: 90, masteryDelta: "+7.8%", velocity: "+2.1/wk", velocitySeries: [75, 78, 81, 84, 87, 90],
+      domainBalance: 94, domainBalanceLabel: "Highly Balanced",
+      homeSchoolLift: "+15%", nextStageReadiness: 91, nextStageLabel: "C4 Pre-K Readiness",
+      qrStreak: 15, qrCompletion: 97, attendance: 98, homeEngagement: 4.7, readiness: "Ahead of Pace", daysSinceWin: 2,
+      sensoryNote: "Rapid AB/AAB pattern recognition and expressive story retelling.",
+      domains: {
+        literacy: { pct: 92, prev: 76, delta: "+8%", label: "Phonemic Awareness" },
+        math:     { pct: 90, prev: 74, delta: "+9%", label: "Sorting & Patterns" },
+        motor:    { pct: 88, prev: 74, delta: "+7%", label: "Pencil Tripod Grip" },
+        sensory:  { pct: 90, prev: 76, delta: "+7%", label: "Collaborative Play" }
+      }
+    },
+    "s-caleb": {
+      masteryIndex: 71, masteryDelta: "+4.2%", velocity: "+1.0/wk", velocitySeries: [62, 64, 65, 67, 69, 71],
+      domainBalance: 72, domainBalanceLabel: "Motor Spike Watch",
+      homeSchoolLift: "+11%", nextStageReadiness: 70, nextStageLabel: "C4 Pre-K Readiness",
+      qrStreak: 6, qrCompletion: 81, attendance: 93, homeEngagement: 3.4, readiness: "Targeted Support", daysSinceWin: 6,
+      sensoryNote: "90-second rainbow chalk warm-up noticeably relaxes grip before curved letter strokes.",
+      domains: {
+        literacy: { pct: 76, prev: 66, delta: "+5%", label: "Initial Sound Recall" },
+        math:     { pct: 78, prev: 67, delta: "+6%", label: "1–5 Counting" },
+        motor:    { pct: 60, prev: 54, delta: "+3%", label: "Curved Stroke Control" },
+        sensory:  { pct: 70, prev: 62, delta: "+4%", label: "Frustration Recovery" }
+      }
+    },
+    "s-maya": {
+      masteryIndex: 91, masteryDelta: "+8.6%", velocity: "+2.3/wk", velocitySeries: [74, 78, 82, 85, 88, 91],
+      domainBalance: 95, domainBalanceLabel: "Highly Balanced",
+      homeSchoolLift: "+15%", nextStageReadiness: 93, nextStageLabel: "Kindergarten TN-ELDS",
+      qrStreak: 14, qrCompletion: 96, attendance: 98, homeEngagement: 4.7, readiness: "Ahead of Pace", daysSinceWin: 0,
+      sensoryNote: "Dynamic tripod grip on baseline; uses 3 deep sprout breaths independently when tackling tricky math.",
+      domains: {
+        literacy: { pct: 93, prev: 75, delta: "+9%", label: "Beginning Sounds & Baseline" },
+        math:     { pct: 89, prev: 73, delta: "+8%", label: "Ten-Frame 1–10 Fluency" },
+        motor:    { pct: 90, prev: 70, delta: "+10%", label: "Upper/Lower Formation" },
+        sensory:  { pct: 92, prev: 78, delta: "+7%", label: "Self-Regulation & Focus" }
+      }
+    },
+    "s-liam": {
+      masteryIndex: 74, masteryDelta: "+4.9%", velocity: "+1.1/wk", velocitySeries: [64, 66, 68, 70, 72, 74],
+      domainBalance: 76, domainBalanceLabel: "Numeracy Focus Gap",
+      homeSchoolLift: "+13%", nextStageReadiness: 73, nextStageLabel: "Kindergarten TN-ELDS",
+      qrStreak: 7, qrCompletion: 84, attendance: 95, homeEngagement: 3.6, readiness: "Targeted Support", daysSinceWin: 2,
+      sensoryNote: "Wooden line-up tray unlocks 1:1 counting past 6; strong completion stamina across full sheet.",
+      domains: {
+        literacy: { pct: 81, prev: 70, delta: "+6%", label: "Letter-Sound Match" },
+        math:     { pct: 64, prev: 56, delta: "+4%", label: "Ten-Frame Past 6" },
+        motor:    { pct: 76, prev: 67, delta: "+5%", label: "Baseline Control" },
+        sensory:  { pct: 75, prev: 66, delta: "+5%", label: "Task Persistence" }
+      }
+    },
+    "s-zoe": {
+      masteryIndex: 89, masteryDelta: "+7.9%", velocity: "+2.1/wk", velocitySeries: [73, 76, 80, 83, 86, 89],
+      domainBalance: 93, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+14%", nextStageReadiness: 90, nextStageLabel: "Kindergarten TN-ELDS",
+      qrStreak: 15, qrCompletion: 97, attendance: 99, homeEngagement: 4.6, readiness: "Ahead of Pace", daysSinceWin: 1,
+      sensoryNote: "Relaxed shoulders and fluid continuous stem loops; leads story retell circle.",
+      domains: {
+        literacy: { pct: 90, prev: 74, delta: "+8%", label: "Story Retell & Phonics" },
+        math:     { pct: 87, prev: 73, delta: "+7%", label: "Measurement & Count" },
+        motor:    { pct: 92, prev: 74, delta: "+9%", label: "Continuous Curve Loops" },
+        sensory:  { pct: 87, prev: 74, delta: "+7%", label: "Mindful Listening" }
+      }
+    },
+    "s-elijah": {
+      masteryIndex: 84, masteryDelta: "+6.3%", velocity: "+1.6/wk", velocitySeries: [71, 74, 76, 79, 81, 84],
+      domainBalance: 90, domainBalanceLabel: "Balanced Growth",
+      homeSchoolLift: "+12%", nextStageReadiness: 85, nextStageLabel: "Kindergarten TN-ELDS",
+      qrStreak: 10, qrCompletion: 91, attendance: 96, homeEngagement: 4.1, readiness: "On Track", daysSinceWin: 5,
+      sensoryNote: "Quiet, thorough worker—due for an individual celebratory Joy note today.",
+      domains: {
+        literacy: { pct: 85, prev: 72, delta: "+7%", label: "Sound Blending Prep" },
+        math:     { pct: 86, prev: 74, delta: "+6%", label: "Ten-Frame Accuracy" },
+        motor:    { pct: 82, prev: 70, delta: "+6%", label: "Letter Sizing" },
+        sensory:  { pct: 83, prev: 71, delta: "+6%", label: "Calm Independence" }
+      }
+    },
+    "s-harper": {
+      masteryIndex: 94, masteryDelta: "+9.4%", velocity: "+2.5/wk", velocitySeries: [77, 81, 85, 88, 91, 94],
+      domainBalance: 96, domainBalanceLabel: "Highly Balanced",
+      homeSchoolLift: "+17%", nextStageReadiness: 96, nextStageLabel: "1st Grade Mastery",
+      qrStreak: 18, qrCompletion: 99, attendance: 99, homeEngagement: 4.9, readiness: "Ahead of Pace", daysSinceWin: 1,
+      sensoryNote: "Decodes CVC + digraph mini-passages independently; writes 2-sentence reflections.",
+      domains: {
+        literacy: { pct: 96, prev: 78, delta: "+10%", label: "CVC & Passage Comp." },
+        math:     { pct: 93, prev: 76, delta: "+9%", label: "Add/Sub Within 10" },
+        motor:    { pct: 92, prev: 75, delta: "+9%", label: "Sentence Spacing" },
+        sensory:  { pct: 95, prev: 79, delta: "+9%", label: "Executive Focus" }
+      }
+    },
+    "s-lucas": {
+      masteryIndex: 81, masteryDelta: "+5.8%", velocity: "+1.5/wk", velocitySeries: [69, 71, 74, 76, 79, 81],
+      domainBalance: 84, domainBalanceLabel: "Math-Led Growth",
+      homeSchoolLift: "+11%", nextStageReadiness: 83, nextStageLabel: "1st Grade Mastery",
+      qrStreak: 9, qrCompletion: 89, attendance: 95, homeEngagement: 3.9, readiness: "On Track", daysSinceWin: 5,
+      sensoryNote: "Fast mental math within 10; brief medial-vowel blending games boost reading confidence.",
+      domains: {
+        literacy: { pct: 75, prev: 64, delta: "+6%", label: "Medial Vowel CVC" },
+        math:     { pct: 88, prev: 75, delta: "+7%", label: "Number Bonds to 10" },
+        motor:    { pct: 80, prev: 70, delta: "+5%", label: "Sentence Lines" },
+        sensory:  { pct: 81, prev: 71, delta: "+5%", label: "Peer Teamwork" }
+      }
+    },
+    "s-sofia": {
+      masteryIndex: 93, masteryDelta: "+8.9%", velocity: "+2.4/wk", velocitySeries: [77, 80, 84, 87, 90, 93],
+      domainBalance: 94, domainBalanceLabel: "Highly Balanced",
+      homeSchoolLift: "+16%", nextStageReadiness: 95, nextStageLabel: "1st Grade Mastery",
+      qrStreak: 17, qrCompletion: 98, attendance: 98, homeEngagement: 4.8, readiness: "Ahead of Pace", daysSinceWin: 1,
+      sensoryNote: "Expressive reader and kind classroom mentor; crisp sentence punctuation.",
+      domains: {
+        literacy: { pct: 95, prev: 78, delta: "+9%", label: "Fluency & Retell" },
+        math:     { pct: 90, prev: 74, delta: "+8%", label: "Word Problems <=10" },
+        motor:    { pct: 94, prev: 77, delta: "+9%", label: "Neat Print Control" },
+        sensory:  { pct: 93, prev: 76, delta: "+9%", label: "Emotional Leadership" }
+      }
+    }
+  };
+
+  D.students.forEach((s) => {
+    const k = kpiByStudent[s.id];
+    if (k) s.kpi = k;
+    if (!s.completedWork) {
+      s.completedWork = [
+        {
+          id: "cw-" + s.id + "-1",
+          date: "Today · 10:40 AM",
+          subject: "Rooted Progress™ Daily Sheet",
+          title: "Week 1: Seeds & Sprouts — Differentiated Practice",
+          tnCode: "TN-ELDS Aligned",
+          support: k && k.readiness === "Targeted Support" ? "Light Prompt" : "Independent",
+          skills: ["Focused table engagement", "Age-matched skill growth", "Verified by lead teacher"],
+          teacherNote: (k && k.sensoryNote) || "Steady progress across today's hands-on practice."
+        }
+      ];
+    }
+  });
+})();
