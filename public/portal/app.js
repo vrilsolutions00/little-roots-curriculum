@@ -27,7 +27,17 @@
   }
 
   const saved = loadPrefs();
-  const urlDemo = new URLSearchParams(window.location.search).get("demo") === "1";
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlDemo = urlParams.get("demo") === "1";
+  const urlPresent = urlParams.get("present") === "1";
+
+  // Parents only get presenter controls when the presenter explicitly opens ?present=1.
+  function isParentSession() {
+    return !!(state.signedIn && state.currentUser && state.currentUser.role === "parent" && !urlPresent);
+  }
+
+  const THEME_ORDER = ["botanical", "midnight", "nordic"];
+  const THEME_NAMES = { botanical: "Botanical", midnight: "Midnight", nordic: "Nordic" };
 
   const state = {
     theme: saved.theme || "botanical",
@@ -72,9 +82,11 @@
     trendDomain: "all",
     activeMilestoneIdx: 0,
     parentMsgDraft: "",
-    parentMessages: [
-      { time: "8:05 AM", sender: "You", text: "Maya slept great last night — excited for garden day!" }
-    ],
+    parentMessagesByChild: {
+      "s-maya": [{ time: "8:05 AM", sender: "You", text: "Maya slept great last night — excited for garden day!" }],
+      "s-noah": [{ time: "7:55 AM", sender: "You", text: "Noah loved his sprout book last night — can't wait to hear about dauber day!" }],
+      "s-leo": [{ time: "8:00 AM", sender: "You", text: "Leo practiced his big S at breakfast — excited for letter day!" }]
+    },
     parentConsent: {
       photos: true,
       completedWork: true,
@@ -127,7 +139,7 @@
     {
       title: "5. Parent Growth Trends & Then vs. Now",
       body: "Parents see warm 6/12-week trajectory curves, side-by-side Then vs. Now physical work, printable 2-minute Tonight at Home sheets, and working privacy switches—scoped strictly to their own children.",
-      action: () => { signInAs("sarah.chen@family.demo", true); state.showPresenter = true; }
+      action: () => { signInAs("sarah.chen@family.demo", true); state.showPresenter = urlPresent; }
     },
     {
       title: "6. Publishable Science Backend",
@@ -246,6 +258,10 @@
   }
 
   function getStudent(id) { return state.students.find((s) => s.id === id); }
+  function parentThreadFor(child) {
+    if (!state.parentMessagesByChild[child.id]) state.parentMessagesByChild[child.id] = [];
+    return state.parentMessagesByChild[child.id];
+  }
   function getClassroom(id) { return state.classrooms.find((c) => c.id === id); }
 
   function stageLabel(n) {
@@ -273,7 +289,7 @@
     state.currentUser = acct;
     state.role = acct.role;
     state.loginError = "";
-    state.showPresenter = urlDemo; // Clean production header by default unless ?demo=1
+    state.showPresenter = urlDemo || urlPresent;
     state.showBrandEditor = false;
     if (acct.classroomId) state.teacherRoomId = acct.classroomId;
     if (acct.childId) state.parentChildId = acct.childId;
@@ -320,6 +336,64 @@
     return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="background:#fff;padding:2px;border:1px solid #d4d0c5;border-radius:4px" aria-hidden="true">${cells.join("")}</svg>`;
   }
 
+  // Age-2 toddler: big-grip dot-dauber inside big sprout circles
+  function renderToddlerDauberSvg(kind) {
+    const circles = [[40, 60], [90, 60], [140, 60]];
+    const ring = circles.map(([x, y]) => `
+      <circle cx="${x}" cy="${y}" r="19" fill="none" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <path d="M${x} ${y + 19} C${x - 3} ${y + 25} ${x + 3} ${y + 28} ${x} ${y + 31}" fill="none" stroke="#7BAE8C" stroke-width="1.6" stroke-linecap="round"/>
+    `).join("");
+    if (kind === "then") {
+      const dots = [[22, 36], [58, 88], [72, 30], [104, 86], [126, 34], [160, 86], [18, 80], [166, 44], [66, 64], [112, 52]];
+      return `<svg viewBox="0 0 180 112" style="width:100%;height:auto;display:block;background:#FAF9F6;border:1px solid #D5CFC2;border-radius:6px" role="img" aria-label="Week 1 toddler dot-dauber work: wide-arm dots scattered around the sprout circles">
+        <text x="14" y="18" font-size="8" fill="#334155" font-family="Inter,sans-serif" font-weight="700">WEEK 1 · BIG-GRIP DOT DAUBER</text>
+        ${ring}
+        ${dots.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${4 + (i % 3)}" fill="#5C9A72" opacity="0.72"/>`).join("")}
+        <text x="14" y="102" font-size="7.5" fill="#475569" font-family="Inter,sans-serif" font-weight="600">Wide-arm taps · dots scattered around circles</text>
+      </svg>`;
+    }
+    const inside = [[34, 56], [41, 53], [46, 58], [38, 64], [45, 65], [84, 55], [91, 53], [96, 58], [88, 64], [95, 65],
+                    [134, 55], [141, 53], [146, 58], [138, 64], [145, 65]];
+    return `<svg viewBox="0 0 180 112" style="width:100%;height:auto;display:block;background:#FFFFFF;border:1px solid #95D5B2;border-radius:6px" role="img" aria-label="Week 6 toddler dot-dauber work: steady green dots landing inside the sprout circles">
+      <text x="14" y="18" font-size="8" fill="#1B4733" font-family="Inter,sans-serif" font-weight="700">WEEK 6 · STEADY DOTS INSIDE</text>
+      ${ring}
+      ${inside.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#2D6A4F"/>`).join("")}
+      <text x="14" y="102" font-size="7.5" fill="#1B4733" font-family="Inter,sans-serif" font-weight="700">Steady two-hand hold · dots land inside circles</text>
+    </svg>`;
+  }
+
+  // Age-3: big uppercase letter tracing (S, R) with top-start dots and guide lines
+  function renderAge3LetterSvg(kind) {
+    const guides = `
+      <line x1="14" y1="34" x2="166" y2="34" stroke="#94A3B8" stroke-dasharray="3 3" stroke-width="1"/>
+      <line x1="14" y1="62" x2="166" y2="62" stroke="#64748B" stroke-width="1"/>
+      <line x1="14" y1="88" x2="166" y2="88" stroke="#94A3B8" stroke-dasharray="3 3" stroke-width="1"/>`;
+    if (kind === "then") {
+      return `<svg viewBox="0 0 180 112" style="width:100%;height:auto;display:block;background:#FAF9F6;border:1px solid #D5CFC2;border-radius:6px" role="img" aria-label="Week 1 age-3 uppercase tracing: wobbly S and R">
+        <text x="14" y="18" font-size="8" fill="#334155" font-family="Inter,sans-serif" font-weight="700">WEEK 1 · TRACE BIG UPPERCASE S &amp; R</text>
+        ${guides}
+        <path d="M60 40 C46 32 34 46 48 58 C64 70 52 92 36 82" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+        <path d="M104 86 C106 62 100 44 112 38 C132 32 138 54 116 62 C128 70 136 78 142 90" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+        <text x="14" y="104" font-size="7.5" fill="#475569" font-family="Inter,sans-serif" font-weight="600">Wobbly strokes · started from the bottom</text>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 180 112" style="width:100%;height:auto;display:block;background:#FFFFFF;border:1px solid #95D5B2;border-radius:6px" role="img" aria-label="Week 6 age-3 uppercase tracing: clean top-start S and R">
+      <text x="14" y="18" font-size="8" fill="#1B4733" font-family="Inter,sans-serif" font-weight="700">WEEK 6 · CLEAN TOP-START S &amp; R</text>
+      ${guides}
+      <circle cx="58" cy="34" r="2.4" fill="#1B4733"/>
+      <path d="M58 34 C44 34 40 46 50 48 C62 50 64 62 48 62" fill="none" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="104" cy="34" r="2.4" fill="#1B4733"/>
+      <path d="M104 34 L104 62 M104 34 C122 34 122 48 104 48 M110 48 L122 62" fill="none" stroke="#0F172A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="14" y="104" font-size="7.5" fill="#1B4733" font-family="Inter,sans-serif" font-weight="700">Top-start · steady lines · on baseline</text>
+    </svg>`;
+  }
+
+  function renderChildWorksheetSvg(child, kind) {
+    if (child && child.classroomId === "C1") return renderToddlerDauberSvg(kind);
+    if (child && (child.classroomId === "C2" || child.classroomId === "C3")) return renderAge3LetterSvg(kind);
+    return renderMiniWorksheetSvg(kind);
+  }
+
   // Fixed high-contrast paper ink colors so Midnight theme stays > 10:1 readable!
   function renderMiniWorksheetSvg(kind) {
     if (kind === "then") {
@@ -355,7 +429,8 @@
   // ==========================================================================
   function renderTopbar() {
     const brand = getBrand();
-    const showBar = state.showPresenter || !state.signedIn;
+    const parentSession = isParentSession();
+    const showBar = !parentSession && (state.showPresenter || !state.signedIn);
     return `
       <header class="topbar">
         <div class="topbar-left">
@@ -369,9 +444,16 @@
         </div>
 
         <div class="topbar-right">
-          <button type="button" class="btn ${state.showPresenter ? "btn-soft" : "btn-ghost"} btn-sm" id="btn-toggle-presenter" aria-expanded="${state.showPresenter}">
-            ${state.showPresenter ? "Hide Demo" : "Demo Controls"}
-          </button>
+          ${parentSession ? `
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-parent-theme" aria-label="Theme: ${THEME_NAMES[state.theme]}. Switch theme">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5 A6.5 6.5 0 0 1 8 14.5 Z" fill="currentColor"/></svg>
+              <span class="hide-sm">${THEME_NAMES[state.theme]}</span>
+            </button>
+          ` : `
+            <button type="button" class="btn ${state.showPresenter ? "btn-soft" : "btn-ghost"} btn-sm" id="btn-toggle-presenter" aria-expanded="${state.showPresenter}">
+              ${state.showPresenter ? "Hide Demo" : "Demo Controls"}
+            </button>
+          `}
           ${state.signedIn ? `
             <button type="button" class="btn btn-secondary btn-sm" id="btn-sign-out">
               <span class="hide-sm">${esc(state.currentUser.name.split(" ")[0])} ·</span> Sign Out
@@ -989,7 +1071,8 @@
           </div>
           <span class="badge badge-ok">Supportive · Never Ranked</span>
         </div>
-        <div class="table-wrap" tabindex="0">
+        <div class="scroll-hint" aria-hidden="true">Swipe table →</div>
+        <div class="table-wrap coaching-table-desktop" tabindex="0" aria-label="Teacher progression and classroom coaching table">
           <table>
             <thead>
               <tr>
@@ -1022,6 +1105,26 @@
               }).join("")}
             </tbody>
           </table>
+        </div>
+        <div class="coaching-cards-mobile">
+          ${state.classrooms.map((c) => {
+            const fid = Math.min(100, c.coaching.fidelity + (c.ritualCompleted ? 2 : 0));
+            return `
+              <div class="coaching-card">
+                <div class="coaching-card-head">
+                  <strong>${esc(c.id)} · ${esc(c.teacher)}</strong>
+                  <span class="badge badge-neutral">${esc(c.ageLabel)}</span>
+                </div>
+                <div class="coaching-metrics">
+                  <div><span class="card-kicker">Fidelity</span><span class="badge badge-ok tnum">${fid}%</span></div>
+                  <div><span class="card-kicker">6-Wk Shift</span><span class="coaching-spark">${renderSparkline(c.coaching.scaffoldingTrend, "#2D6A4F", 52, 18)} <strong class="tnum" style="color:var(--ok)">${esc(c.coaching.scaffoldingDelta)}</strong></span></div>
+                  <div><span class="card-kicker">Verify</span><span class="tnum">${esc(c.coaching.verifyLatency)}</span></div>
+                  <div><span class="card-kicker">Velocity</span><span class="badge badge-accent tnum">${esc(c.coaching.cohortVelocity)}</span></div>
+                </div>
+                <div class="coaching-cue">${esc(c.coaching.cue)}</div>
+              </div>
+            `;
+          }).join("")}
         </div>
       </div>
 
@@ -1149,7 +1252,7 @@
 
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
         ${["ALL", "C1", "C2", "C3", "C4", "C5"].map((id) => `
-          <button type="button" class="btn ${state.floaterRoomFilter === id ? "btn-primary" : "btn-secondary"} btn-sm" data-floater-filter="${id}">
+          <button type="button" class="btn ${state.floaterRoomFilter === id ? "btn-primary" : "btn-secondary"} btn-sm chip-room" data-floater-filter="${id}">
             ${id === "ALL" ? "All Rooms" : "Covering " + id}
           </button>
         `).join("")}
@@ -1584,12 +1687,12 @@
               <div class="bento bento-2">
                 <div>
                   <div class="card-kicker" style="margin-bottom:4px">${esc(child.thenNow.thenLabel)}</div>
-                  ${renderMiniWorksheetSvg("then")}
+                  ${renderChildWorksheetSvg(child, "then")}
                   <p style="margin:6px 0 0;font-size:11.5px;color:var(--text-secondary)">${esc(child.thenNow.thenCaption)}</p>
                 </div>
                 <div>
                   <div class="card-kicker" style="margin-bottom:4px;color:var(--accent-text)">${esc(child.thenNow.nowLabel)}</div>
-                  ${renderMiniWorksheetSvg("now")}
+                  ${renderChildWorksheetSvg(child, "now")}
                   <p style="margin:6px 0 0;font-size:11.5px;color:var(--text)">${esc(child.thenNow.nowCaption)}</p>
                 </div>
               </div>
@@ -1690,7 +1793,7 @@
               <span class="badge badge-accent">Direct Note</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;max-height:110px;overflow-y:auto">
-              ${state.parentMessages.map((pm) => `
+              ${parentThreadFor(child).map((pm) => `
                 <div style="padding:6px 9px;border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border);font-size:12px">
                   <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:1px"><strong>${esc(pm.sender)}</strong> · ${esc(pm.time)}</div>
                   <div>${esc(pm.text)}</div>
@@ -1699,7 +1802,7 @@
             </div>
             <div style="display:flex;gap:6px;margin-bottom:10px">
               <label for="parent-msg-input" class="hide-sm" style="position:absolute;width:1px;height:1px;overflow:hidden">Message to teacher</label>
-              <input id="parent-msg-input" class="input" placeholder="Quick note for pickup or bedtime..." value="${esc(state.parentMsgDraft)}" />
+              <input id="parent-msg-input" class="input" placeholder="Quick note about ${esc(child.name.split(" ")[0])} for pickup or bedtime..." value="${esc(state.parentMsgDraft)}" />
               <button type="button" class="btn btn-primary btn-sm" id="btn-send-parent-msg">Send</button>
             </div>
             <div class="card-kicker" style="margin-bottom:5px">Authorized Pickup List</div>
@@ -1879,7 +1982,7 @@
         <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="White-Label Childcare OS Pitch">
           <div class="card-head">
             <div>
-              <div class="card-title">Show families the learning, under your own name.</div>
+              <div class="card-title">White-Label Childcare OS · For Directors</div>
               <div style="font-size:11.5px;color:var(--text-muted)">White-Label Early Learning OS · Launch under your school's brand in under 48 hours</div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
@@ -2012,8 +2115,8 @@
 
   function render() {
     applyThemeAndBrand();
-    // Enforce role isolation when Presenter controls are not open
-    if (state.signedIn && !state.showPresenter && state.currentUser) {
+    // Enforce role isolation when Presenter controls are not open (always for parent sessions)
+    if (state.signedIn && state.currentUser && (!state.showPresenter || isParentSession())) {
       state.role = state.currentUser.role;
     }
 
@@ -2067,6 +2170,15 @@
   }
 
   function bindEvents() {
+    const parentThemeBtn = document.getElementById("btn-parent-theme");
+    if (parentThemeBtn) {
+      parentThemeBtn.onclick = () => {
+        const i = THEME_ORDER.indexOf(state.theme);
+        state.theme = THEME_ORDER[(i + 1) % THEME_ORDER.length];
+        render();
+      };
+    }
+
     const presenterBtn = document.getElementById("btn-toggle-presenter");
     if (presenterBtn) {
       presenterBtn.onclick = () => {
@@ -2389,7 +2501,7 @@
       sendMsgBtn.onclick = () => {
         const txt = state.parentMsgDraft.trim();
         if (!txt) { toast("Type a quick message first"); return; }
-        state.parentMessages.push({ time: "Just now", sender: "You", text: txt });
+        parentThreadFor(getStudent(state.parentChildId)).push({ time: "Just now", sender: "You", text: txt });
         state.parentMsgDraft = "";
         toast("Note sent to classroom teacher");
         render();
@@ -2454,10 +2566,16 @@
     const openB2b = document.getElementById("btn-open-b2b");
     const footerB2b = document.getElementById("btn-footer-b2b");
     if (openB2b) openB2b.onclick = () => openB2bModal(false);
-    if (footerB2b) footerB2b.onclick = () => openB2bModal(true);
+    if (footerB2b) footerB2b.onclick = () => { openB2bModal(true); revealB2bForm(); };
 
+    const revealB2bForm = () => {
+      const form = document.getElementById("b2b-walkthrough-form");
+      if (form) form.scrollIntoView({ behavior: "smooth", block: "start" });
+      const first = document.getElementById("b2b-name");
+      if (first) setTimeout(() => first.focus({ preventScroll: true }), 320);
+    };
     const b2bBook = document.getElementById("btn-b2b-book");
-    if (b2bBook) b2bBook.onclick = () => { state.b2bShowForm = true; render(); };
+    if (b2bBook) b2bBook.onclick = () => { state.b2bShowForm = true; render(); revealB2bForm(); };
 
     const b2bCustomize = document.getElementById("btn-b2b-customize");
     if (b2bCustomize) {
