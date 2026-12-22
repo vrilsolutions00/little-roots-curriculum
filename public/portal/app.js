@@ -151,7 +151,8 @@
     ],
     releaseLogs: [
       { time: "12:15 PM", child: "Elijah Brooks (C4)", pickedUpBy: "Rachel Brooks (Mom)", releasedBy: "Ms. Claire", status: "Authorized" }
-    ]
+    ],
+    compliance: null
   };
 
   function esc(str) {
@@ -567,6 +568,7 @@
       text: "New family enrollment: " + student.name + " (" + student.age + ") · Pending Admin Placement"
     });
     saveEnrollmentStore();
+    ensureChildCompliance(student);
     return { student, account: acct, isNewAccount };
   }
 
@@ -695,7 +697,8 @@
   }
 
   function resetDemoEnrollments() {
-    try { localStorage.removeItem(ENROLL_KEY); } catch (_) {}
+    try { localStorage.removeItem(ENROLL_KEY); localStorage.removeItem(COMPLIANCE_KEY); } catch (_) {}
+    state.compliance = defaultComplianceState();
     state.customAccounts = [];
     state.customStudents = [];
     state.attendanceOverrides = {};
@@ -716,6 +719,726 @@
     return (state.customAccounts && state.customAccounts.length > 0) ||
       state.students.some((s) => s.isCustomEnrollment) ||
       Object.keys(state.attendanceOverrides || {}).length > 0;
+  }
+
+
+  // ==========================================================================
+  // COMMERCIAL COMPLIANCE & OPERATIONS SUITE (FROST8)
+  // Authorized Pickup & PIN · Custody Alerts · TN DHS Audit · RN Logs · Billing
+  // ==========================================================================
+  const COMPLIANCE_KEY = "lr_compliance_v1";
+
+  const RN_BODY_AREAS = ["Forehead", "Knee", "Elbow", "Hand", "Lip/Chin", "Other"];
+  const RN_INCIDENT_TYPES = ["Bump/Scrape", "Minor Fall", "Playground", "Biting/Peer", "Fever Check"];
+  const RN_CARE_OPTIONS = ["Ice Pack", "Soap & Bandage", "Rest & Comfort", "Temp Checked", "Parent Called"];
+  const RN_MED_PRESETS = ["Children's Tylenol", "Albuterol Inhaler", "EpiPen Check", "Hydrocortisone Cream"];
+
+  function familyKeyForStudent(st) {
+    if (!st) return "fam-chen";
+    const id = st.id || "";
+    if (id === "s-maya" || id === "s-noah") return "fam-chen";
+    if (id === "s-leo" || id === "s-elijah") return "fam-brooks";
+    if (st.parentEmail) return "fam-" + String(st.parentEmail).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const last = String(st.name || "family").trim().split(/\s+/).pop().toLowerCase().replace(/[^a-z0-9]/g, "");
+    return "fam-" + (last || id);
+  }
+
+  function initialsOf(name) {
+    return String(name || "AP").trim().split(/\s+/).slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "AP";
+  }
+
+  function parsePickupString(raw, idx) {
+    const str = String(raw || "").trim();
+    const m = str.match(/^(.+?)\s*\((.+?)\)$/);
+    const name = m ? m[1].trim() : str;
+    const relation = m ? m[2].trim() : (idx === 0 ? "Parent / Guardian" : "Authorized Adult");
+    const phones = ["(615) 555-0142", "(615) 555-0188", "(615) 555-0194", "(615) 555-0127"];
+    return {
+      id: "pk-" + idx + "-" + name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10),
+      name,
+      relation,
+      phone: phones[idx % phones.length],
+      initials: initialsOf(name),
+      verifiedId: true
+    };
+  }
+
+  function defaultComplianceState() {
+    const byChild = {};
+    const immSeed = {
+      "s-maya":   { status: "Current",  nextDue: "2027-08-15", vaccine: "DTaP / Kindergarten Booster" },
+      "s-noah":   { status: "Due Soon", nextDue: "2027-01-18", vaccine: "HepA 2nd Dose (Due in 27 days)" },
+      "s-leo":    { status: "Current",  nextDue: "2027-06-10", vaccine: "Annual Wellness Check" },
+      "s-elijah": { status: "Due Soon", nextDue: "2027-01-10", vaccine: "Varicella Booster (Due in 19 days)" },
+      "s-ava":    { status: "Current",  nextDue: "2027-09-01", vaccine: "MMR Kindergarten Booster" }
+    };
+    const pinSeed = {
+      "s-maya": "4821",
+      "s-noah": "4821",
+      "s-leo": "7390",
+      "s-elijah": "7390"
+    };
+    state.students.forEach((s, idx) => {
+      const fKey = familyKeyForStudent(s);
+      const pin = pinSeed[s.id] || String(2100 + ((idx * 317) % 7800)).padStart(4, "0");
+      const pickups = Array.isArray(s.pickups) && s.pickups.length
+        ? s.pickups.map((p, i) => parsePickupString(p, i))
+        : [
+            parsePickupString((s.parentName || "Primary Guardian") + " (Parent)", 0),
+            parsePickupString("Emergency Contact (Authorized)", 1)
+          ];
+      const isLeo = s.id === "s-leo";
+      byChild[s.id] = {
+        familyKey: fKey,
+        kioskPin: pin,
+        authorizedPickups: pickups,
+        custodyAlert: isLeo
+          ? { active: true, note: "Court Order on File: Biological uncle (Marcus Brooks) is NOT authorized for pickup. Verify photo ID & notify Director immediately." }
+          : { active: false, note: "" },
+        immunization: immSeed[s.id] || {
+          status: idx % 6 === 5 ? "Due Soon" : "Current",
+          nextDue: idx % 6 === 5 ? "2027-01-24" : "2027-08-30",
+          vaccine: idx % 6 === 5 ? "DTaP Booster (Upcoming)" : "TN DHS Immunization Form Current"
+        }
+      };
+    });
+
+    const billingFamilies = [
+      {
+        familyKey: "fam-chen",
+        familyName: "Chen Family (Sarah Chen)",
+        childIds: ["s-maya", "s-noah"],
+        childrenLabel: "Maya Chen (C4), Noah Chen (C1)",
+        planName: "Full-Time Sibling Plan (10% Multi-Child)",
+        monthlyAmount: 1980,
+        autopayEnabled: true,
+        autopayMethod: "ACH •••• 4412",
+        status: "Autopay Active",
+        lateFees: [],
+        receipts: [
+          { date: "Dec 1, 2026", desc: "Monthly Tuition — Maya & Noah (Autopay)", amount: 1980, status: "Paid" },
+          { date: "Nov 1, 2026", desc: "Monthly Tuition — Maya & Noah (Autopay)", amount: 1980, status: "Paid" }
+        ]
+      },
+      {
+        familyKey: "fam-brooks",
+        familyName: "Brooks Family (David & Rachel Brooks)",
+        childIds: ["s-leo", "s-elijah"],
+        childrenLabel: "Leo Brooks (C3), Elijah Brooks (C4)",
+        planName: "Full-Time Sibling Plan (10% Multi-Child)",
+        monthlyAmount: 1920,
+        autopayEnabled: true,
+        autopayMethod: "Visa •••• 8821",
+        status: "Paid",
+        lateFees: [],
+        receipts: [
+          { date: "Dec 1, 2026", desc: "Monthly Tuition — Leo & Elijah (Autopay)", amount: 1920, status: "Paid" },
+          { date: "Nov 1, 2026", desc: "Monthly Tuition — Leo & Elijah (Autopay)", amount: 1920, status: "Paid" }
+        ]
+      },
+      {
+        familyKey: "fam-patel",
+        familyName: "Patel Family (Priya Patel)",
+        childIds: ["s-ava"],
+        childrenLabel: "Ava Patel (C4)",
+        planName: "Full-Time Pre-K (5 Days/Wk)",
+        monthlyAmount: 1095,
+        autopayEnabled: true,
+        autopayMethod: "ACH •••• 9104",
+        status: "Paid",
+        lateFees: [],
+        receipts: [
+          { date: "Dec 1, 2026", desc: "Monthly Tuition — Ava Patel", amount: 1095, status: "Paid" }
+        ]
+      },
+      {
+        familyKey: "fam-miller",
+        familyName: "Miller Family (Hannah Miller)",
+        childIds: ["s-oliver"],
+        childrenLabel: "Oliver Miller (C2)",
+        planName: "Full-Time Toddler Discovery",
+        monthlyAmount: 1140,
+        autopayEnabled: false,
+        autopayMethod: "Manual Invoice",
+        status: "Due",
+        lateFees: [],
+        receipts: [
+          { date: "Nov 1, 2026", desc: "Monthly Tuition — Oliver Miller", amount: 1140, status: "Paid" }
+        ]
+      },
+      {
+        familyKey: "fam-carter",
+        familyName: "Carter Family (Jordan Carter)",
+        childIds: ["s-chloe"],
+        childrenLabel: "Chloe Carter (C5)",
+        planName: "Kindergarten Readiness Academy",
+        monthlyAmount: 1050,
+        autopayEnabled: true,
+        autopayMethod: "Mastercard •••• 3319",
+        status: "Autopay Active",
+        lateFees: [],
+        receipts: [
+          { date: "Dec 1, 2026", desc: "Monthly Tuition — Chloe Carter", amount: 1050, status: "Paid" }
+        ]
+      }
+    ];
+
+    const rnLogs = [
+      {
+        id: "rn-seed-1",
+        kind: "med",
+        childId: "s-elijah",
+        childName: "Elijah Brooks",
+        classroomId: "C4",
+        medName: "Albuterol Inhaler (Pre-Outdoor Check)",
+        dosage: "2 puffs w/ spacer",
+        timeAdmin: "10:15 AM",
+        staffInitials: "CV",
+        loggedBy: "Ms. Claire Vance",
+        loggedAt: "Today · 10:16 AM",
+        signed: true,
+        signedBy: "David Brooks",
+        signedAt: "Today · 10:24 AM"
+      }
+    ];
+
+    return { byChild, billingFamilies, rnLogs };
+  }
+
+  function loadComplianceStore() {
+    const def = defaultComplianceState();
+    try {
+      const raw = localStorage.getItem(COMPLIANCE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        byChild: Object.assign({}, def.byChild, parsed.byChild || {}),
+        billingFamilies: Array.isArray(parsed.billingFamilies) && parsed.billingFamilies.length ? parsed.billingFamilies : def.billingFamilies,
+        rnLogs: Array.isArray(parsed.rnLogs) ? parsed.rnLogs : def.rnLogs
+      };
+    } catch (_) {
+      return def;
+    }
+  }
+
+  function saveComplianceStore() {
+    try {
+      localStorage.setItem(COMPLIANCE_KEY, JSON.stringify(state.compliance));
+    } catch (_) {}
+  }
+
+  function ensureChildCompliance(st) {
+    if (!st) return null;
+    if (!state.compliance) state.compliance = loadComplianceStore();
+    if (!state.compliance.byChild[st.id]) {
+      const pin = String(1000 + Math.floor(Math.random() * 8999));
+      const fKey = familyKeyForStudent(st);
+      const pickups = [];
+      if (st.parentName) pickups.push(parsePickupString(st.parentName + " (Parent)", 0));
+      if (st.emergencyContact) pickups.push(parsePickupString(st.emergencyContact + " (Emergency)", 1));
+      if (!pickups.length) pickups.push(parsePickupString("Authorized Guardian (Parent)", 0));
+      state.compliance.byChild[st.id] = {
+        familyKey: fKey,
+        kioskPin: pin,
+        authorizedPickups: pickups,
+        custodyAlert: { active: false, note: "" },
+        immunization: { status: "Current", nextDue: "2027-08-30", vaccine: "Enrollment Immunization Form Verified" }
+      };
+      if (!state.compliance.billingFamilies.some((f) => f.familyKey === fKey)) {
+        state.compliance.billingFamilies.unshift({
+          familyKey: fKey,
+          familyName: (st.parentName || st.name) + " Family",
+          childIds: [st.id],
+          childrenLabel: st.name + " (" + (st.classroomId || "Pending") + ")",
+          planName: "Full-Time Academy Plan (5 Days/Wk)",
+          monthlyAmount: 1095,
+          autopayEnabled: true,
+          autopayMethod: "ACH •••• 5018",
+          status: "Autopay Active",
+          lateFees: [],
+          receipts: [
+            { date: "Today", desc: "Enrollment Registration — " + st.name, amount: 150, status: "Paid" }
+          ]
+        });
+      }
+      saveComplianceStore();
+    }
+    return state.compliance.byChild[st.id];
+  }
+
+  function getFamilyBillingForChild(st) {
+    if (!st) return null;
+    const comp = ensureChildCompliance(st);
+    const fKey = comp ? comp.familyKey : familyKeyForStudent(st);
+    let fam = state.compliance.billingFamilies.find((f) => f.familyKey === fKey || (Array.isArray(f.childIds) && f.childIds.includes(st.id)));
+    if (!fam) {
+      fam = {
+        familyKey: fKey,
+        familyName: (st.parentName || st.name) + " Family",
+        childIds: [st.id],
+        childrenLabel: st.name + " (" + (st.classroomId || "C4") + ")",
+        planName: "Full-Time Academy Plan",
+        monthlyAmount: 1095,
+        autopayEnabled: true,
+        autopayMethod: "ACH •••• 4412",
+        status: "Autopay Active",
+        lateFees: [],
+        receipts: []
+      };
+      state.compliance.billingFamilies.push(fam);
+      saveComplianceStore();
+    }
+    return fam;
+  }
+
+  function openPickupVerifyModal(studentId) {
+    const st = getStudent(studentId);
+    if (!st || isPendingStudent(st)) return;
+    const comp = ensureChildCompliance(st);
+    const firstPk = comp && comp.authorizedPickups[0] ? comp.authorizedPickups[0].id : "";
+    const now = new Date();
+    const isActuallyLate = now.getHours() >= 18;
+    state.modal = {
+      type: "pickup-verify",
+      childId: st.id,
+      selectedPickupId: firstPk,
+      pinInput: "",
+      simulateLate: isActuallyLate,
+      error: ""
+    };
+    render();
+  }
+
+  function completeVerifiedCheckOut(modalObj) {
+    const st = getStudent(modalObj.childId);
+    if (!st) return;
+    const comp = ensureChildCompliance(st);
+    const pk = (comp.authorizedPickups || []).find((p) => p.id === modalObj.selectedPickupId) || comp.authorizedPickups[0];
+    const enteredPin = String(modalObj.pinInput || "").trim();
+    if (enteredPin !== String(comp.kioskPin)) {
+      modalObj.error = "4-digit Kiosk PIN does not match (expected " + comp.kioskPin + " for this family).";
+      render();
+      return;
+    }
+    const isLate = !!modalObj.simulateLate;
+    const stamp = isLate ? "6:12 PM" : nowTimeLabel();
+    const by = authorName();
+    const lateNote = isLate ? " · LATE PICKUP (12 min · $12 fee)" : "";
+    const pkLabel = pk ? (pk.name + " (" + pk.relation + ")") : "Authorized Guardian";
+
+    recordAttendanceChange(st, {
+      checkedIn: false,
+      checkedOut: true,
+      checkOutTime: stamp,
+      lastCare: "Checked Out · " + stamp + (isLate ? " (Late +12m)" : ""),
+      timelineType: isLate ? "Late Pickup Check-Out" : "Verified Check-Out",
+      timelineNote: "Released to " + pkLabel + " · PIN Verified (" + comp.kioskPin + ") · Released by " + by + lateNote
+    });
+
+    state.releaseLogs.unshift({
+      time: stamp,
+      child: st.name + " (" + st.classroomId + ")",
+      pickedUpBy: pkLabel + " · PIN ✓",
+      releasedBy: by,
+      status: isLate ? "Late (+12m · $12)" : "Authorized"
+    });
+
+    state.activityPulse.unshift({
+      time: stamp,
+      room: st.classroomId,
+      text: st.name + " released to " + (pk ? pk.name : "Guardian") + " (PIN verified)" + lateNote
+    });
+
+    if (isLate) {
+      const fam = getFamilyBillingForChild(st);
+      if (fam) {
+        if (!Array.isArray(fam.lateFees)) fam.lateFees = [];
+        fam.lateFees.unshift({
+          id: "lf-" + Date.now(),
+          date: "Today · 6:12 PM",
+          childName: st.name,
+          minutes: 12,
+          amount: 12,
+          pickedUpBy: pk ? pk.name : "Guardian",
+          note: "Late Pickup (6:12 PM · 12 min past 6:00 PM cutoff)"
+        });
+        fam.status = "Late Fee Pending";
+        saveComplianceStore();
+      }
+    }
+
+    state.modal = null;
+    toast(
+      st.name + " checked out to " + (pk ? pk.name : "Guardian") + " (PIN ✓)" + (isLate ? " · $12 late fee added to Tuition Ledger" : "")
+    );
+    render();
+  }
+
+  function buildFullLicensingAuditCsv() {
+    const stamp = formatStamp(new Date());
+    const lines = [];
+    const pushRow = (arr) => lines.push(arr.map((v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(","));
+
+    pushRow(["=== LITTLE ROOTS ACADEMY · TN DHS LICENSING AUDIT PACKET ===", "Generated: " + stamp, "Campus: White House, TN"]);
+    pushRow([]);
+    pushRow(["SECTION 1: LIVE CLASSROOM RATIOS"]);
+    pushRow(["Classroom", "Name", "Age Band", "Present", "Staff", "TN Max Cap", "Headroom", "Compliance Status"]);
+    state.classrooms.forEach((c) => {
+      const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
+      pushRow([c.id, c.name, c.ageLabel || c.ageBand || "", c.presentCount, c.staffCount, cap, cap - c.presentCount, c.presentCount <= cap ? "Compliant" : "Action Needed"]);
+    });
+
+    pushRow([]);
+    pushRow(["SECTION 2: DAILY SIGN-IN / SIGN-OUT & AUTHORIZED PICKUP LOG"]);
+    pushRow(["Student", "Room", "Attendance Status", "Check-In", "Check-Out", "Kiosk PIN", "Authorized Pickups", "Custody Alert"]);
+    enrolledStudents().forEach((s) => {
+      const comp = ensureChildCompliance(s);
+      const status = s.checkedIn && !s.checkedOut ? "Checked In" : s.checkedOut ? "Checked Out" : "Not Arrived";
+      const pkList = (comp.authorizedPickups || []).map((p) => p.name + " (" + p.relation + ")").join("; ");
+      pushRow([s.name, s.classroomId, status, s.checkInTime || "-", s.checkOutTime || "-", comp.kioskPin, pkList, comp.custodyAlert.active ? "ACTIVE: " + comp.custodyAlert.note : "None"]);
+    });
+
+    pushRow([]);
+    pushRow(["SECTION 3: ALLERGY, MEDICAL & IMMUNIZATION COMPLIANCE ROSTER"]);
+    pushRow(["Student", "Room", "Allergy / Medical Note", "Immunization Status", "Next Due Date", "Vaccine / Note"]);
+    enrolledStudents().forEach((s) => {
+      const comp = ensureChildCompliance(s);
+      pushRow([s.name, s.classroomId, s.allergy || "None", comp.immunization.status, comp.immunization.nextDue, comp.immunization.vaccine]);
+    });
+
+    pushRow([]);
+    pushRow(["SECTION 4: RN INCIDENT & MEDICATION LOGS"]);
+    pushRow(["Type", "Student", "Room", "Details", "Logged By", "Timestamp", "Parent Sign-Off"]);
+    (state.compliance.rnLogs || []).forEach((r) => {
+      const det = r.kind === "med"
+        ? (r.medName + " · " + r.dosage + " at " + r.timeAdmin)
+        : (r.incidentType + " (" + r.bodyArea + ") · Care: " + (r.careGiven || []).join(", "));
+      pushRow([r.kind === "med" ? "Medication" : "Boo-Boo / Incident", r.childName, r.classroomId, det, r.loggedBy, r.loggedAt, r.signed ? "Signed by " + r.signedBy + " (" + r.signedAt + ")" : "Awaiting Parent Signature"]);
+    });
+
+    return lines.join("\n");
+  }
+
+  function openRnModal(defaultChildId, defaultTab) {
+    const kids = enrolledStudents();
+    const fallbackId = defaultChildId || (state.role === "teacher" ? (kids.find((s) => s.classroomId === state.teacherRoomId) || kids[0] || {}).id : (kids[0] || {}).id) || "s-maya";
+    state.modal = {
+      type: "rn-incident",
+      tab: defaultTab || "booboo",
+      childId: fallbackId,
+      bodyArea: "Knee",
+      incidentType: "Bump/Scrape",
+      careGiven: ["Ice Pack", "Soap & Bandage"],
+      note: "",
+      medName: "Children's Tylenol",
+      dosage: "5 mL",
+      timeAdmin: nowTimeLabel(),
+      staffInitials: state.role === "teacher" ? "CV" : "TH",
+      error: ""
+    };
+    render();
+  }
+
+  function submitRnModal(m) {
+    const st = getStudent(m.childId);
+    if (!st) return;
+    const stamp = "Today · " + nowTimeLabel();
+    const entry = m.tab === "med"
+      ? {
+          id: "rn-" + Date.now(),
+          kind: "med",
+          childId: st.id,
+          childName: st.name,
+          classroomId: st.classroomId,
+          medName: String(m.medName || "").trim() || "Children's Tylenol",
+          dosage: String(m.dosage || "").trim() || "5 mL",
+          timeAdmin: String(m.timeAdmin || "").trim() || nowTimeLabel(),
+          staffInitials: String(m.staffInitials || "").trim() || "RN",
+          loggedBy: authorName(),
+          loggedAt: stamp,
+          signed: false,
+          signedBy: null,
+          signedAt: null
+        }
+      : {
+          id: "rn-" + Date.now(),
+          kind: "booboo",
+          childId: st.id,
+          childName: st.name,
+          classroomId: st.classroomId,
+          bodyArea: m.bodyArea || "Knee",
+          incidentType: m.incidentType || "Bump/Scrape",
+          careGiven: Array.isArray(m.careGiven) && m.careGiven.length ? m.careGiven.slice() : ["Rest & Comfort"],
+          note: String(m.note || "").trim(),
+          loggedBy: authorName(),
+          loggedAt: stamp,
+          signed: false,
+          signedBy: null,
+          signedAt: null
+        };
+
+    state.compliance.rnLogs.unshift(entry);
+    saveComplianceStore();
+
+    if (!Array.isArray(st.careTimeline)) st.careTimeline = [];
+    st.careTimeline.unshift({
+      time: nowTimeLabel(),
+      type: entry.kind === "med" ? "RN Medication Log" : "RN Boo-Boo Report",
+      note: entry.kind === "med"
+        ? entry.medName + " (" + entry.dosage + ") administered by " + entry.staffInitials + " — Sent to Parent"
+        : entry.incidentType + " · " + entry.bodyArea + " · Care: " + entry.careGiven.join(", ") + " — Awaiting Parent Sign-Off"
+    });
+    state.activityPulse.unshift({
+      time: nowTimeLabel(),
+      room: st.classroomId,
+      text: (entry.kind === "med" ? "RN Med Log" : "RN Incident Report") + " sent to " + st.name + "'s parent for sign-off"
+    });
+
+    state.modal = null;
+    toast((entry.kind === "med" ? "Medication logged" : "RN Boo-Boo report sent") + " for " + st.name + " · Live in Parent Portal");
+    render();
+  }
+
+  function signRnReport(reportId) {
+    const rep = (state.compliance.rnLogs || []).find((r) => r.id === reportId);
+    if (!rep || rep.signed) return;
+    const signer = (state.currentUser && state.currentUser.name) || "Parent Guardian";
+    const stamp = "Today · " + nowTimeLabel();
+    rep.signed = true;
+    rep.signedBy = signer;
+    rep.signedAt = stamp;
+    saveComplianceStore();
+    state.activityPulse.unshift({
+      time: nowTimeLabel(),
+      room: rep.classroomId,
+      text: signer + " digitally signed RN report for " + rep.childName
+    });
+    toast("Signed & acknowledged by " + signer + " (" + stamp + ")");
+    render();
+  }
+
+  function renderRnWellnessPanel(filterRoomId) {
+    const logs = (state.compliance.rnLogs || []).filter((r) => !filterRoomId || r.classroomId === filterRoomId);
+    const unsignedCount = logs.filter((r) => !r.signed).length;
+    return `
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">RN-Designed Wellness &amp; Legal Protection</div>
+            <div class="panel-title">RN Incident / Boo-Boo &amp; Medication Log (${logs.length})</div>
+            <div class="panel-sub">${unsignedCount > 0 ? unsignedCount + " awaiting parent digital signature" : "All reports signed &amp; archived"}</div>
+          </div>
+          <button type="button" class="btn-rn-quick" data-open-rn-modal="${filterRoomId || ''}">+ Log Incident / Med</button>
+        </div>
+        ${logs.length ? `
+          <div style="display:flex;flex-direction:column;gap:9px">
+            ${logs.slice(0, 6).map((r) => `
+              <div class="switch-row" style="align-items:flex-start;gap:12px;padding:12px 14px">
+                <div style="min-width:0;flex:1">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+                    <span class="badge ${r.kind === 'med' ? 'badge-info' : 'badge-coral'}">${r.kind === 'med' ? '💊 Medication' : '🩹 Boo-Boo / Incident'}</span>
+                    <strong style="font-size:13.5px;color:var(--text)">${esc(r.childName)} (${esc(r.classroomId)})</strong>
+                    <span class="mono" style="font-size:11px;color:var(--text-muted)">${esc(r.loggedAt)}</span>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--text-secondary)">
+                    ${r.kind === 'med'
+                      ? esc(r.medName) + ' · Dosage: <strong>' + esc(r.dosage) + '</strong> · Administered at ' + esc(r.timeAdmin) + ' (' + esc(r.staffInitials) + ')'
+                      : '<strong>' + esc(r.incidentType) + '</strong> · Body Area: <strong>' + esc(r.bodyArea) + '</strong> · RN Care: ' + esc((r.careGiven || []).join(', ')) + (r.note ? ' · “' + esc(r.note) + '”' : '')}
+                  </div>
+                </div>
+                <div style="flex-shrink:0;text-align:right">
+                  ${r.signed
+                    ? '<span class="badge badge-sprout">✓ Signed · ' + esc(r.signedBy) + '</span><div class="mono" style="font-size:10.5px;color:var(--text-muted);margin-top:3px">' + esc(r.signedAt) + '</div>'
+                    : '<span class="badge badge-coral">Awaiting Parent Signature</span>'}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : '<div style="font-size:13px;color:var(--text-muted)">No incidents or medications logged today. Tap <strong>+ Log Incident / Med</strong> to record a 30-second RN report.</div>'}
+      </section>
+    `;
+  }
+
+  function renderParentRnBanner(child) {
+    const childLogs = (state.compliance.rnLogs || []).filter((r) => r.childId === child.id);
+    if (!childLogs.length) return "";
+    const pending = childLogs.filter((r) => !r.signed);
+    const itemsToShow = pending.length ? pending : childLogs.slice(0, 1);
+    return itemsToShow.map((r) => `
+      <section class="rn-action-card ${r.signed ? 'is-signed' : ''}" style="margin-top:14px" data-rn-card="${r.id}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+              <span class="badge ${r.signed ? 'badge-sprout' : 'badge-coral'}">${r.signed ? '✓ Signed &amp; Acknowledged' : 'Action Needed · Parent Sign-Off'}</span>
+              <span class="mono" style="font-size:11px;color:var(--text-muted)">${esc(r.loggedAt)} · Logged by ${esc(r.loggedBy)}</span>
+            </div>
+            <div style="font-weight:800;font-size:15.5px;color:var(--text);margin-bottom:4px">
+              RN Wellness / ${r.kind === 'med' ? 'Medication Administration Log' : 'Incident &amp; Boo-Boo Report'} — ${esc(r.childName)}
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5">
+              ${r.kind === 'med'
+                ? 'Medication: <strong>' + esc(r.medName) + '</strong> · Dosage: <strong>' + esc(r.dosage) + '</strong> · Given at ' + esc(r.timeAdmin) + ' (Staff: ' + esc(r.staffInitials) + ')'
+                : 'Type: <strong>' + esc(r.incidentType) + '</strong> · Body Area: <strong>' + esc(r.bodyArea) + '</strong> · RN Care Given: <strong>' + esc((r.careGiven || []).join(', ')) + '</strong>' + (r.note ? '<br/>Note: “' + esc(r.note) + '”' : '')}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+            ${r.signed
+              ? '<div style="text-align:right"><div style="font-weight:700;font-size:12.5px;color:#2E5A10">Signed by ' + esc(r.signedBy) + '</div><div class="mono" style="font-size:11px;color:var(--text-muted)">' + esc(r.signedAt) + '</div></div>'
+              : '<button type="button" class="btn-sprout" data-sign-rn="' + r.id + '" style="min-height:46px;padding:10px 18px">✓ Acknowledge &amp; Sign</button>'}
+          </div>
+        </div>
+      </section>
+    `).join("");
+  }
+
+  function renderAdminBillingTab(executiveStrip) {
+    const fams = state.compliance.billingFamilies || [];
+    const totalMrr = fams.reduce((a, f) => a + (Number(f.monthlyAmount) || 0), 0);
+    const activeAutopay = fams.filter((f) => f.autopayEnabled).length;
+    const allLateFees = fams.reduce((acc, f) => acc.concat((f.lateFees || []).map((lf) => Object.assign({ familyName: f.familyName }, lf))), []);
+    const lateFeeTotal = allLateFees.reduce((a, lf) => a + (Number(lf.amount) || 0), 0);
+    const dueCount = fams.filter((f) => f.status === "Due" || (f.lateFees && f.lateFees.length > 0)).length;
+
+    return executiveStrip + `
+      <section class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">Stripe / ACH Autopay Ready — Demo Ledger</div>
+            <div class="panel-title">Tuition Billing &amp; Autopay Command</div>
+            <div class="panel-sub">Automated monthly tuition drafts, ACH/Card autopay, and real-time late-pickup fee sync</div>
+          </div>
+          <span class="badge badge-sprout">Stripe / ACH Ready · Demo</span>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">Monthly Recurring Revenue</span><span class="badge badge-sprout">Active Plans</span></div>
+            <div class="kpi-val">$${totalMrr.toLocaleString()}<span style="font-size:13px;color:var(--text-muted);font-weight:500">/mo</span></div>
+            <div class="kpi-foot"><span>${fams.length} active family accounts</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">Active Autopay Families</span><span class="badge badge-sprout">${Math.round((activeAutopay / Math.max(1, fams.length)) * 100)}%</span></div>
+            <div class="kpi-val">${activeAutopay} <span style="font-size:14px;color:var(--text-muted)">/ ${fams.length}</span></div>
+            <div class="kpi-foot"><span>ACH &amp; Card scheduled on 1st</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">Pending / Late Pickup Fees</span><span class="badge ${allLateFees.length ? 'badge-coral' : 'badge-neutral'}">${dueCount} Account${dueCount === 1 ? '' : 's'}</span></div>
+            <div class="kpi-val">$${lateFeeTotal.toLocaleString()}</div>
+            <div class="kpi-foot"><span>${allLateFees.length} auto-logged late pickup${allLateFees.length === 1 ? '' : 's'}</span></div>
+          </div>
+        </div>
+
+        <div class="billing-table-wrap">
+          <table class="billing-table">
+            <thead>
+              <tr>
+                <th>Family</th>
+                <th>Children</th>
+                <th class="billing-hide-tablet">Monthly Plan</th>
+                <th>Autopay Method</th>
+                <th>Amount</th>
+                <th>Status &amp; Late Fees</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${fams.map((f) => {
+                const lfSum = (f.lateFees || []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+                const badgeCls = f.status === "Paid" || f.status === "Autopay Active" ? "badge-sprout" : "badge-coral";
+                return `
+                  <tr>
+                    <td><strong>${esc(f.familyName)}</strong></td>
+                    <td style="color:var(--text-secondary)">${esc(f.childrenLabel)}</td>
+                    <td class="billing-hide-tablet" style="color:var(--text-secondary)">${esc(f.planName)}</td>
+                    <td><span class="mono" style="font-size:12px">${esc(f.autopayMethod)}</span></td>
+                    <td><strong class="mono">$${Number(f.monthlyAmount).toLocaleString()}</strong></td>
+                    <td>
+                      <span class="badge ${badgeCls}">${esc(f.status)}</span>
+                      ${lfSum > 0 ? '<div style="margin-top:4px"><span class="badge badge-coral">+ $' + lfSum + ' Late Pickup Fee (' + f.lateFees.length + ')</span></div>' : ''}
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderParentBillingTab(child) {
+    const fam = getFamilyBillingForChild(child);
+    const lateSum = (fam.lateFees || []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+    return `
+      <section class="panel" style="margin-top:14px">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">Stripe / ACH Autopay Ready — Demo Ledger</div>
+            <div class="panel-title">Family Tuition &amp; Autopay</div>
+            <div class="panel-sub">${esc(fam.familyName)} · ${esc(fam.childrenLabel)}</div>
+          </div>
+          <span class="badge ${fam.autopayEnabled ? 'badge-sprout' : 'badge-coral'}">${fam.autopayEnabled ? 'Autopay Active' : 'Manual Billing'}</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="roster-card">
+            <div class="kicker">Current Monthly Plan</div>
+            <div style="font-size:24px;font-weight:800;color:var(--text);margin:4px 0">$${Number(fam.monthlyAmount).toLocaleString()}<span style="font-size:13px;font-weight:500;color:var(--text-muted)"> / month</span></div>
+            <div style="font-size:13px;color:var(--text-secondary)">${esc(fam.planName)}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Next scheduled draft: <strong>Jan 1, 2027</strong> · Method: <span class="mono">${esc(fam.autopayMethod)}</span></div>
+          </div>
+
+          <div class="roster-card">
+            <div class="kicker">Autopay Settings (Demo)</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px">
+              <div>
+                <div style="font-weight:700;font-size:13.5px">Automatic Monthly Draft</div>
+                <div style="font-size:12px;color:var(--text-muted)">Zero late tuition fees when enabled</div>
+              </div>
+              <button type="button" class="btn ${fam.autopayEnabled ? 'btn-primary' : 'btn-secondary'} btn-sm" data-toggle-autopay="${esc(fam.familyKey)}" style="min-height:44px">
+                ${fam.autopayEnabled ? 'Autopay ON ✓' : 'Enable Autopay'}
+              </button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button type="button" class="rn-chip ${fam.autopayMethod.startsWith('ACH') ? 'active-sprout' : ''}" data-set-pay-method="${esc(fam.familyKey)}|ACH •••• 4412">ACH •••• 4412</button>
+              <button type="button" class="rn-chip ${fam.autopayMethod.startsWith('Visa') ? 'active-sprout' : ''}" data-set-pay-method="${esc(fam.familyKey)}|Visa •••• 8821">Visa •••• 8821</button>
+            </div>
+          </div>
+        </div>
+
+        ${(fam.lateFees && fam.lateFees.length) ? `
+          <div style="padding:14px 16px;border-radius:14px;background:rgba(238,115,86,0.10);border:1.5px solid rgba(238,115,86,0.42);margin-bottom:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+              <strong style="font-size:14px;color:#A8381E">Itemized Late Pickup Fees ($${lateSum})</strong>
+              <span class="badge badge-coral">Auto-logged from Check-Out</span>
+            </div>
+            ${fam.lateFees.map((lf) => `
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-top:1px solid rgba(238,115,86,0.2)">
+                <span>${esc(lf.note)} · ${esc(lf.childName)} (${esc(lf.date)})</span>
+                <strong class="mono">$${lf.amount}</strong>
+              </div>
+            `).join("")}
+          </div>
+        ` : ''}
+
+        <div>
+          <div class="kicker" style="margin-bottom:8px">Recent Receipts</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${(fam.receipts || []).map((rc) => `
+              <div class="switch-row" style="padding:10px 14px">
+                <div>
+                  <div style="font-weight:700;font-size:13px">${esc(rc.desc)}</div>
+                  <div class="mono" style="font-size:11px;color:var(--text-muted)">${esc(rc.date)}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <strong class="mono">$${Number(rc.amount).toLocaleString()}</strong>
+                  <span class="badge badge-sprout">${esc(rc.status)}</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </section>
+    `;
   }
 
   function openEnrollModal(origin) {
@@ -1478,6 +2201,7 @@
         { id: "kpis",        label: "Individual KPIs",    badge: enrolledStudents().length + " Kids" },
         { id: "print",       label: "9AM Print Batch",    badge: "QR + Mini" },
         { id: "ops",         label: "Operations & DHS",   badge: "TN Ready" },
+        { id: "billing",     label: "Tuition & Billing",  badge: "Autopay" },
         { id: "outcomes",    label: "Outcomes & Export",  badge: state.researchObsCount }
       ];
     } else if (state.role === "teacher") {
@@ -1495,6 +2219,7 @@
         { id: "overview",  label: "Growth Intelligence", badge: "Live" },
         { id: "keepsakes", label: "Then vs. Now",        badge: "Wk 1→6" },
         { id: "care",      label: "Care & Messages",     badge: "Today" },
+        { id: "billing",   label: "Tuition & Billing",   badge: "Autopay" },
         { id: "privacy",   label: "Privacy & Consent",   badge: "Protected" }
       ];
     }
@@ -1617,7 +2342,11 @@
         </div>
 
         <div class="topbar-right">
+          ${state.role === "admin" && !isParent ? `
+            <button type="button" class="btn-audit-quick" id="btn-topbar-audit">Licensing Audit Export</button>
+          ` : ""}
           ${state.role === "teacher" && !isParent ? `
+            <button type="button" class="btn-rn-quick" id="btn-topbar-rn" data-open-rn-modal="${state.teacherRoomId}">+ Log Incident / Med</button>
             <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Upload Photo">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
               <span>Upload Photo</span>
@@ -1918,6 +2647,10 @@
       `;
     }
 
+    if (state.adminTab === "billing") {
+      return renderAdminBillingTab(executiveStrip);
+    }
+
     if (state.adminTab === "ops") {
       const roiMonthly = Math.round(state.roiStudentsCount * 38);
       return executiveStrip + `
@@ -1929,7 +2662,7 @@
                 <div class="panel-title">1-Click Licensing Audit Packet</div>
                 <div class="panel-sub">Instant timestamped ratio logs, sign-in/out signers, and allergy protocols</div>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-export-licensing">Export TN Packet</button>
+              <button type="button" class="btn-audit-quick" id="btn-export-licensing">Licensing Audit Export</button>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px">
               ${(D.tnLicensingChecklist || [
@@ -1968,6 +2701,7 @@
             </div>
           </div>
         </div>
+        ${renderRnWellnessPanel(null)}
       `;
     }
 
@@ -2124,6 +2858,7 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <span class="badge badge-ok">5/5 Rooms Compliant</span>
+              <button type="button" class="btn-audit-quick" data-open-licensing-audit style="min-height:44px">Licensing Audit Export</button>
               ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo</button>' : ''}
             </div>
           </div>
@@ -2854,7 +3589,10 @@
               <div class="panel-title">Today's Attendance &amp; Classroom Roster (${roomStudents.length})</div>
               <div class="panel-sub">Tap Check In as children arrive — updates ratios &amp; Parent Portal immediately</div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan">2:30 PM Batch Scan →</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-rn-quick" data-open-rn-modal="${room.id}">+ Log Incident / Med</button>
+              <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan" style="min-height:44px">2:30 PM Batch Scan →</button>
+            </div>
           </div>
 
           <div class="grid-2">
@@ -2928,7 +3666,7 @@
           </div>
         </div>
       </div>
-    ` + renderTeacherPhotoStudio();
+    ` + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
   }
 
   // ==========================================================================
@@ -3188,7 +3926,12 @@
         </div>
       </section>
       ${statusBanner}
+      ${renderParentRnBanner(child)}
     `;
+
+    if (state.parentTab === "billing") {
+      return hero + renderParentBillingTab(child);
+    }
 
     if (state.parentTab === "privacy") {
       return hero + `
@@ -3223,7 +3966,40 @@
 
     if (state.parentTab === "care") {
       const msgs = parentThreadFor(child);
+      const comp = ensureChildCompliance(child);
       return hero + `
+        <section class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Authorized Pickup &amp; Family Kiosk Security</div>
+              <div class="panel-title">Pickup Roster &amp; 4-Digit Kiosk PIN</div>
+              <div class="panel-sub">Share your 4-digit PIN only with approved pickup adults</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ${esc(comp.kioskPin)}</span>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px">
+            ${(comp.authorizedPickups || []).map((pk) => `
+              <div class="switch-row" style="padding:10px 14px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="pickup-avatar">${esc(pk.initials)}</div>
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px">${esc(pk.name)}</div>
+                    <div style="font-size:12px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
+                  </div>
+                </div>
+                <span class="badge badge-sprout">ID Verified</span>
+              </div>
+            `).join("")}
+          </div>
+          <form id="parent-add-pickup-form" style="display:flex;gap:8px;flex-wrap:wrap">
+            <input id="parent-pickup-name" class="input" style="flex:1;min-width:170px;min-height:44px" placeholder="Add authorized adult name..." required />
+            <input id="parent-pickup-rel" class="input" style="width:150px;min-height:44px" placeholder="Relationship (e.g. Grandma)" />
+            <input id="parent-pickup-phone" class="input" style="width:150px;min-height:44px" placeholder="(615) 555-0199" />
+            <button type="submit" class="btn-sprout" style="min-height:44px">+ Add Pickup</button>
+          </form>
+        </section>
         <div class="grid-12">
           <div class="panel span-6">
             <div class="panel-head">
@@ -3657,6 +4433,269 @@
                 <button type="button" class="btn btn-secondary btn-xs" style="width:100%" data-ws-preview="${col.weekNum}|${col.roomObj.id}|${col.dayNum}|${col.subjObj.id}">Inspect &amp; Print →</button>
               </div>
             `).join("")}
+          </div>
+        </div>
+      `;
+
+    } else if (m.type === "pickup-verify") {
+      const st = getStudent(m.childId);
+      const comp = ensureChildCompliance(st);
+      const pkList = comp.authorizedPickups || [];
+      body = `
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Authorized Pickup Verification">
+          <div class="panel-head">
+            <div style="display:flex;align-items:center;gap:11px">
+              ${miniAvatar(st.avatar, st.name, "sz-44")}
+              <div>
+                <div class="panel-title">Pickup Verification · ${esc(st.name)}</div>
+                <div class="panel-sub">${esc(st.classroomId)} · Select authorized adult &amp; verify 4-digit Kiosk PIN</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:44px;min-width:44px">✕</button>
+          </div>
+
+          ${comp.custodyAlert && comp.custodyAlert.active ? `
+            <div class="custody-alert-banner" role="alert">
+              <span class="custody-alert-badge">CUSTODY ALERT</span>
+              <div style="font-size:12.5px;line-height:1.45;font-weight:600">${esc(comp.custodyAlert.note)}</div>
+            </div>
+          ` : ""}
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            ${pkList.map((pk) => `
+              <button type="button" class="pickup-card ${m.selectedPickupId === pk.id ? 'selected' : ''}" data-select-pickup="${esc(pk.id)}">
+                <div style="display:flex;align-items:center;gap:11px;min-width:0">
+                  <div class="pickup-avatar">${esc(pk.initials)}</div>
+                  <div style="min-width:0">
+                    <div style="font-weight:700;font-size:13.5px;color:var(--text)">${esc(pk.name)}</div>
+                    <div style="font-size:11.5px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
+                  </div>
+                </div>
+                <span class="badge badge-sprout">${pk.verifiedId ? 'ID Verified ✓' : 'Check ID'}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="pin-verify-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:13px">4-Digit Family Kiosk PIN</strong>
+              <span class="mono" style="font-size:11.5px;color:var(--text-muted)">Family PIN on file: ${esc(comp.kioskPin)}</span>
+            </div>
+            <div class="pin-input-row">
+              <input id="pickup-pin-input" class="pin-input" type="text" inputmode="numeric" maxlength="4" value="${esc(m.pinInput || '')}" placeholder="••••" aria-label="4-digit Family Kiosk PIN" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-tap-verify-pin" data-fill-pin="${esc(comp.kioskPin)}" style="min-height:46px">1-Tap Verify PIN (${esc(comp.kioskPin)})</button>
+            </div>
+            ${m.error ? '<div style="font-size:12px;font-weight:700;color:#DC2626">' + esc(m.error) + '</div>' : ''}
+
+            <label class="late-pickup-toggle">
+              <div>
+                <div style="font-weight:700;font-size:13px;color:#A8381E">Simulate Late Pickup (6:12 PM)</div>
+                <div style="font-size:11.5px;color:var(--text-secondary)">Default cutoff 6:00 PM · Auto-logs 12 min · $12 late fee to Tuition Ledger</div>
+              </div>
+              <input type="checkbox" id="chk-simulate-late" ${m.simulateLate ? 'checked' : ''} />
+            </label>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
+            ${state.role === "admin" ? `
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-custody-demo" data-toggle-custody="${st.id}" style="min-height:44px">
+                ${comp.custodyAlert && comp.custodyAlert.active ? 'Clear Custody Alert' : '⚠ Add Demo Custody Alert'}
+              </button>
+            ` : '<span></span>'}
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn btn-secondary" data-close-modal style="min-height:46px">Cancel</button>
+              <button type="button" class="btn-sprout" id="btn-confirm-verified-checkout" style="min-height:46px;padding:10px 18px">Confirm Check-Out ✓</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (m.type === "licensing-audit") {
+      const kids = enrolledStudents();
+      const allergies = kids.filter((s) => s.allergy && s.allergy !== "None");
+      const immDue = kids.filter((s) => ensureChildCompliance(s).immunization.status === "Due Soon");
+      const checkedInCnt = kids.filter((s) => s.checkedIn && !s.checkedOut).length;
+      const isPrintView = m.view === "printable";
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="State Licensing Inspector Audit">
+          <div class="panel-head no-print">
+            <div>
+              <div class="kicker">Tennessee DHS Unannounced Inspection Ready</div>
+              <div class="panel-title">${isPrintView ? 'Printable State Inspector Report (US Letter)' : '1-Click State Licensing Inspector Export'}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${isPrintView ? '<button type="button" class="btn btn-secondary btn-sm" id="btn-audit-back" style="min-height:44px">← Summary</button><button type="button" class="btn-sprout" id="btn-trigger-print" style="min-height:44px">Print / Save PDF</button>' : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:44px;min-width:44px">✕</button>
+            </div>
+          </div>
+
+          ${!isPrintView ? `
+            <div class="grid-4" style="margin-bottom:16px">
+              <div class="kpi-tile"><div class="kpi-label">TN Ratio Status</div><div class="kpi-val" style="font-size:20px">5/5 OK</div><div class="kpi-foot"><span>Live compliant</span></div></div>
+              <div class="kpi-tile"><div class="kpi-label">Checked In Today</div><div class="kpi-val" style="font-size:20px">${checkedInCnt}</div><div class="kpi-foot"><span>${state.releaseLogs.length} verified pickups</span></div></div>
+              <div class="kpi-tile"><div class="kpi-label">Allergy Alerts</div><div class="kpi-val" style="font-size:20px">${allergies.length}</div><div class="kpi-foot"><span>EpiPen &amp; dietary</span></div></div>
+              <div class="kpi-tile"><div class="kpi-label">Immunizations Due</div><div class="kpi-val" style="font-size:20px;color:#A8381E">${immDue.length}</div><div class="kpi-foot"><span>Upcoming boosters</span></div></div>
+            </div>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+              <button type="button" class="btn-sprout" id="btn-download-audit-csv" style="flex:1;min-width:220px;min-height:50px">⬇ Download Audit CSV (TN DHS)</button>
+              <button type="button" class="btn-audit-quick" id="btn-open-printable-audit" style="flex:1;min-width:220px;min-height:50px">🖨 Open Printable Inspector Report</button>
+            </div>
+
+            <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;background:var(--bg-subtle);padding:12px 14px;border-radius:12px;border:1px solid var(--border)">
+              Includes timestamped <strong>Live Classroom Ratios</strong>, <strong>Daily Sign-In/Out &amp; Authorized Pickup PIN Verification</strong>, <strong>Allergy &amp; Medical Roster</strong>, <strong>Immunization Due Dates</strong>, and <strong>Signed RN Incident/Med Logs</strong>.
+            </div>
+          ` : `
+            <div class="inspector-report-sheet">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #252624;padding-bottom:12px;flex-wrap:wrap;gap:10px">
+                <div>
+                  <div style="font-size:11px;font-weight:800;color:#79BC3A;text-transform:uppercase;letter-spacing:0.08em">State Licensing Inspector Packet · TN DHS</div>
+                  <h2 style="font-size:20px;margin:2px 0;color:#252624">${esc(getBrand().name)}</h2>
+                  <div style="font-size:12px;color:#5A5D57">White House, TN · Robertson County · RN-Founded Early Learning Academy</div>
+                </div>
+                <div style="text-align:right;font-size:11.5px;color:#5A5D57">
+                  <div><strong>Generated:</strong> ${esc(formatStamp(new Date()))}</div>
+                  <div><strong>Director:</strong> Teri Huff, RN</div>
+                  <div><strong>Ratio Compliance:</strong> 5/5 Rooms Compliant</div>
+                </div>
+              </div>
+
+              <div>
+                <div class="inspector-section-title">1. Live Classroom Ratios</div>
+                <table class="inspector-table">
+                  <thead><tr><th>Room</th><th>Ages</th><th>Present</th><th>Staff</th><th>TN Max Cap</th><th>Status</th></tr></thead>
+                  <tbody>
+                    ${state.classrooms.map((c) => {
+                      const cap = (c.tnRatioMax || 10) * c.staffCount;
+                      return '<tr><td><strong>' + c.id + ' · ' + esc(c.name) + '</strong></td><td>' + esc(c.ageLabel || '') + '</td><td>' + c.presentCount + '</td><td>' + c.staffCount + '</td><td>' + cap + '</td><td><strong style="color:#2E5A10">Compliant</strong></td></tr>';
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+
+              <div>
+                <div class="inspector-section-title">2. Daily Attendance Sign-In / Sign-Out &amp; Pickup Log</div>
+                <table class="inspector-table">
+                  <thead><tr><th>Student</th><th>Room</th><th>Status</th><th>Check-In</th><th>Check-Out</th><th>Custody Flag</th></tr></thead>
+                  <tbody>
+                    ${kids.slice(0, 12).map((s) => {
+                      const comp = ensureChildCompliance(s);
+                      const stLbl = s.checkedIn && !s.checkedOut ? "Checked In" : s.checkedOut ? "Checked Out" : "Not Arrived";
+                      return '<tr><td><strong>' + esc(s.name) + '</strong></td><td>' + s.classroomId + '</td><td>' + stLbl + '</td><td>' + esc(s.checkInTime || "—") + '</td><td>' + esc(s.checkOutTime || "—") + '</td><td>' + (comp.custodyAlert.active ? '<strong style="color:#DC2626">RESTRICTED</strong>' : 'Clear') + '</td></tr>';
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <div class="inspector-section-title">3. Allergy &amp; Medical Alert Roster (${allergies.length})</div>
+                  <table class="inspector-table">
+                    <thead><tr><th>Student</th><th>Room</th><th>Alert</th></tr></thead>
+                    <tbody>
+                      ${allergies.map((s) => '<tr><td><strong>' + esc(s.name) + '</strong></td><td>' + s.classroomId + '</td><td style="color:#A8381E;font-weight:700">' + esc(s.allergy) + '</td></tr>').join("")}
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <div class="inspector-section-title">4. Immunization Compliance (${immDue.length} Due Soon)</div>
+                  <table class="inspector-table">
+                    <thead><tr><th>Student</th><th>Status</th><th>Next Due</th></tr></thead>
+                    <tbody>
+                      ${kids.filter((s) => ensureChildCompliance(s).immunization.status === "Due Soon").concat(kids.filter((s) => ensureChildCompliance(s).immunization.status !== "Due Soon").slice(0, 4)).map((s) => {
+                        const im = ensureChildCompliance(s).immunization;
+                        const due = im.status === "Due Soon";
+                        return '<tr><td><strong>' + esc(s.name) + '</strong></td><td><span style="font-weight:700;color:' + (due ? '#A8381E' : '#2E5A10') + '">' + esc(im.status) + '</span></td><td>' + esc(im.nextDue) + '</td></tr>';
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    } else if (m.type === "rn-incident") {
+      const kids = enrolledStudents();
+      const isMed = m.tab === "med";
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="30-Second RN Incident and Medication Log">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">RN-Designed · 30-Second Digital Sign-Off</div>
+              <div class="panel-title">Log Incident / Boo-Boo or Medication</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:44px;min-width:44px">✕</button>
+          </div>
+
+          <div class="segmented" style="margin-bottom:16px">
+            <button type="button" class="seg-btn ${!isMed ? 'active' : ''}" data-rn-tab="booboo" style="min-height:44px">🩹 Boo-Boo / Incident Report</button>
+            <button type="button" class="seg-btn ${isMed ? 'active' : ''}" data-rn-tab="med" style="min-height:44px">💊 Medication Log</button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div>
+              <label class="kicker" for="rn-child-select" style="display:block;margin-bottom:6px">Child</label>
+              <select id="rn-child-select" class="select" style="width:100%;min-height:46px">
+                ${kids.map((s) => '<option value="' + s.id + '" ' + (m.childId === s.id ? 'selected' : '') + '>' + esc(s.name) + ' (' + s.classroomId + ' · ' + esc(s.age) + ')</option>').join("")}
+              </select>
+            </div>
+
+            ${!isMed ? `
+              <div>
+                <div class="kicker" style="margin-bottom:6px">Body Area</div>
+                <div class="chip-group">
+                  ${RN_BODY_AREAS.map((area) => '<button type="button" class="rn-chip ' + (m.bodyArea === area ? 'active-coral' : '') + '" data-rn-body="' + esc(area) + '">' + esc(area) + '</button>').join("")}
+                </div>
+              </div>
+
+              <div>
+                <div class="kicker" style="margin-bottom:6px">Incident Type</div>
+                <div class="chip-group">
+                  ${RN_INCIDENT_TYPES.map((tp) => '<button type="button" class="rn-chip ' + (m.incidentType === tp ? 'active' : '') + '" data-rn-type="' + esc(tp) + '">' + esc(tp) + '</button>').join("")}
+                </div>
+              </div>
+
+              <div>
+                <div class="kicker" style="margin-bottom:6px">RN Care Given (Select All That Apply)</div>
+                <div class="chip-group">
+                  ${RN_CARE_OPTIONS.map((cg) => '<button type="button" class="rn-chip ' + ((m.careGiven || []).includes(cg) ? 'active-sprout' : '') + '" data-rn-care="' + esc(cg) + '">' + esc(cg) + '</button>').join("")}
+                </div>
+              </div>
+
+              <div>
+                <label class="kicker" for="rn-note-input" style="display:block;margin-bottom:6px">Optional 1-Line Note</label>
+                <input id="rn-note-input" class="input" style="width:100%;min-height:46px" value="${esc(m.note || '')}" placeholder="e.g., Tripped on garden mat, smiled after 2 minutes with ice pack" />
+              </div>
+            ` : `
+              <div>
+                <div class="kicker" style="margin-bottom:6px">Quick Medication Presets</div>
+                <div class="chip-group" style="margin-bottom:8px">
+                  ${RN_MED_PRESETS.map((mp) => '<button type="button" class="rn-chip ' + (m.medName === mp ? 'active-sprout' : '') + '" data-rn-med-preset="' + esc(mp) + '">' + esc(mp) + '</button>').join("")}
+                </div>
+                <input id="rn-med-name" class="input" style="width:100%;min-height:46px" value="${esc(m.medName || '')}" placeholder="Medication name..." />
+              </div>
+              <div class="grid-3">
+                <div>
+                  <label class="kicker" for="rn-med-dosage" style="display:block;margin-bottom:6px">Dosage</label>
+                  <input id="rn-med-dosage" class="input" style="width:100%;min-height:46px" value="${esc(m.dosage || '')}" placeholder="e.g. 5 mL" />
+                </div>
+                <div>
+                  <label class="kicker" for="rn-med-time" style="display:block;margin-bottom:6px">Time Administered</label>
+                  <input id="rn-med-time" class="input" style="width:100%;min-height:46px" value="${esc(m.timeAdmin || '')}" />
+                </div>
+                <div>
+                  <label class="kicker" for="rn-med-initials" style="display:block;margin-bottom:6px">Staff Initials</label>
+                  <input id="rn-med-initials" class="input" style="width:100%;min-height:46px" value="${esc(m.staffInitials || '')}" maxlength="4" />
+                </div>
+              </div>
+            `}
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary" data-close-modal style="min-height:46px">Cancel</button>
+              <button type="button" class="btn-coral" id="btn-submit-rn-report" style="min-height:46px;padding:10px 20px">
+                ${isMed ? 'Log &amp; Notify Parent →' : 'Send to Parent for Sign-Off →'}
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -4204,7 +5243,12 @@
     if (rSlider) rSlider.oninput = (e) => { state.roiStudentsCount = parseInt(e.target.value, 10); render(); };
     document.querySelectorAll("[data-export-mode]").forEach((b) => { b.onclick = () => { state.exportPreviewMode = b.getAttribute("data-export-mode"); render(); }; });
     const licBtn = document.getElementById("btn-export-licensing");
-    if (licBtn) licBtn.onclick = () => { state.modal = { type: "tn-packet" }; render(); };
+    if (licBtn) licBtn.onclick = () => { state.modal = { type: "licensing-audit", view: "summary" }; render(); };
+    const topAuditBtn = document.getElementById("btn-topbar-audit");
+    if (topAuditBtn) topAuditBtn.onclick = () => { state.modal = { type: "licensing-audit", view: "summary" }; render(); };
+    document.querySelectorAll("[data-open-licensing-audit]").forEach((b) => {
+      b.onclick = () => { state.modal = { type: "licensing-audit", view: "summary" }; render(); };
+    });
     const dlTnCsv = document.getElementById("btn-download-tn-csv");
     if (dlTnCsv) dlTnCsv.onclick = () => { downloadFile("little-roots-tn-dhs-audit-packet.csv", buildTnAuditCsv(), "text/csv;charset=utf-8"); toast("Downloaded TN DHS Audit CSV"); };
     const dlBatchCsv = document.getElementById("btn-download-batch-csv");
@@ -4384,7 +5428,7 @@
 
     // Modals
     document.querySelectorAll("[data-open-modal]").forEach((b) => { b.onclick = () => { state.modal = { type: b.getAttribute("data-open-modal") }; render(); }; });
-    document.querySelectorAll("[data-open-release]").forEach((b) => { b.onclick = () => { state.modal = { type: "release", childId: b.getAttribute("data-open-release") }; render(); }; });
+    document.querySelectorAll("[data-open-release]").forEach((b) => { b.onclick = () => openPickupVerifyModal(b.getAttribute("data-open-release")); });
     document.querySelectorAll("[data-close-modal]").forEach((b) => { b.onclick = () => { state.modal = null; render(); }; });
     document.querySelectorAll("[data-confirm-release]").forEach((b) => {
       b.onclick = () => {
@@ -4512,8 +5556,7 @@
 
     document.querySelectorAll("[data-check-out]").forEach((b) => {
       b.onclick = () => {
-        checkOutStudent(b.getAttribute("data-check-out"));
-        render();
+        openPickupVerifyModal(b.getAttribute("data-check-out"));
       };
     });
 
@@ -4528,6 +5571,214 @@
     if (confirmResetBtn) {
       confirmResetBtn.onclick = () => resetDemoEnrollments();
     }
+
+    // === FROST8 COMPLIANCE, RN LOGS, PICKUP PIN & BILLING BINDINGS ===
+    document.querySelectorAll("[data-open-rn-modal]").forEach((b) => {
+      b.onclick = () => {
+        const roomId = b.getAttribute("data-open-rn-modal");
+        const firstInRoom = roomId ? enrolledStudents().find((s) => s.classroomId === roomId) : null;
+        openRnModal(firstInRoom ? firstInRoom.id : null, "booboo");
+      };
+    });
+
+    document.querySelectorAll("[data-sign-rn]").forEach((b) => {
+      b.onclick = () => signRnReport(b.getAttribute("data-sign-rn"));
+    });
+
+    document.querySelectorAll("[data-select-pickup]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "pickup-verify") {
+          state.modal.selectedPickupId = b.getAttribute("data-select-pickup");
+          render();
+        }
+      };
+    });
+    const pinInput = document.getElementById("pickup-pin-input");
+    if (pinInput) {
+      pinInput.oninput = (e) => {
+        if (state.modal && state.modal.type === "pickup-verify") {
+          state.modal.pinInput = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+          state.modal.error = "";
+        }
+      };
+    }
+    const tapPinBtn = document.getElementById("btn-tap-verify-pin");
+    if (tapPinBtn) {
+      tapPinBtn.onclick = () => {
+        if (state.modal && state.modal.type === "pickup-verify") {
+          state.modal.pinInput = tapPinBtn.getAttribute("data-fill-pin") || "";
+          state.modal.error = "";
+          render();
+        }
+      };
+    }
+    const lateChk = document.getElementById("chk-simulate-late");
+    if (lateChk) {
+      lateChk.onchange = (e) => {
+        if (state.modal && state.modal.type === "pickup-verify") {
+          state.modal.simulateLate = !!e.target.checked;
+        }
+      };
+    }
+    const confirmCheckoutBtn = document.getElementById("btn-confirm-verified-checkout");
+    if (confirmCheckoutBtn) {
+      confirmCheckoutBtn.onclick = () => {
+        if (state.modal && state.modal.type === "pickup-verify") {
+          completeVerifiedCheckOut(state.modal);
+        }
+      };
+    }
+    const toggleCustodyBtn = document.getElementById("btn-toggle-custody-demo");
+    if (toggleCustodyBtn) {
+      toggleCustodyBtn.onclick = () => {
+        const st = getStudent(toggleCustodyBtn.getAttribute("data-toggle-custody"));
+        if (!st) return;
+        const comp = ensureChildCompliance(st);
+        comp.custodyAlert.active = !comp.custodyAlert.active;
+        if (comp.custodyAlert.active && !comp.custodyAlert.note) {
+          comp.custodyAlert.note = "Custody Restriction on File: Only listed parents may pick up. Verify photo ID and call Director if an unlisted adult arrives.";
+        }
+        saveComplianceStore();
+        toast(comp.custodyAlert.active ? "Custody Alert activated for " + st.name : "Custody Alert cleared for " + st.name);
+        render();
+      };
+    }
+
+    const dlAuditBtn = document.getElementById("btn-download-audit-csv");
+    if (dlAuditBtn) {
+      dlAuditBtn.onclick = () => {
+        const isoDate = localISO(new Date());
+        downloadFile("little-roots-tn-dhs-licensing-audit-" + isoDate + ".csv", buildFullLicensingAuditCsv(), "text/csv;charset=utf-8");
+        toast("TN DHS Licensing Audit CSV downloaded");
+      };
+    }
+    const openPrintAuditBtn = document.getElementById("btn-open-printable-audit");
+    if (openPrintAuditBtn) {
+      openPrintAuditBtn.onclick = () => {
+        if (state.modal && state.modal.type === "licensing-audit") {
+          state.modal.view = "printable";
+          render();
+        }
+      };
+    }
+    const backAuditBtn = document.getElementById("btn-audit-back");
+    if (backAuditBtn) {
+      backAuditBtn.onclick = () => {
+        if (state.modal && state.modal.type === "licensing-audit") {
+          state.modal.view = "summary";
+          render();
+        }
+      };
+    }
+
+    document.querySelectorAll("[data-rn-tab]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "rn-incident") {
+          state.modal.tab = b.getAttribute("data-rn-tab");
+          render();
+        }
+      };
+    });
+    const rnChildSel = document.getElementById("rn-child-select");
+    if (rnChildSel) {
+      rnChildSel.onchange = (e) => {
+        if (state.modal && state.modal.type === "rn-incident") state.modal.childId = e.target.value;
+      };
+    }
+    document.querySelectorAll("[data-rn-body]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "rn-incident") { state.modal.bodyArea = b.getAttribute("data-rn-body"); render(); }
+      };
+    });
+    document.querySelectorAll("[data-rn-type]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "rn-incident") { state.modal.incidentType = b.getAttribute("data-rn-type"); render(); }
+      };
+    });
+    document.querySelectorAll("[data-rn-care]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "rn-incident") {
+          const val = b.getAttribute("data-rn-care");
+          const arr = Array.isArray(state.modal.careGiven) ? state.modal.careGiven.slice() : [];
+          const i = arr.indexOf(val);
+          if (i >= 0) arr.splice(i, 1); else arr.push(val);
+          state.modal.careGiven = arr;
+          render();
+        }
+      };
+    });
+    const rnNoteInp = document.getElementById("rn-note-input");
+    if (rnNoteInp) rnNoteInp.oninput = (e) => { if (state.modal && state.modal.type === "rn-incident") state.modal.note = e.target.value; };
+    document.querySelectorAll("[data-rn-med-preset]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "rn-incident") { state.modal.medName = b.getAttribute("data-rn-med-preset"); render(); }
+      };
+    });
+    const rnMedName = document.getElementById("rn-med-name");
+    if (rnMedName) rnMedName.oninput = (e) => { if (state.modal && state.modal.type === "rn-incident") state.modal.medName = e.target.value; };
+    const rnMedDosage = document.getElementById("rn-med-dosage");
+    if (rnMedDosage) rnMedDosage.oninput = (e) => { if (state.modal && state.modal.type === "rn-incident") state.modal.dosage = e.target.value; };
+    const rnMedTime = document.getElementById("rn-med-time");
+    if (rnMedTime) rnMedTime.oninput = (e) => { if (state.modal && state.modal.type === "rn-incident") state.modal.timeAdmin = e.target.value; };
+    const rnMedInit = document.getElementById("rn-med-initials");
+    if (rnMedInit) rnMedInit.oninput = (e) => { if (state.modal && state.modal.type === "rn-incident") state.modal.staffInitials = e.target.value; };
+    const rnSubmitBtn = document.getElementById("btn-submit-rn-report");
+    if (rnSubmitBtn) {
+      rnSubmitBtn.onclick = () => {
+        if (state.modal && state.modal.type === "rn-incident") submitRnModal(state.modal);
+      };
+    }
+
+    const addPkForm = document.getElementById("parent-add-pickup-form");
+    if (addPkForm) {
+      addPkForm.onsubmit = (e) => {
+        e.preventDefault();
+        const nameEl = document.getElementById("parent-pickup-name");
+        const relEl = document.getElementById("parent-pickup-rel");
+        const phoneEl = document.getElementById("parent-pickup-phone");
+        const child = getStudent(state.parentChildId);
+        if (!child || !nameEl || !nameEl.value.trim()) return;
+        const comp = ensureChildCompliance(child);
+        comp.authorizedPickups.push({
+          id: "pk-" + Date.now(),
+          name: nameEl.value.trim(),
+          relation: (relEl && relEl.value.trim()) || "Authorized Adult",
+          phone: (phoneEl && phoneEl.value.trim()) || "(615) 555-0199",
+          initials: initialsOf(nameEl.value.trim()),
+          verifiedId: true
+        });
+        saveComplianceStore();
+        toast("Authorized pickup added for " + child.name);
+        render();
+      };
+    }
+
+    document.querySelectorAll("[data-toggle-autopay]").forEach((b) => {
+      b.onclick = () => {
+        const fKey = b.getAttribute("data-toggle-autopay");
+        const fam = (state.compliance.billingFamilies || []).find((f) => f.familyKey === fKey);
+        if (!fam) return;
+        fam.autopayEnabled = !fam.autopayEnabled;
+        fam.status = fam.autopayEnabled ? "Autopay Active" : "Manual Invoice";
+        saveComplianceStore();
+        toast(fam.autopayEnabled ? "Autopay enabled (" + fam.autopayMethod + ")" : "Autopay paused (Demo)");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-set-pay-method]").forEach((b) => {
+      b.onclick = () => {
+        const [fKey, method] = (b.getAttribute("data-set-pay-method") || "").split("|");
+        const fam = (state.compliance.billingFamilies || []).find((f) => f.familyKey === fKey);
+        if (!fam || !method) return;
+        fam.autopayMethod = method;
+        fam.autopayEnabled = true;
+        fam.status = "Autopay Active";
+        saveComplianceStore();
+        toast("Autopay method updated to " + method);
+        render();
+      };
+    });
+
   }
 
   // Close drawer/modal on Escape
@@ -4539,6 +5790,7 @@
   });
 
   applyEnrollmentStore();
+  state.compliance = loadComplianceStore();
   applyStoredComments();
   render();
 
