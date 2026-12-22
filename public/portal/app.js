@@ -224,6 +224,7 @@
   function toast(msg, undoFn) {
     const root = document.getElementById("toast-root");
     if (!root) return;
+    while (root.children.length >= 1) root.removeChild(root.firstChild);
     const el = document.createElement("div");
     el.className = "toast";
     el.innerHTML = "<span>" + esc(msg) + "</span>";
