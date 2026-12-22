@@ -1904,8 +1904,9 @@
     const subjObj = (cur.subjects || []).find((s) => s.id === subjId) || { id: "literacy", label: "Literacy", qrCode: "LITERACY", accent: "#059669" };
     const dayTopic = (weekObj.focus && weekObj.focus[dayNum - 1]) || ("Day " + dayNum + " Activity");
     const tnElds = (cur.tnEldsMap && cur.tnEldsMap[roomObj.id + "|" + subjObj.id]) || "TN-ELDS";
-    const file = "../worksheets/w" + weekNum + "/c" + roomObj.num + "-d" + dayNum + "-" + subjObj.id + ".svg";
-    const qr = "LR|W" + weekNum + "|D" + dayNum + "|" + roomObj.id + "|" + subjObj.qrCode + "|MASTER";
+    const mEntry = cur.manifestIndex && cur.manifestIndex[weekNum + "|" + roomObj.num + "|" + dayNum + "|" + subjObj.id];
+    const file = mEntry ? "../worksheets/" + mEntry.file : "../worksheets/w" + weekNum + "/c" + roomObj.num + "-d" + dayNum + "-" + subjObj.id + ".svg";
+    const qr = mEntry ? mEntry.qr : "LR|W" + weekNum + "|D" + dayNum + "|" + roomObj.id + "|" + subjObj.qrCode + "|MASTER";
     return { weekObj, roomObj, subjObj, dayTopic, tnElds, file, qr, weekNum, dayNum };
   }
 
@@ -3183,4 +3184,37 @@
 
   applyStoredComments();
   render();
+
+  // Curriculum & Worksheets Hub: live weeks come from worksheets/manifest.json, so newly built
+  // weeks (W11-W52) appear automatically with no UI edits. data.js values are only the offline fallback.
+  (async function syncCurriculumFromManifest() {
+    try {
+      const resp = await fetch("../worksheets/manifest.json", { cache: "no-store" });
+      if (!resp.ok) return;
+      const man = await resp.json();
+      if (!man || !Array.isArray(man.weeks) || !man.weeks.length) return;
+      if (!D.curriculum) D.curriculum = { classroomsMeta: [], subjects: [], weeks: [] };
+      const cur = D.curriculum;
+      const idx = {};
+      const live = [];
+      let total = 0;
+      man.weeks.forEach((w) => {
+        const sheets = Array.isArray(w.sheets) ? w.sheets : [];
+        if (!sheets.length) return;
+        live.push(Number(w.week));
+        total += sheets.length;
+        sheets.forEach((sh) => {
+          idx[Number(w.week) + "|" + sh.classroom + "|" + sh.day + "|" + String(sh.subject).toLowerCase()] = sh;
+        });
+        const meta = (cur.weeks || []).find((x) => x.week === Number(w.week));
+        if (meta && w.theme) { meta.theme = w.theme; if (w.monday) meta.monday = w.monday; }
+      });
+      live.sort((a, b) => a - b);
+      cur.liveWeeks = live;
+      cur.totalLiveSheets = man.total_sheets || total;
+      cur.manifestIndex = idx;
+      cur.manifestLoaded = true;
+      render();
+    } catch (_) { /* file:// or offline: keep data.js fallback */ }
+  })();
 })();
