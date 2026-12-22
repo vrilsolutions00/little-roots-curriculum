@@ -123,9 +123,24 @@
     b2bSubmitted: false,
     tourStep: -1,
 
-    // Live Clones
+    // Live Clones & Dynamic Enrollments
     classrooms: JSON.parse(JSON.stringify(D.classrooms)),
     students: JSON.parse(JSON.stringify(D.students)),
+    customAccounts: [],
+    customStudents: [],
+    attendanceOverrides: {},
+    enrollDraft: {
+      mode: "new",
+      parentName: "",
+      parentEmail: "",
+      phone: "",
+      emergencyContact: "",
+      childName: "",
+      ageVal: "3",
+      allergy: "",
+      avatar: "./assets/avatars/mini-fox.jpg",
+      error: ""
+    },
     researchObsCount: 1842,
     researchEvents: JSON.parse(JSON.stringify(D.researchSampleEvents)),
     activityPulse: [
@@ -268,6 +283,482 @@
 
   function getStudent(id) { return state.students.find((s) => s.id === id); }
   function getClassroom(id) { return state.classrooms.find((c) => c.id === id); }
+
+  // ==========================================================================
+  // PARENT SELF-ENROLLMENT · ADMIN PLACEMENT · LIVE ARRIVAL CHECK-IN ENGINE
+  // ==========================================================================
+  const ENROLL_KEY = "lr_os_enrollments_v1";
+  const AVATAR_CHOICES = [
+    { label: "Fox", src: "./assets/avatars/mini-fox.jpg" },
+    { label: "Bear", src: "./assets/avatars/mini-bear.jpg" },
+    { label: "Bunny", src: "./assets/avatars/mini-bunny.jpg" },
+    { label: "Raincoat", src: "./assets/avatars/mini-raincoat.jpg" },
+    { label: "Sprout", src: "./assets/avatars/mini-sprout.jpg" }
+  ];
+  const AGE_OPTIONS = {
+    "2":   { label: "Age 2 (24–30 mos)",      room: "C1", ageText: "2 yrs",  nextStage: "C2 Toddler Transition" },
+    "2.5": { label: "Ages 2–3 (30–35 mos)",   room: "C2", ageText: "2y 8m",  nextStage: "C3 Preschool Transition" },
+    "3":   { label: "Age 3",                  room: "C3", ageText: "3 yrs",  nextStage: "C4 Pre-K Readiness" },
+    "4":   { label: "Age 4 (Pre-K)",          room: "C4", ageText: "4 yrs",  nextStage: "C5 Kindergarten Bridge" },
+    "5":   { label: "Age 5 (Kindergarten)",   room: "C5", ageText: "5 yrs",  nextStage: "1st Grade Mastery" },
+    "6":   { label: "Age 6 (Kindergarten)",   room: "C5", ageText: "6 yrs",  nextStage: "1st Grade Mastery" }
+  };
+
+  function recommendedRoomForAge(ageVal) {
+    const info = AGE_OPTIONS[String(ageVal)] || AGE_OPTIONS["3"];
+    return info.room;
+  }
+
+  function nowTimeLabel() {
+    const d = new Date();
+    const h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, "0");
+    return ((h % 12) || 12) + ":" + m + " " + (h >= 12 ? "PM" : "AM");
+  }
+
+  function allAccounts() {
+    return D.demoAccounts.concat(state.customAccounts || []);
+  }
+
+  function isPendingStudent(s) {
+    return !!(s && s.enrollmentStatus === "Pending Placement");
+  }
+
+  function enrolledStudents() {
+    return state.students.filter((s) => !isPendingStudent(s));
+  }
+
+  function pendingEnrollments() {
+    return state.students.filter((s) => isPendingStudent(s));
+  }
+
+  function initClassroomBaselines() {
+    state.classrooms.forEach((c) => {
+      if (typeof c.baseEnrolledCount !== "number") c.baseEnrolledCount = c.enrolledCount || 0;
+      if (typeof c.basePresentCount !== "number") c.basePresentCount = c.presentCount || 0;
+      if (typeof c.baseSeededPresent !== "number") {
+        c.baseSeededPresent = D.students.filter((s) => s.classroomId === c.id && s.checkedIn).length;
+      }
+    });
+  }
+
+  function recomputeClassroomCounts() {
+    initClassroomBaselines();
+    state.classrooms.forEach((c) => {
+      const customInRoom = state.students.filter((s) => s.isCustomEnrollment && !isPendingStudent(s) && s.classroomId === c.id);
+      const checkedInRoom = state.students.filter((s) => !isPendingStudent(s) && s.classroomId === c.id && s.checkedIn && !s.checkedOut);
+      c.enrolledCount = c.baseEnrolledCount + customInRoom.length;
+      c.presentCount = Math.max(0, c.basePresentCount + (checkedInRoom.length - c.baseSeededPresent));
+    });
+  }
+
+  function loadEnrollmentStore() {
+    try {
+      const raw = localStorage.getItem(ENROLL_KEY);
+      if (!raw) return { accounts: [], students: [], attendance: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+        students: Array.isArray(parsed.students) ? parsed.students : [],
+        attendance: parsed.attendance && typeof parsed.attendance === "object" ? parsed.attendance : {}
+      };
+    } catch (_) {
+      return { accounts: [], students: [], attendance: {} };
+    }
+  }
+
+  function saveEnrollmentStore() {
+    try {
+      const customStudents = state.students.filter((s) => s.isCustomEnrollment);
+      localStorage.setItem(ENROLL_KEY, JSON.stringify({
+        accounts: state.customAccounts || [],
+        students: customStudents,
+        attendance: state.attendanceOverrides || {}
+      }));
+    } catch (_) {}
+  }
+
+  function applyEnrollmentStore() {
+    const store = loadEnrollmentStore();
+    state.customAccounts = store.accounts;
+    state.customStudents = store.students;
+    state.attendanceOverrides = store.attendance;
+
+    store.students.forEach((cs) => {
+      if (!state.students.some((s) => s.id === cs.id)) {
+        state.students.push(cs);
+      }
+    });
+
+    Object.keys(store.attendance).forEach((sid) => {
+      const st = getStudent(sid);
+      const ov = store.attendance[sid];
+      if (!st || !ov) return;
+      st.checkedIn = !!ov.checkedIn;
+      st.checkedOut = !!ov.checkedOut;
+      st.checkInTime = ov.checkInTime || null;
+      st.checkOutTime = ov.checkOutTime || null;
+      if (ov.lastCare) st.lastCare = ov.lastCare;
+      if (Array.isArray(ov.timelineExtra) && ov.timelineExtra.length) {
+        if (!Array.isArray(st.careTimeline)) st.careTimeline = [];
+        ov.timelineExtra.forEach((ev) => {
+          if (!st.careTimeline.some((x) => x.time === ev.time && x.type === ev.type && x.note === ev.note)) {
+            st.careTimeline.unshift(ev);
+          }
+        });
+      }
+    });
+
+    recomputeClassroomCounts();
+  }
+
+  function generateGenericEmail(parentName) {
+    const clean = String(parentName || "").trim().toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(Boolean);
+    const base = clean.length >= 2 ? clean[0] + "." + clean[clean.length - 1] : clean.length === 1 ? "family." + clean[0] : "family." + (101 + (state.customAccounts ? state.customAccounts.length : 0));
+    let candidate = base + "@littleroots.demo";
+    let n = 2;
+    const existing = allAccounts().map((a) => a.email.toLowerCase());
+    while (existing.includes(candidate.toLowerCase())) {
+      candidate = base + n + "@littleroots.demo";
+      n += 1;
+    }
+    return candidate;
+  }
+
+  function buildNewStudentRecord(form) {
+    const ageInfo = AGE_OPTIONS[String(form.ageVal)] || AGE_OPTIONS["3"];
+    const first = String(form.childName || "Child").trim().split(/\s+/)[0];
+    const seq = 201 + state.students.filter((s) => s.isCustomEnrollment).length;
+    const qrId = "LR-CH-" + seq;
+    const slug = String(form.childName || "child").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "student";
+    const id = "s-enr-" + slug + "-" + seq;
+    const stamp = nowTimeLabel();
+    const allergy = String(form.allergy || "").trim() || "None";
+    const phone = String(form.phone || "").trim() || "(615) 555-0194";
+    const emerg = String(form.emergencyContact || "").trim() || (form.parentName + " (Primary)");
+
+    return {
+      id,
+      qrId,
+      isCustomEnrollment: true,
+      enrollmentStatus: "Pending Placement",
+      enrolledAt: stamp,
+      placedAt: null,
+      name: String(form.childName).trim(),
+      age: ageInfo.ageText,
+      ageVal: String(form.ageVal),
+      recommendedRoomId: ageInfo.room,
+      classroomId: null,
+      avatar: form.avatar || "./assets/avatars/mini-fox.jpg",
+      checkedIn: false,
+      checkedOut: false,
+      checkInTime: null,
+      checkOutTime: null,
+      allergy,
+      parentName: String(form.parentName).trim(),
+      parentEmail: String(form.parentEmail).trim().toLowerCase(),
+      phone,
+      emergencyContact: emerg,
+      pickups: [String(form.parentName).trim() + " (Parent)", emerg],
+      lastCare: "Awaiting Classroom Placement",
+      joyCount: 0,
+      tuitionStatus: "New Family · Enrolled via Portal",
+      stages: { literacy: 2, math: 2, motor: 2, sensory: 2 },
+      careTimeline: [
+        { time: stamp, type: "Enrollment", note: "Self-enrollment submitted for " + first + " (" + ageInfo.ageText + ")." }
+      ],
+      trends6: {
+        labels: ["Wk 1", "Wk 2", "Wk 3", "Wk 4", "Wk 5", "Wk 6"],
+        literacy: [2.0, 2.1, 2.2, 2.3, 2.4, 2.5],
+        math:     [2.0, 2.1, 2.2, 2.3, 2.4, 2.5],
+        motor:    [2.0, 2.1, 2.2, 2.3, 2.4, 2.5],
+        sensory:  [2.1, 2.2, 2.3, 2.4, 2.5, 2.6],
+        milestones: [
+          { wk: "Wk 1", domain: "Onboarding", text: "Week 1: Welcome baseline scheduled with Lead Teacher." }
+        ]
+      },
+      trends12: {
+        labels: ["W1","W2","W3","W4","W5","W6","W7","W8","W9","W10","W11","W12"],
+        literacy: [2.0,2.0,2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.4,2.5,2.5],
+        math:     [2.0,2.0,2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.4,2.5,2.5],
+        motor:    [2.0,2.0,2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.4,2.5,2.5],
+        sensory:  [2.1,2.1,2.2,2.2,2.3,2.3,2.4,2.4,2.5,2.5,2.6,2.6]
+      },
+      thenNow: {
+        thenLabel: "Day 1 · Baseline",
+        thenCaption: first + "'s first completed classroom sheet will appear here right after their first QR Scan & Sprout afternoon.",
+        nowLabel: "Ready for Week 1",
+        nowCaption: "Personalized 3D Mini + QR sheet (" + qrId + ") is queued for classroom placement."
+      },
+      completedWork: [],
+      tonightAtHome: {
+        title: "2-Minute Welcome Ritual: Hello Little Roots",
+        prompt: "Ask " + first + " which 3D Mini animal they picked for their cubby badge and practice a 3-second 'smell the flower, blow the breeze' calm breath together.",
+        rootedMoment: "Share one thing you're excited to explore at school tomorrow morning."
+      },
+      kpi: {
+        masteryIndex: 76,
+        masteryDelta: "New",
+        velocity: "Baseline",
+        velocitySeries: [72, 73, 74, 74, 75, 76],
+        domainBalance: 88,
+        domainBalanceLabel: "Baseline Ready",
+        homeSchoolLift: "+10%",
+        nextStageReadiness: 78,
+        nextStageLabel: ageInfo.nextStage,
+        qrStreak: 0,
+        qrCompletion: 100,
+        attendance: 100,
+        homeEngagement: 4.0,
+        readiness: "On Track",
+        daysSinceWin: 0,
+        sensoryNote: "New enrollment — baseline sensory preferences will be logged during Week 1.",
+        domains: {
+          literacy: { pct: 76, prev: 72, delta: "New", label: "Baseline Literacy" },
+          math:     { pct: 75, prev: 71, delta: "New", label: "Baseline Math" },
+          motor:    { pct: 77, prev: 73, delta: "New", label: "Baseline Motor" },
+          sensory:  { pct: 78, prev: 74, delta: "New", label: "Baseline Sensory" }
+        }
+      }
+    };
+  }
+
+  function submitEnrollment(form) {
+    const parentName = String(form.parentName || "").trim();
+    const parentEmail = String(form.parentEmail || "").trim().toLowerCase();
+    const childName = String(form.childName || "").trim();
+    if (!parentName || !parentEmail || !childName) {
+      return { error: "Please enter Parent Name, Parent Email, and Child Full Name." };
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentEmail)) {
+      return { error: "Please enter a valid email address (or tap Generate Generic Login)." };
+    }
+
+    const student = buildNewStudentRecord({ ...form, parentName, parentEmail, childName });
+    state.students.push(student);
+
+    let acct = allAccounts().find((a) => a.email.toLowerCase() === parentEmail);
+    let isNewAccount = false;
+    if (acct && acct.role === "parent") {
+      if (!Array.isArray(acct.childIds)) acct.childIds = acct.childId ? [acct.childId] : [];
+      if (!acct.childIds.includes(student.id)) acct.childIds.push(student.id);
+    } else if (acct && acct.role !== "parent") {
+      return { error: "That email belongs to a staff account. Tap 'Generate Generic Login' for a parent account." };
+    } else {
+      isNewAccount = true;
+      acct = {
+        email: parentEmail,
+        pass: "roots2026",
+        role: "parent",
+        name: parentName,
+        title: "Parent · " + student.name + " (Pending Placement)",
+        badge: "New Family · Pending",
+        childId: student.id,
+        childIds: [student.id],
+        isCustom: true
+      };
+      state.customAccounts.push(acct);
+    }
+
+    state.activityPulse.unshift({
+      time: student.enrolledAt,
+      room: "Intake",
+      text: "New family enrollment: " + student.name + " (" + student.age + ") · Pending Admin Placement"
+    });
+    saveEnrollmentStore();
+    return { student, account: acct, isNewAccount };
+  }
+
+  function approveEnrollment(studentId, classroomId) {
+    const st = getStudent(studentId);
+    const room = getClassroom(classroomId);
+    if (!st || !room) return;
+    const stamp = nowTimeLabel();
+    st.enrollmentStatus = "Enrolled";
+    st.classroomId = room.id;
+    st.placedAt = stamp;
+    st.lastCare = "Placed in " + room.id + " · Awaiting Check-In";
+    if (!Array.isArray(st.careTimeline)) st.careTimeline = [];
+    st.careTimeline.unshift({
+      time: stamp,
+      type: "Classroom Placement",
+      note: "Assigned to " + room.id + " · " + room.name + " (" + room.teacher + ")."
+    });
+
+    const acct = (state.customAccounts || []).find((a) => a.email.toLowerCase() === String(st.parentEmail || "").toLowerCase());
+    if (acct) {
+      acct.title = "Parent · " + st.name + " (" + st.age + ", " + room.id + ")";
+      acct.badge = room.id + " · Enrolled";
+    }
+
+    recomputeClassroomCounts();
+    state.activityPulse.unshift({
+      time: stamp,
+      room: room.id,
+      text: "Director placed " + st.name + " into " + room.id + " (" + room.name + ") · QR " + (st.qrId || "")
+    });
+    saveEnrollmentStore();
+    toast(st.name + " added to " + room.id + " · " + room.name + (st.qrId ? " (QR: " + st.qrId + ")" : ""));
+  }
+
+  function recordAttendanceChange(st, next) {
+    const stamp = nowTimeLabel();
+    st.checkedIn = !!next.checkedIn;
+    st.checkedOut = !!next.checkedOut;
+    st.checkInTime = next.checkInTime !== undefined ? next.checkInTime : st.checkInTime;
+    st.checkOutTime = next.checkOutTime !== undefined ? next.checkOutTime : st.checkOutTime;
+    st.lastCare = next.lastCare || st.lastCare;
+
+    if (!Array.isArray(st.careTimeline)) st.careTimeline = [];
+    let extraEv = null;
+    if (next.timelineNote) {
+      extraEv = { time: stamp, type: next.timelineType || "Attendance", note: next.timelineNote };
+      st.careTimeline.unshift(extraEv);
+    }
+
+    const existingOv = state.attendanceOverrides[st.id] || { timelineExtra: [] };
+    const extraList = Array.isArray(existingOv.timelineExtra) ? existingOv.timelineExtra.slice() : [];
+    if (extraEv) extraList.unshift(extraEv);
+
+    state.attendanceOverrides[st.id] = {
+      checkedIn: st.checkedIn,
+      checkedOut: st.checkedOut,
+      checkInTime: st.checkInTime,
+      checkOutTime: st.checkOutTime,
+      lastCare: st.lastCare,
+      timelineExtra: extraList.slice(0, 12)
+    };
+
+    recomputeClassroomCounts();
+    saveEnrollmentStore();
+  }
+
+  function checkInStudent(studentId) {
+    const st = getStudent(studentId);
+    if (!st || isPendingStudent(st)) return;
+    const stamp = nowTimeLabel();
+    const room = getClassroom(st.classroomId);
+    const by = authorName();
+    recordAttendanceChange(st, {
+      checkedIn: true,
+      checkedOut: false,
+      checkInTime: stamp,
+      checkOutTime: null,
+      lastCare: "Checked In · " + stamp,
+      timelineType: "Check-In",
+      timelineNote: "Arrived at " + (room ? room.id + " (" + room.name + ")" : st.classroomId) + " · Checked in by " + by + "."
+    });
+    state.activityPulse.unshift({
+      time: stamp,
+      room: st.classroomId,
+      text: st.name + " checked in at " + stamp + " (" + st.classroomId + ")"
+    });
+    toast(st.name + " checked in at " + stamp + " (" + st.classroomId + ")", () => {
+      undoCheckInStudent(st.id);
+      render();
+    });
+  }
+
+  function checkOutStudent(studentId) {
+    const st = getStudent(studentId);
+    if (!st || isPendingStudent(st)) return;
+    const stamp = nowTimeLabel();
+    const by = authorName();
+    recordAttendanceChange(st, {
+      checkedIn: false,
+      checkedOut: true,
+      checkOutTime: stamp,
+      lastCare: "Checked Out · " + stamp,
+      timelineType: "Check-Out",
+      timelineNote: "Checked out at " + stamp + " by " + by + "."
+    });
+    state.activityPulse.unshift({
+      time: stamp,
+      room: st.classroomId,
+      text: st.name + " checked out at " + stamp + " (" + st.classroomId + ")"
+    });
+    toast(st.name + " checked out at " + stamp);
+  }
+
+  function undoCheckInStudent(studentId) {
+    const st = getStudent(studentId);
+    if (!st || isPendingStudent(st)) return;
+    recordAttendanceChange(st, {
+      checkedIn: false,
+      checkedOut: false,
+      checkInTime: null,
+      checkOutTime: null,
+      lastCare: "Awaiting Arrival Check-In"
+    });
+    toast("Attendance reset for " + st.name);
+  }
+
+  function resetDemoEnrollments() {
+    try { localStorage.removeItem(ENROLL_KEY); } catch (_) {}
+    state.customAccounts = [];
+    state.customStudents = [];
+    state.attendanceOverrides = {};
+    state.classrooms = JSON.parse(JSON.stringify(D.classrooms));
+    state.students = JSON.parse(JSON.stringify(D.students));
+    applyStoredComments();
+    recomputeClassroomCounts();
+    if (state.currentUser && state.currentUser.isCustom) {
+      state.signedIn = false;
+      state.currentUser = null;
+    }
+    state.modal = null;
+    toast("Demo enrollments & check-ins reset to clean baseline");
+    render();
+  }
+
+  function hasDemoChanges() {
+    return (state.customAccounts && state.customAccounts.length > 0) ||
+      state.students.some((s) => s.isCustomEnrollment) ||
+      Object.keys(state.attendanceOverrides || {}).length > 0;
+  }
+
+  function openEnrollModal(origin) {
+    const isParentNow = !!(state.signedIn && state.currentUser && state.currentUser.role === "parent");
+    state.enrollDraft = {
+      mode: "new",
+      parentName: "",
+      parentEmail: "",
+      phone: "",
+      emergencyContact: "",
+      childName: "",
+      ageVal: "3",
+      allergy: "",
+      avatar: "./assets/avatars/mini-fox.jpg",
+      error: "",
+      origin: origin || (isParentNow ? "parent" : "signin")
+    };
+    state.modal = { type: "enroll-student" };
+    render();
+  }
+
+  function renderAttendanceBar(s) {
+    const isIn = !!(s.checkedIn && !s.checkedOut);
+    const isOut = !!s.checkedOut;
+    const statusText = isIn
+      ? "Checked In · " + esc(s.checkInTime || "Today")
+      : isOut
+      ? "Checked Out · " + esc(s.checkOutTime || "Today")
+      : "Not Arrived Yet";
+
+    return `
+      <div class="attendance-bar ${isIn ? 'is-in' : isOut ? 'is-out' : ''}" data-attendance-for="${s.id}">
+        <span class="att-status"><span class="att-dot"></span><span>${statusText}</span></span>
+        <div class="att-actions">
+          ${!isIn ? `
+            <button type="button" class="btn-sprout btn-checkin" data-check-in="${s.id}">✓ Check In</button>
+          ` : `
+            <button type="button" class="btn btn-secondary btn-checkin" data-check-out="${s.id}">Check Out</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-undo-checkin="${s.id}" style="min-height:44px;padding:0 10px">Undo</button>
+          `}
+        </div>
+      </div>
+    `;
+  }
 
   // ==========================================================================
   // APPEND-ONLY COMMENTS & WIN HISTORY (never overwrite; date + time stamped)
@@ -461,10 +952,15 @@
     return '<span class="mini-ring ' + sz + '"><img src="' + esc(src) + '" alt="' + esc(alt) + '" /></span>';
   }
 
-  function signInAs(email, silent) {
-    const acct = D.demoAccounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+  function signInAs(email, silent, passCheck) {
+    const acct = allAccounts().find((a) => a.email.toLowerCase() === String(email || "").toLowerCase());
     if (!acct) {
-      state.loginError = "Account not found. Use one of the 1-click access profiles below.";
+      state.loginError = "Account not found. Use one of the 1-click access profiles below or enroll a new family.";
+      render();
+      return;
+    }
+    if (passCheck !== undefined && passCheck !== "" && passCheck !== acct.pass) {
+      state.loginError = "Incorrect password. Demo password is roots2026.";
       render();
       return;
     }
@@ -914,6 +1410,33 @@
             </div>
           ` : ""}
 
+          ${state.customAccounts && state.customAccounts.length ? `
+            <div class="custom-families-bar" aria-label="Enrolled Demo Families">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span class="kicker" style="margin:0">Enrolled Demo Families (1-Tap Sign In)</span>
+                <span class="badge badge-ok">${state.customAccounts.length} Active</span>
+              </div>
+              ${state.customAccounts.map((ca) => {
+                const kid = getStudent(ca.childId);
+                const statusBadge = kid
+                  ? (isPendingStudent(kid) ? '<span class="badge badge-coral">Pending Placement</span>' : kid.checkedIn ? '<span class="badge badge-ok">' + kid.classroomId + ' · Checked In</span>' : '<span class="badge badge-info">' + kid.classroomId + ' · Enrolled</span>')
+                  : '<span class="badge badge-neutral">Parent</span>';
+                return `
+                  <button type="button" class="custom-family-btn" data-demo-login="${esc(ca.email)}">
+                    <span style="display:flex;align-items:center;gap:10px;min-width:0">
+                      ${kid ? miniAvatar(kid.avatar, kid.name, "sz-44") : ''}
+                      <span style="min-width:0">
+                        <strong style="display:block;font-size:13px">${esc(ca.name)}</strong>
+                        <span class="mono" style="display:block;font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis">${esc(ca.email)}</span>
+                      </span>
+                    </span>
+                    ${statusBadge}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          ` : ""}
+
           <form id="signin-form" style="display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
             <div style="font-size:11px;font-weight:600;color:var(--text-muted)">Or sign in with credentials (password: <span class="mono">roots2026</span>)</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -921,8 +1444,16 @@
               <input id="login-pass" class="input" type="password" value="${esc(state.loginPass)}" placeholder="Password" aria-label="Password"/>
             </div>
             ${state.loginError ? '<div style="font-size:12px;color:var(--danger);font-weight:600">' + esc(state.loginError) + '</div>' : ''}
-            <button type="submit" class="btn btn-primary" style="width:100%">Sign In to Portal</button>
+            <button type="submit" class="btn btn-primary" style="width:100%;min-height:44px">Sign In to Portal</button>
           </form>
+
+          <div class="signin-enroll-cta">
+            <div>
+              <strong>New Family? Enroll a Student</strong>
+              <span>Self-enroll in 30 seconds · Auto-creates a Parent Portal login</span>
+            </div>
+            <button type="button" class="btn-sprout" id="btn-open-enroll-signin" data-open-enroll="signin">+ Enroll a Student</button>
+          </div>
         </section>
       </div>
     `;
@@ -938,13 +1469,15 @@
     let navItems = [];
     if (state.role === "admin") {
       const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
+      const pendCnt = pendingEnrollments().length;
       navItems = [
-        { id: "command",    label: "Command Center",     badge: "5 Rooms" },
-        { id: "worksheets", label: "Curriculum Library", badge: liveTotal + " Live" },
-        { id: "kpis",       label: "Individual KPIs",    badge: state.students.length + " Kids" },
-        { id: "print",    label: "9AM Print Batch",   badge: "QR + Mini" },
-        { id: "ops",      label: "Operations & DHS",  badge: "TN Ready" },
-        { id: "outcomes", label: "Outcomes & Export", badge: state.researchObsCount }
+        { id: "command",     label: "Command Center",     badge: "5 Rooms" },
+        { id: "enrollments", label: "Enrollments",        badge: pendCnt > 0 ? pendCnt + " Pending" : "All Placed" },
+        { id: "worksheets",  label: "Curriculum Library", badge: liveTotal + " Live" },
+        { id: "kpis",        label: "Individual KPIs",    badge: enrolledStudents().length + " Kids" },
+        { id: "print",       label: "9AM Print Batch",    badge: "QR + Mini" },
+        { id: "ops",         label: "Operations & DHS",   badge: "TN Ready" },
+        { id: "outcomes",    label: "Outcomes & Export",  badge: state.researchObsCount }
       ];
     } else if (state.role === "teacher") {
       const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
@@ -1009,7 +1542,7 @@
                     ${miniAvatar(k.avatar, k.name, "sz-44")}
                     <span>
                       <span style="display:block;font-weight:700;font-size:12.5px;color:var(--text)">${esc(k.name.split(" ")[0])}</span>
-                      <span style="display:block;font-size:10.5px;color:var(--text-muted)">${esc(k.age)} · ${k.classroomId}</span>
+                      <span style="display:block;font-size:10.5px;color:var(--text-muted)">${esc(k.age)} · ${isPendingStudent(k) ? 'Pending' : k.classroomId}</span>
                     </span>
                   </span>
                 </button>
@@ -1049,8 +1582,8 @@
 
     // Instant student search hits (strictly scoped to own children for Parent!)
     const q = state.globalSearch.trim().toLowerCase();
-    const searchable = isParent ? allowedParentChildIds().map(getStudent).filter(Boolean) : state.students;
-    const hits = q ? searchable.filter((s) => s.name.toLowerCase().includes(q) || s.classroomId.toLowerCase().includes(q)).slice(0, 6) : [];
+    const searchable = isParent ? allowedParentChildIds().map(getStudent).filter(Boolean) : enrolledStudents();
+    const hits = q ? searchable.filter((s) => s.name.toLowerCase().includes(q) || String(s.classroomId || "").toLowerCase().includes(q)).slice(0, 6) : [];
 
     return `
       <header class="topbar">
@@ -1088,6 +1621,9 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
               <span>Upload Photo</span>
             </button>
+          ` : ""}
+          ${state.role === "parent" ? `
+            <button type="button" class="btn-sprout" id="btn-topbar-enroll" data-open-enroll="parent" style="padding:8px 14px;font-size:12.5px">+ Enroll a Student</button>
           ` : ""}
           <span class="live-pulse"><span class="pulse-dot"></span>${state.offlineMode ? "Offline Queue (" + state.offlineQueue.length + ")" : "Live · Synced"}</span>
           <div class="segmented" role="group" aria-label="Theme Switcher">
@@ -1481,9 +2017,103 @@
       `;
     }
 
-    // Default Admin Command Center: Executive Strip + Ratios & Watchlist + Live Individual KPI Directory
-    const watchlist = state.students.filter((s) => s.kpi.readiness === "Targeted Support");
-    return executiveStrip + `
+    const pendingList = pendingEnrollments();
+    const renderPendingPanel = (alwaysShow) => {
+      if (!alwaysShow && !pendingList.length) return "";
+      return `
+        <section class="panel pending-panel" id="admin-pending-enrollments" aria-label="Pending Enrollments">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Parent Self-Enrollment Queue</div>
+              <div class="panel-title">Pending Enrollments (${pendingList.length})</div>
+              <div class="panel-sub">Assign each new student to an age-appropriate classroom (C1–C5) to activate their roster spot, QR ID, and live check-in</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              ${pendingList.length ? '<span class="badge badge-coral">' + pendingList.length + ' Waiting Placement</span>' : '<span class="badge badge-ok">All Placed</span>'}
+              ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo Enrollments</button>' : ''}
+            </div>
+          </div>
+          ${pendingList.length ? `
+            <div class="pending-list">
+              ${pendingList.map((s) => `
+                <div class="pending-card" data-pending-student="${s.id}">
+                  <div class="pending-card-info">
+                    ${miniAvatar(s.avatar, s.name, "sz-52")}
+                    <div style="min-width:0">
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                        <strong style="font-size:14.5px;color:var(--text)">${esc(s.name)}</strong>
+                        <span class="badge badge-neutral">${esc(s.age)}</span>
+                        <span class="badge badge-aurora mono">${esc(s.qrId || 'LR-CH-201')}</span>
+                        ${s.allergy && s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
+                      </div>
+                      <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">
+                        Parent: <strong>${esc(s.parentName || '')}</strong> · <span class="mono">${esc(s.parentEmail || '')}</span>
+                      </div>
+                      <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
+                        Submitted ${esc(s.enrolledAt || 'Today')} · Recommended: <strong>${esc(s.recommendedRoomId || 'C3')}</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pending-card-controls">
+                    <select class="select" data-place-room="${s.id}" aria-label="Select classroom for ${esc(s.name)}">
+                      ${state.classrooms.map((c) => `
+                        <option value="${c.id}" ${(s.recommendedRoomId || "C3") === c.id ? "selected" : ""}>${c.id} · ${esc(c.name)} (${esc(c.ageLabel)})</option>
+                      `).join("")}
+                    </select>
+                    <button type="button" class="btn-sprout" data-approve-enroll="${s.id}">Approve &amp; Add to Classroom</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : `
+            <div style="font-size:13px;color:var(--text-muted);padding:6px 2px">No families waiting for placement right now. New self-enrollments from the Login screen or Parent Portal appear here immediately.</div>
+          `}
+        </section>
+      `;
+    };
+
+    if (state.adminTab === "enrollments") {
+      const customPlaced = enrolledStudents().filter((s) => s.isCustomEnrollment);
+      return executiveStrip + renderPendingPanel(true) + `
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Active Placements</div>
+              <div class="panel-title">Recently Enrolled &amp; Placed Families (${customPlaced.length})</div>
+              <div class="panel-sub">Check students in directly from Front Desk or jump to their classroom</div>
+            </div>
+            ${hasDemoChanges() ? '<button type="button" class="btn btn-secondary btn-sm" data-open-modal="confirm-reset-demo">Reset Demo Enrollments</button>' : ''}
+          </div>
+          ${customPlaced.length ? `
+            <div class="grid-2">
+              ${customPlaced.map((s) => `
+                <div class="roster-card">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                      ${miniAvatar(s.avatar, s.name, "sz-52")}
+                      <div style="min-width:0">
+                        <div style="font-weight:700;font-size:14px">${esc(s.name)} <span class="badge badge-info">${esc(s.classroomId)}</span></div>
+                        <div style="font-size:11.5px;color:var(--text-muted)">${esc(s.age)} · Parent: ${esc(s.parentName || '')} (${esc(s.parentEmail || '')})</div>
+                        <div class="mono" style="font-size:11px;color:var(--accent-text)">QR: ${esc(s.qrId || '')}</div>
+                      </div>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-xs" data-quick-room="${s.classroomId}" style="min-height:44px">View ${s.classroomId} →</button>
+                  </div>
+                  ${renderAttendanceBar(s)}
+                </div>
+              `).join("")}
+            </div>
+          ` : `
+            <div style="font-size:13px;color:var(--text-muted)">Once you approve a pending enrollment, the placed child appears here with Front Desk Check-In controls.</div>
+          `}
+        </section>
+      `;
+    }
+
+    // Default Admin Command Center: Executive Strip + Pending Enrollments + Ratios & Watchlist + Live Individual KPI Directory
+    const activeStudents = enrolledStudents();
+    const watchlist = activeStudents.filter((s) => s.kpi.readiness === "Targeted Support");
+    return executiveStrip + renderPendingPanel(false) + `
       <div class="grid-12">
         <div class="panel span-8">
           <div class="panel-head">
@@ -1491,13 +2121,16 @@
               <div class="kicker">Live Tennessee DHS Ratio Monitor</div>
               <div class="panel-title">All 5 Classrooms · Real-Time Staffing &amp; Headroom</div>
             </div>
-            <span class="badge badge-ok">5/5 Rooms Compliant</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="badge badge-ok">5/5 Rooms Compliant</span>
+              ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo</button>' : ''}
+            </div>
           </div>
 
           <div class="table-wrap">
             <table class="data-table">
               <thead>
-                <tr><th>Room</th><th>Ages</th><th>Present / Cap</th><th>Staff</th><th>Status</th><th>Action</th></tr>
+                <tr><th>Room</th><th>Ages</th><th>Present / Cap</th><th>Enrolled</th><th>Staff</th><th>Status</th><th>Action</th></tr>
               </thead>
               <tbody>
                 ${state.classrooms.map((c) => {
@@ -1508,6 +2141,7 @@
                       <td><strong>${c.id}</strong> · ${esc(c.name)}</td>
                       <td style="color:var(--text-muted)">${esc((c.ageLabel || c.ageBand || ''))}</td>
                       <td class="mono"><strong>${c.presentCount}</strong> / ${cap}</td>
+                      <td class="mono">${c.enrolledCount}</td>
                       <td class="mono">${c.staffCount} adult${c.staffCount>1?'s':''}</td>
                       <td>${atLimit ? '<span class="badge badge-warn">At Limit</span>' : '<span class="badge badge-ok">' + (cap - c.presentCount) + ' Open</span>'}</td>
                       <td style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1546,7 +2180,7 @@
         </div>
       </div>
 
-      ${renderTelemetryTable(state.students, true)}
+      ${renderTelemetryTable(activeStudents, true)}
     `;
   }
 
@@ -1612,6 +2246,7 @@
                   </button>
                   <button type="button" data-open-spotlight="${s.id}" style="background:none;border:none;padding:0;cursor:pointer" title="Open Individual KPI Spotlight">${renderKpiRing(s.kpi.masteryIndex, 48)}</button>
                 </div>
+                ${renderAttendanceBar(s)}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                   ${readinessBadge(s.kpi.readiness)}
                   <span class="badge badge-neutral">Balance ${s.kpi.domainBalance}</span>
@@ -2048,7 +2683,7 @@
 
   function renderTeacher() {
     const room = getClassroom(state.teacherRoomId) || state.classrooms[3];
-    const roomStudents = state.students.filter((s) => s.classroomId === room.id);
+    const roomStudents = enrolledStudents().filter((s) => s.classroomId === room.id);
     const tm = D.teacherMetricsByRoom[room.id] || D.teacherMetricsByRoom.C4;
     const quietChild = getStudent(tm.quietChildId) || roomStudents[0];
 
@@ -2194,14 +2829,29 @@
     }
 
     // Default Teacher Classroom Cockpit
-    return cockpitStrip + renderTeacherPhotoStudio() + `
+    const roomSwitcherBar = `
+      <section class="teacher-room-switcher" aria-label="Classroom Switcher">
+        <div>
+          <div class="kicker" style="margin-bottom:2px">Live Attendance &amp; Homeroom Cockpit</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)">Switch Classroom (C1–C5) · <span style="color:var(--text-muted);font-weight:500">${esc(room.name)} · ${room.presentCount}/${(room.tnRatioMax || 10) * room.staffCount} present</span></div>
+        </div>
+        <div class="room-switch-pills" role="group" aria-label="Select classroom">
+          ${state.classrooms.map((c) => {
+            const cap = (c.tnRatioMax || 10) * c.staffCount;
+            return `<button type="button" class="room-pill-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}"><span>${c.id}</span><span class="room-pill-count">${c.presentCount}/${cap}</span></button>`;
+          }).join("")}
+        </div>
+      </section>
+    `;
+
+    return cockpitStrip + roomSwitcherBar + `
       <div class="grid-12">
         <div class="panel span-8">
           <div class="panel-head">
             <div>
               <div class="kicker">${room.id} · ${esc(room.name)} (${esc((room.ageLabel || room.ageBand || ''))})</div>
-              <div class="panel-title">Classroom Roster · 3D Mini Profiles &amp; 1-Tap Care</div>
-              <div class="panel-sub">Click any student's 3D Mini or KPI pill to open their Individual Spotlight Drawer &amp; 5-Axis Radar</div>
+              <div class="panel-title">Today's Attendance &amp; Classroom Roster (${roomStudents.length})</div>
+              <div class="panel-sub">Tap Check In as children arrive — updates ratios &amp; Parent Portal immediately</div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan">2:30 PM Batch Scan →</button>
           </div>
@@ -2221,6 +2871,8 @@
                     ${renderKpiRing(s.kpi.masteryIndex, 48)}
                   </button>
                 </div>
+
+                ${renderAttendanceBar(s)}
 
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                   ${readinessBadge(s.kpi.readiness)}
@@ -2275,7 +2927,7 @@
           </div>
         </div>
       </div>
-    `;
+    ` + renderTeacherPhotoStudio();
   }
 
   // ==========================================================================
@@ -2461,6 +3113,50 @@
     const room = getClassroom(child.classroomId);
     const k = child.kpi;
 
+    const isPending = isPendingStudent(child);
+    const arrivalSub = isPending
+      ? "Pending Admin Classroom Placement · QR " + esc(child.qrId || "Pending")
+      : child.checkedIn && !child.checkedOut
+      ? esc(room ? room.name : child.classroomId) + " · Checked in at " + esc(child.checkInTime || "Today")
+      : child.checkedOut
+      ? esc(room ? room.name : child.classroomId) + " · Checked out at " + esc(child.checkOutTime || "Today")
+      : esc(room ? room.name : child.classroomId) + " · Awaiting arrival check-in today";
+
+    const statusBanner = isPending ? `
+      <section class="parent-status-banner status-pending" id="parent-status-banner" aria-label="Enrollment Status">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <span class="badge badge-coral">Pending Classroom Placement</span>
+            <span class="badge badge-neutral mono">${esc(child.qrId || "")}</span>
+          </div>
+          <div style="font-size:15px;font-weight:700;color:var(--text)">Welcome to Little Roots, ${esc(child.name.split(" ")[0])}!</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px">Your enrollment is received. Our Academy Director is assigning ${esc(child.name.split(" ")[0])}'s classroom (${esc(child.recommendedRoomId || "C1–C5")} recommended) — live attendance and classroom updates will appear right here as soon as placement is confirmed.</div>
+        </div>
+      </section>
+    ` : child.checkedIn && !child.checkedOut ? `
+      <section class="parent-status-banner status-checked-in" id="parent-status-banner" aria-label="Live Arrival Status">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+            <span class="badge badge-ok">✓ Arrived at School</span>
+            <span class="badge badge-aurora">Classroom ${esc(child.classroomId)}</span>
+          </div>
+          <div style="font-size:15.5px;font-weight:700;color:var(--text)">${esc(child.name.split(" ")[0])} is Checked In · ${esc(child.checkInTime || "Today")}</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px">${esc(room ? room.name + " · Lead Teacher " + room.teacher : child.classroomId)} · Present for today's QR Scan &amp; Sprout batch.</div>
+        </div>
+      </section>
+    ` : `
+      <section class="parent-status-banner status-awaiting" id="parent-status-banner" aria-label="Attendance Status">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
+            <span class="badge badge-info">Classroom ${esc(child.classroomId)}</span>
+            <span class="badge badge-neutral">${child.checkedOut ? "Checked Out · " + esc(child.checkOutTime || "Today") : "Awaiting Arrival Check-In"}</span>
+          </div>
+          <div style="font-size:14.5px;font-weight:700;color:var(--text)">${esc(child.name.split(" ")[0])} is enrolled in ${esc(room ? room.name : child.classroomId)}</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px">${child.checkedOut ? "Checked out for the day. See you tomorrow!" : "Live arrival timestamp will appear here the moment their teacher checks them in."}</div>
+        </div>
+      </section>
+    `;
+
     const hero = `
       <section class="parent-hero">
         <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
@@ -2468,11 +3164,11 @@
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
               <span class="badge badge-aurora">Rooted Progress™</span>
-              ${readinessBadge(k.readiness)}
+              ${isPending ? '<span class="badge badge-coral">Pending Placement</span>' : readinessBadge(k.readiness)}
             </div>
             <h1 style="font-size:26px;line-height:1.1">${esc(child.name)}</h1>
             <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
-              ${esc(child.age)} · ${esc(room ? room.name : child.classroomId)} · Checked in at ${esc(child.checkInTime)}
+              ${esc(child.age)} · ${arrivalSub}
             </div>
           </div>
         </div>
@@ -2486,9 +3182,11 @@
               }).join("")}
             </div>
           ` : ""}
-          <button type="button" class="btn btn-primary" data-open-modal="print-home">Tonight at Home (2 Min) →</button>
+          <button type="button" class="btn btn-secondary" data-open-enroll="parent" style="min-height:44px">+ Enroll a Student</button>
+          <button type="button" class="btn btn-primary" data-open-modal="print-home" style="min-height:44px">Tonight at Home (2 Min) →</button>
         </div>
       </section>
+      ${statusBanner}
     `;
 
     if (state.parentTab === "privacy") {
@@ -3109,6 +3807,145 @@
           </div>
         </div>
       `;
+    } else if (m.type === "enroll-student") {
+      const d = state.enrollDraft || {};
+      const recRoom = recommendedRoomForAge(d.ageVal || "3");
+      const recRoomObj = getClassroom(recRoom);
+      body = `
+        <div class="modal enroll-modal" role="dialog" aria-modal="true" aria-label="Enroll a Student">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Little Roots Self-Enrollment</div>
+              <div class="panel-title panel-title-serif">Enroll a New Student</div>
+              <div class="panel-sub">Creates a working Parent Portal login and queues your child for Admin classroom placement</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+
+          <form id="enroll-student-form" style="display:flex;flex-direction:column;gap:14px">
+            <div class="enroll-grid">
+              <div class="enroll-field">
+                <label for="enroll-parent-name">Parent / Guardian Name *</label>
+                <input id="enroll-parent-name" class="input" type="text" required value="${esc(d.parentName || '')}" placeholder="e.g. Jordan Hayes" />
+              </div>
+
+              <div class="enroll-field">
+                <label for="enroll-phone">Phone (optional)</label>
+                <input id="enroll-phone" class="input" type="tel" value="${esc(d.phone || '')}" placeholder="(615) 555-0194" />
+              </div>
+
+              <div class="enroll-field full">
+                <label for="enroll-parent-email">Parent Email (Generic Login Account) *</label>
+                <div class="enroll-email-row">
+                  <input id="enroll-parent-email" class="input" type="email" required value="${esc(d.parentEmail || '')}" placeholder="e.g. jordan.hayes@littleroots.demo" />
+                  <button type="button" class="btn btn-secondary" id="btn-gen-generic-email" style="min-height:44px">✨ Generate Generic Login</button>
+                </div>
+              </div>
+
+              <div class="enroll-field">
+                <label for="enroll-child-name">Child Full Name *</label>
+                <input id="enroll-child-name" class="input" type="text" required value="${esc(d.childName || '')}" placeholder="e.g. Oliver Hayes" />
+              </div>
+
+              <div class="enroll-field">
+                <label for="enroll-emergency">Emergency Contact (optional)</label>
+                <input id="enroll-emergency" class="input" type="text" value="${esc(d.emergencyContact || '')}" placeholder="e.g. Sam Hayes (Spouse)" />
+              </div>
+
+              <div class="enroll-field full">
+                <label for="enroll-child-age">Child Age &amp; Recommended Classroom *</label>
+                <div class="enroll-age-row">
+                  <select id="enroll-child-age" class="select">
+                    ${Object.keys(AGE_OPTIONS).map((k) => `<option value="${k}" ${String(d.ageVal || "3") === k ? "selected" : ""}>${esc(AGE_OPTIONS[k].label)}</option>`).join("")}
+                  </select>
+                  <span class="enroll-room-rec" id="enroll-room-rec-pill">Recommended: ${recRoom} · ${esc(recRoomObj ? recRoomObj.name : recRoom)}</span>
+                </div>
+              </div>
+
+              <div class="enroll-field full">
+                <label for="enroll-allergy">Allergies / Wellness Notes (optional)</label>
+                <input id="enroll-allergy" class="input" type="text" value="${esc(d.allergy || '')}" placeholder="None, or e.g. Peanut-free" />
+              </div>
+
+              <div class="enroll-field full">
+                <label>Choose 3D Mini Cubby Avatar</label>
+                <div class="avatar-picker-row" role="group" aria-label="Choose 3D Mini Avatar">
+                  ${AVATAR_CHOICES.map((av) => `
+                    <button type="button" class="avatar-pick-btn ${(d.avatar || AVATAR_CHOICES[0].src) === av.src ? 'active' : ''}" data-pick-avatar="${esc(av.src)}">
+                      <img src="${esc(av.src)}" alt="${esc(av.label)} Mini" />
+                      <span>${esc(av.label)}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            ${d.error ? '<div style="font-size:12.5px;color:var(--danger);font-weight:700">' + esc(d.error) + '</div>' : ''}
+
+            <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border)">
+              <button type="button" class="btn btn-secondary" data-close-modal style="min-height:44px">Cancel</button>
+              <button type="submit" class="btn-sprout" id="btn-submit-enrollment">Submit Enrollment →</button>
+            </div>
+          </form>
+        </div>
+      `;
+    } else if (m.type === "enroll-confirm") {
+      const st = getStudent(m.studentId);
+      const acct = m.account || {};
+      body = `
+        <div class="modal enroll-modal" role="dialog" aria-modal="true" aria-label="Enrollment Submitted">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Enrollment Confirmed</div>
+              <div class="panel-title panel-title-serif">Welcome to Little Roots!</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+          <div class="enroll-confirm-card">
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+              ${st ? miniAvatar(st.avatar, st.name, "sz-68") : ""}
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                  <span class="badge badge-coral">Pending Admin Classroom Placement</span>
+                  <span class="badge badge-aurora mono">${esc(st ? st.qrId : "")}</span>
+                </div>
+                <div style="font-size:18px;font-weight:700">${esc(st ? st.name : "Student")} <span style="font-size:13px;color:var(--text-muted);font-weight:500">· ${esc(st ? st.age : "")}</span></div>
+                <div style="font-size:12px;color:var(--text-secondary)">Recommended Classroom: <strong>${esc(st ? st.recommendedRoomId : "C3")}</strong></div>
+              </div>
+            </div>
+
+            <div class="enroll-creds-box">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent-text)">Generic Parent Portal Login Created</div>
+              <div class="enroll-creds-row"><span>Parent Email:</span><strong class="mono">${esc(acct.email || (st && st.parentEmail) || "")}</strong></div>
+              <div class="enroll-creds-row"><span>Demo Password:</span><strong class="mono">roots2026</strong></div>
+            </div>
+
+            <div class="enroll-confirm-actions">
+              <button type="button" class="btn-sprout" data-confirm-signin-parent="${esc(acct.email || (st && st.parentEmail) || '')}">Sign In as New Parent →</button>
+              <button type="button" class="btn btn-secondary" id="btn-confirm-go-admin">Go to Admin Portal →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (m.type === "confirm-reset-demo") {
+      body = `
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Reset Demo Enrollments">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Demo Prep Helper</div>
+              <div class="panel-title">Reset Demo Enrollments?</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+          <p style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:16px">
+            This clears all newly enrolled demo families, pending placements, and check-in overrides from this browser, restoring the clean 16-student Little Roots demo baseline.
+          </p>
+          <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary" data-close-modal style="min-height:44px">Cancel</button>
+            <button type="button" class="btn-coral" id="btn-confirm-reset-demo">Yes, Reset Demo</button>
+          </div>
+        </div>
+      `;
     } else if (m.type === "b2b") {
       body = `
         <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="For Childcare Directors">
@@ -3242,7 +4079,7 @@
         e.preventDefault();
         state.loginEmail = document.getElementById("login-email").value.trim();
         state.loginPass = document.getElementById("login-pass").value;
-        signInAs(state.loginEmail);
+        signInAs(state.loginEmail, false, state.loginPass);
       };
     }
 
@@ -3563,6 +4400,133 @@
     if (b2bForm) {
       b2bForm.onsubmit = (e) => { e.preventDefault(); state.b2bSubmitted = true; toast("Walkthrough request saved"); render(); };
     }
+
+    // Parent Self-Enrollment, Admin Placement, Live Check-In & Demo Reset
+    document.querySelectorAll("[data-open-enroll]").forEach((b) => {
+      b.onclick = () => openEnrollModal(b.getAttribute("data-open-enroll"));
+    });
+
+    const genEmailBtn = document.getElementById("btn-gen-generic-email");
+    if (genEmailBtn) {
+      genEmailBtn.onclick = () => {
+        const pn = document.getElementById("enroll-parent-name");
+        const pe = document.getElementById("enroll-parent-email");
+        const nameVal = pn ? pn.value : state.enrollDraft.parentName;
+        const email = generateGenericEmail(nameVal);
+        state.enrollDraft.parentName = nameVal;
+        state.enrollDraft.parentEmail = email;
+        if (pe) pe.value = email;
+      };
+    }
+
+    const syncDraftField = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.oninput = (e) => { state.enrollDraft[key] = e.target.value; };
+    };
+    syncDraftField("enroll-parent-name", "parentName");
+    syncDraftField("enroll-parent-email", "parentEmail");
+    syncDraftField("enroll-phone", "phone");
+    syncDraftField("enroll-emergency", "emergencyContact");
+    syncDraftField("enroll-child-name", "childName");
+    syncDraftField("enroll-allergy", "allergy");
+
+    const ageSel = document.getElementById("enroll-child-age");
+    if (ageSel) {
+      ageSel.onchange = (e) => {
+        state.enrollDraft.ageVal = e.target.value;
+        const rec = recommendedRoomForAge(e.target.value);
+        const recObj = getClassroom(rec);
+        const pill = document.getElementById("enroll-room-rec-pill");
+        if (pill) pill.textContent = "Recommended: " + rec + " · " + (recObj ? recObj.name : rec);
+      };
+    }
+
+    document.querySelectorAll("[data-pick-avatar]").forEach((b) => {
+      b.onclick = () => {
+        state.enrollDraft.avatar = b.getAttribute("data-pick-avatar");
+        document.querySelectorAll("[data-pick-avatar]").forEach((x) => x.classList.toggle("active", x === b));
+      };
+    });
+
+    const enrollForm = document.getElementById("enroll-student-form");
+    if (enrollForm) {
+      enrollForm.onsubmit = (e) => {
+        e.preventDefault();
+        const getVal = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+        const res = submitEnrollment({
+          parentName: getVal("enroll-parent-name"),
+          parentEmail: getVal("enroll-parent-email"),
+          phone: getVal("enroll-phone"),
+          emergencyContact: getVal("enroll-emergency"),
+          childName: getVal("enroll-child-name"),
+          ageVal: getVal("enroll-child-age"),
+          allergy: getVal("enroll-allergy"),
+          avatar: state.enrollDraft.avatar
+        });
+        if (res.error) {
+          state.enrollDraft.error = res.error;
+          render();
+          return;
+        }
+        state.modal = { type: "enroll-confirm", studentId: res.student.id, account: res.account };
+        toast("Enrollment submitted for " + res.student.name);
+        render();
+      };
+    }
+
+    document.querySelectorAll("[data-confirm-signin-parent]").forEach((b) => {
+      b.onclick = () => {
+        const em = b.getAttribute("data-confirm-signin-parent");
+        state.modal = null;
+        signInAs(em);
+      };
+    });
+
+    const goAdminBtn = document.getElementById("btn-confirm-go-admin");
+    if (goAdminBtn) {
+      goAdminBtn.onclick = () => {
+        state.modal = null;
+        state.adminTab = "command";
+        state.adminRoomView = null;
+        signInAs("director@littleroots.demo");
+      };
+    }
+
+    document.querySelectorAll("[data-approve-enroll]").forEach((b) => {
+      b.onclick = () => {
+        const sid = b.getAttribute("data-approve-enroll");
+        const sel = document.querySelector('[data-place-room="' + sid + '"]');
+        const roomId = sel ? sel.value : "C3";
+        approveEnrollment(sid, roomId);
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-check-in]").forEach((b) => {
+      b.onclick = () => {
+        checkInStudent(b.getAttribute("data-check-in"));
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-check-out]").forEach((b) => {
+      b.onclick = () => {
+        checkOutStudent(b.getAttribute("data-check-out"));
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-undo-checkin]").forEach((b) => {
+      b.onclick = () => {
+        undoCheckInStudent(b.getAttribute("data-undo-checkin"));
+        render();
+      };
+    });
+
+    const confirmResetBtn = document.getElementById("btn-confirm-reset-demo");
+    if (confirmResetBtn) {
+      confirmResetBtn.onclick = () => resetDemoEnrollments();
+    }
   }
 
   // Close drawer/modal on Escape
@@ -3573,6 +4537,7 @@
     }
   });
 
+  applyEnrollmentStore();
   applyStoredComments();
   render();
 

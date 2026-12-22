@@ -2188,3 +2188,390 @@ img, svg, video { max-width: 100%; }
   .sidebar .brand-sub { white-space: normal; line-height: 1.25; }
   .photo-stamp { white-space: normal; }
 }
+
+/* === ENROLLMENT & LIVE CHECK-IN (frost7) === */
+.btn-sprout {
+  background: #79BC3A;
+  color: #FFFFFF;
+  border: 1px solid #69A82E;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-sprout:hover { background: #69A82E; box-shadow: 0 6px 18px rgba(121, 188, 58, 0.28); }
+.btn-sprout:active { transform: scale(0.985); }
+
+.btn-coral {
+  background: #EE7356;
+  color: #FFFFFF;
+  border: 1px solid #DC5F42;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-coral:hover { background: #DC5F42; box-shadow: 0 6px 18px rgba(238, 115, 86, 0.28); }
+.btn-coral:active { transform: scale(0.985); }
+
+.btn-checkin {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  flex: 1;
+  justify-content: center;
+}
+
+.signin-enroll-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(238, 115, 86, 0.10));
+  border: 1.5px solid rgba(121, 188, 58, 0.36);
+  flex-wrap: wrap;
+}
+.signin-enroll-cta strong { display: block; font-size: 13.5px; color: var(--text); }
+.signin-enroll-cta span { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+.custom-families-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+.custom-family-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.custom-family-btn:hover { border-color: #79BC3A; transform: translateY(-1px); }
+
+/* Enrollment Modal Form */
+.enroll-modal {
+  max-width: 620px;
+  width: min(94vw, 620px);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.enroll-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.enroll-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.enroll-field.full { grid-column: 1 / -1; }
+.enroll-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.enroll-field .input,
+.enroll-field .select {
+  min-height: 44px;
+  font-size: 14px;
+}
+.enroll-email-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.enroll-email-row .input { flex: 1; min-width: 190px; }
+.enroll-age-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.enroll-age-row .select { flex: 1; min-width: 160px; }
+.enroll-room-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(121, 188, 58, 0.14);
+  border: 1px solid rgba(121, 188, 58, 0.36);
+  color: #2E5A10;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 44px;
+}
+[data-theme="obsidian"] .enroll-room-rec,
+[data-theme="emerald"] .enroll-room-rec {
+  color: #B7F07A;
+}
+
+.avatar-picker-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.avatar-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  min-width: 64px;
+  min-height: 64px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.avatar-pick-btn img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar-pick-btn.active {
+  border-color: #79BC3A;
+  background: rgba(121, 188, 58, 0.14);
+  color: var(--text);
+  box-shadow: 0 0 0 3px rgba(121, 188, 58, 0.18);
+}
+
+.enroll-confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.enroll-creds-box {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1.5px dashed rgba(121, 188, 58, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.enroll-creds-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.enroll-confirm-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.enroll-confirm-actions > button { flex: 1; min-width: 180px; min-height: 48px; }
+
+/* Admin Pending Enrollments Panel */
+.pending-panel {
+  border: 1.5px solid rgba(238, 115, 86, 0.42);
+  background: linear-gradient(135deg, rgba(238, 115, 86, 0.06), rgba(121, 188, 58, 0.05));
+}
+.badge-coral {
+  background: rgba(238, 115, 86, 0.16);
+  color: #C2462A;
+  border: 1px solid rgba(238, 115, 86, 0.35);
+}
+[data-theme="obsidian"] .badge-coral,
+[data-theme="emerald"] .badge-coral {
+  color: #FF9A82;
+}
+.pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pending-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.pending-card-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 220px;
+  flex: 1;
+}
+.pending-card-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pending-card-controls .select {
+  min-height: 44px;
+  min-width: 190px;
+  font-size: 13px;
+}
+
+/* Teacher Classroom Switcher + Live Arrival Check-In */
+.teacher-room-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.room-switch-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.room-pill-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.14s ease;
+}
+.room-pill-btn:hover { border-color: #79BC3A; }
+.room-pill-btn.active {
+  background: #252624;
+  color: #FAF9F6;
+  border-color: #252624;
+}
+.room-pill-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(121, 188, 58, 0.18);
+  color: #2E5A10;
+}
+.room-pill-btn.active .room-pill-count {
+  background: #79BC3A;
+  color: #FFFFFF;
+}
+
+.attendance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.attendance-bar.is-in {
+  background: rgba(121, 188, 58, 0.11);
+  border-color: rgba(121, 188, 58, 0.36);
+}
+.attendance-bar.is-out {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+.att-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.att-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #EE7356;
+  flex-shrink: 0;
+}
+.attendance-bar.is-in .att-dot { background: #79BC3A; box-shadow: 0 0 0 4px rgba(121, 188, 58, 0.22); }
+.attendance-bar.is-out .att-dot { background: var(--text-muted); }
+.att-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Parent Portal Live Arrival & Pending Placement Cards */
+.parent-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  flex-wrap: wrap;
+}
+.parent-status-banner.status-pending {
+  background: linear-gradient(135deg, rgba(238, 115, 86, 0.12), rgba(250, 249, 246, 0.95));
+  border: 1.5px solid rgba(238, 115, 86, 0.42);
+}
+.parent-status-banner.status-checked-in {
+  background: linear-gradient(135deg, rgba(121, 188, 58, 0.15), rgba(250, 249, 246, 0.95));
+  border: 1.5px solid rgba(121, 188, 58, 0.45);
+}
+.parent-status-banner.status-awaiting {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+}
+
+@media (max-width: 760px) {
+  .enroll-grid { grid-template-columns: 1fr; }
+  .pending-card { flex-direction: column; align-items: stretch; }
+  .pending-card-controls { width: 100%; }
+  .pending-card-controls .select,
+  .pending-card-controls button { width: 100%; }
+}
