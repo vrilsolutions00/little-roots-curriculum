@@ -950,6 +950,7 @@
       const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
       navItems = [
         { id: "classroom",  label: "Classroom Cockpit",       badge: state.teacherRoomId },
+        { id: "photos",     label: "Photo Moments",           badge: state.photos.length + " Shared" },
         { id: "worksheets", label: "Curriculum & Worksheets", badge: liveTotal + " Live" },
         { id: "kpis",       label: "Student KPIs",            badge: "Spotlight" },
         { id: "scan",      label: "2:30 PM Batch Scan",badge: (D.pendingBatchScans.length - state.verifiedScanIds.length) + " left" },
@@ -1082,6 +1083,12 @@
         </div>
 
         <div class="topbar-right">
+          ${state.role === "teacher" && !isParent ? `
+            <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Upload Photo">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+              <span>Upload Photo</span>
+            </button>
+          ` : ""}
           <span class="live-pulse"><span class="pulse-dot"></span>${state.offlineMode ? "Offline Queue (" + state.offlineQueue.length + ")" : "Live · Synced"}</span>
           <div class="segmented" role="group" aria-label="Theme Switcher">
             ${THEME_ORDER.map((t) => `
@@ -1153,7 +1160,7 @@
         </div>
 
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table kpi-dir-table">
             <thead>
               <tr>
                 <th>Student (3D Mini)</th>
@@ -1660,6 +1667,385 @@
   // TEACHER VIEW (COCKPIT KPIs, ROSTER WITH BITMOJIS, QUIET-CHILD CHECK, BATCH SCAN)
   // ==========================================================================
 
+  // ==========================================================================
+  // TEACHER TABLET PHOTO UPLOAD · Camera / Photo Library → compress → tag → Parent Portal Moments
+  // ==========================================================================
+  const PHOTOS_KEY = "lr_os_teacher_photos_v1";
+  const PHOTO_TAGS = ["Learning Moment", "Sensory", "Outdoor Play", "Artwork", "Milestone"];
+  const PHOTO_TAG_CLASS = { "Learning Moment": "pt-learn", "Sensory": "pt-sensory", "Outdoor Play": "pt-outdoor", "Artwork": "pt-art", "Milestone": "pt-milestone" };
+
+  function samplePhotoStamp(daysAgo, hh, mm) {
+    const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(hh, mm, 0, 0);
+    return { iso: localISO(d), stamp: formatStamp(d) };
+  }
+  function seedSamplePhotos() {
+    const a = samplePhotoStamp(0, 9, 42), b = samplePhotoStamp(0, 10, 15), c = samplePhotoStamp(0, 11, 5), e = samplePhotoStamp(1, 14, 20);
+    return [
+      { id: "ph-seed-1", sample: true, src: "./assets/moments/sample-garden.jpg", scope: "child", childId: "s-maya", roomId: "C4", tag: "Learning Moment", note: "Maya measured her sprout with cubes and counted 4 tall!", teacher: "Ms. Claire", iso: a.iso, stamp: a.stamp },
+      { id: "ph-seed-2", sample: true, src: "./assets/moments/sample-sensory.jpg", scope: "child", childId: "s-noah", roomId: "C1", tag: "Sensory", note: "Noah scooped and poured colored beans with both hands.", teacher: "Ms. Hannah", iso: b.iso, stamp: b.stamp },
+      { id: "ph-seed-3", sample: true, src: "./assets/moments/sample-outdoor.jpg", scope: "room", childId: null, roomId: "C4", tag: "Outdoor Play", note: "Oaks enjoyed snack and story time under the garden trees.", teacher: "Ms. Claire", iso: c.iso, stamp: c.stamp },
+      { id: "ph-seed-4", sample: true, src: "./assets/moments/sample-artwork.jpg", scope: "child", childId: "s-leo", roomId: "C3", tag: "Artwork", note: "Leo painted leaves and practiced big strokes.", teacher: "Ms. Rachel", iso: e.iso, stamp: e.stamp }
+    ];
+  }
+  function loadPhotoStore() {
+    const seeds = seedSamplePhotos();
+    try {
+      const raw = localStorage.getItem(PHOTOS_KEY);
+      if (!raw) return seeds;
+      const saved = JSON.parse(raw);
+      const deleted = new Set(saved.deletedSeeds || []);
+      const uploaded = Array.isArray(saved.uploaded) ? saved.uploaded : [];
+      return uploaded.concat(seeds.filter((s) => !deleted.has(s.id)));
+    } catch (_) { return seeds; }
+  }
+  function savePhotoStore() {
+    const uploaded = state.photos.filter((p) => !p.sample);
+    const keptSeeds = new Set(state.photos.filter((p) => p.sample).map((p) => p.id));
+    const deletedSeeds = seedSamplePhotos().filter((s) => !keptSeeds.has(s.id)).map((s) => s.id);
+    for (let drop = 0; drop <= uploaded.length; drop++) {
+      try {
+        localStorage.setItem(PHOTOS_KEY, JSON.stringify({ uploaded: uploaded.slice(drop), deletedSeeds }));
+        if (drop > 0) toast("Storage was full — the oldest saved photo was cleared.");
+        return true;
+      } catch (_) { /* quota: drop oldest uploaded and retry */ }
+    }
+    toast("Could not save photo on this tablet (storage full).");
+    return false;
+  }
+  state.photos = loadPhotoStore();
+  state.photoDraft = { items: [], target: "", tag: "Learning Moment", note: "", busy: false };
+  state.photoScrollPending = false;
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === PHOTOS_KEY) { state.photos = loadPhotoStore(); if (state.signedIn) render(); }
+  });
+
+  function sortPhotos(list) { return list.slice().sort((a, b) => String(b.iso).localeCompare(String(a.iso))); }
+  function photoRecipientLabel(p) {
+    if (p.scope === "room") {
+      const rm = getClassroom(p.roomId);
+      return "Whole Classroom · " + p.roomId;
+    }
+    const s = getStudent(p.childId);
+    return s ? s.name : "Child";
+  }
+  function photosForChild(child) {
+    return sortPhotos(state.photos.filter((p) => (p.scope === "child" && p.childId === child.id) || (p.scope === "room" && p.roomId === child.classroomId)));
+  }
+  function photoTagPill(tag) {
+    if (!tag) return "";
+    return '<span class="photo-tag ' + (PHOTO_TAG_CLASS[tag] || "") + '">' + esc(tag) + '</span>';
+  }
+
+  function compressImageFile(file, maxSide, quality) {
+    maxSide = maxSide || 1000; quality = quality || 0.78;
+    return new Promise((resolve, reject) => {
+      const done = (img, revoke) => {
+        try {
+          const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+          const scale = Math.min(1, maxSide / Math.max(w0, h0));
+          const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          if (revoke) URL.revokeObjectURL(revoke);
+          resolve({ dataUrl: c.toDataURL("image/jpeg", quality), w, h });
+        } catch (err) { reject(err); }
+      };
+      const viaImg = () => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => done(img, url);
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+        img.src = url;
+      };
+      if (window.createImageBitmap) {
+        createImageBitmap(file, { imageOrientation: "from-image" }).then((bmp) => done(bmp)).catch(viaImg);
+      } else viaImg();
+    });
+  }
+
+  async function handlePhotoFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    if (!files.length) { toast("Please choose a photo (JPG, PNG or HEIC)."); return; }
+    state.photoDraft.busy = true;
+    let added = 0;
+    for (const f of files) {
+      try {
+        const out = await compressImageFile(f);
+        state.photoDraft.items.push({ dataUrl: out.dataUrl, name: f.name });
+        added++;
+      } catch (_) { /* skip unreadable file */ }
+    }
+    state.photoDraft.busy = false;
+    if (!state.photoDraft.target) state.photoDraft.target = defaultPhotoTarget();
+    state.photoScrollPending = true;
+    render();
+    toast(added ? added + " photo" + (added > 1 ? "s" : "") + " ready — tag & post" : "That photo could not be read. Try a JPG or PNG.");
+  }
+
+  function defaultPhotoTarget() {
+    const inRoom = state.students.filter((s) => s.classroomId === state.teacherRoomId);
+    return inRoom.length ? inRoom[0].id : "room:" + state.teacherRoomId;
+  }
+
+  function postPhotoDraft() {
+    const d = state.photoDraft;
+    if (!d.items.length) { toast("Take or choose a photo first."); return; }
+    const target = d.target || defaultPhotoTarget();
+    const now = new Date();
+    const isRoom = target.indexOf("room:") === 0;
+    const child = isRoom ? null : getStudent(target);
+    const roomId = isRoom ? target.slice(5) : (child ? child.classroomId : state.teacherRoomId);
+    const teacher = (getClassroom(roomId) || {}).teacher || (state.currentUser ? state.currentUser.name : "Teacher");
+    const newOnes = d.items.map((it, i) => ({
+      id: "ph-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 6),
+      sample: false, src: it.dataUrl,
+      scope: isRoom ? "room" : "child", childId: isRoom ? null : target, roomId,
+      tag: d.tag || "", note: (d.note || "").trim().slice(0, 140),
+      teacher, iso: localISO(now), stamp: formatStamp(now)
+    }));
+    state.photos = newOnes.concat(state.photos);
+    savePhotoStore();
+    const who = isRoom ? "the whole " + roomId + " classroom" : (child ? child.name : "child");
+    state.photoDraft = { items: [], target, tag: d.tag, note: "", busy: false };
+    state.photoScrollPending = true;
+    render();
+    toast("Posted " + newOnes.length + " photo" + (newOnes.length > 1 ? "s" : "") + " for " + who + " · Live in Parent Portal");
+  }
+
+  function removePhoto(id) {
+    const p = state.photos.find((x) => x.id === id);
+    if (!p) return;
+    state.photos = state.photos.filter((x) => x.id !== id);
+    savePhotoStore();
+    if (state.modal && state.modal.type === "photo-lightbox") state.modal = null;
+    render();
+    toast("Photo removed", () => { state.photos = [p].concat(state.photos); savePhotoStore(); render(); });
+  }
+
+  function photoInputsHtml(prefix) {
+    return `
+      <input type="file" id="${prefix}-camera-input" class="photo-file-input" accept="image/*" capture="environment" aria-hidden="true" tabindex="-1" />
+      <input type="file" id="${prefix}-library-input" class="photo-file-input" accept="image/*" multiple aria-hidden="true" tabindex="-1" />
+    `;
+  }
+
+  function renderPhotoCard(p, opts) {
+    opts = opts || {};
+    const child = p.scope === "child" ? getStudent(p.childId) : null;
+    return `
+      <figure class="photo-card ${p.sample ? "is-sample" : "is-upload"}" data-photo-id="${esc(p.id)}">
+        <button type="button" class="photo-thumb-btn" data-photo-open="${esc(p.id)}" aria-label="Enlarge photo: ${esc(photoRecipientLabel(p))}">
+          <img src="${esc(p.src)}" alt="${esc(p.tag || "Classroom moment")} · ${esc(photoRecipientLabel(p))}" loading="lazy" />
+          <span class="photo-zoom-hint">Tap to enlarge</span>
+        </button>
+        <figcaption class="photo-meta">
+          <div class="photo-meta-top">
+            ${child ? miniAvatar(child.avatar, child.name, "sz-44") : '<span class="photo-room-chip">' + esc(p.roomId) + '</span>'}
+            <div class="photo-meta-text">
+              <div class="photo-who">${esc(photoRecipientLabel(p))}</div>
+              <div class="photo-stamp">${esc(p.stamp)} · ${esc(p.teacher || "Teacher")}</div>
+            </div>
+          </div>
+          ${p.tag ? '<div class="photo-tag-line">' + photoTagPill(p.tag) + '</div>' : ""}
+          ${p.note ? '<div class="photo-note">“' + esc(p.note) + '”</div>' : ""}
+          ${opts.canDelete ? '<button type="button" class="btn btn-ghost photo-delete" data-photo-delete="' + esc(p.id) + '" aria-label="Remove photo">🗑 Remove</button>' : ""}
+        </figcaption>
+      </figure>
+    `;
+  }
+
+  function renderTeacherPhotoStudio() {
+    const d = state.photoDraft;
+    const rooms = state.classrooms;
+    const target = d.target || defaultPhotoTarget();
+    const feed = sortPhotos(state.photos);
+    const roomFeed = feed.filter((p) => p.roomId === state.teacherRoomId);
+    const otherCount = feed.length - roomFeed.length;
+    const shown = roomFeed.concat(feed.filter((p) => p.roomId !== state.teacherRoomId));
+    return `
+      <section class="panel photo-studio" id="photo-studio" aria-label="Tablet Photo Upload">
+        ${photoInputsHtml("tp")}
+        <div class="photo-studio-head">
+          <div>
+            <div class="kicker">Tablet Camera · Parent Portal Moments</div>
+            <div class="panel-title panel-title-serif">Share a Classroom Photo</div>
+            <div class="panel-sub">Snap or pick photos on the tablet, tag a child or the whole classroom, and families see it instantly.</div>
+          </div>
+          <span class="badge badge-ok">${feed.length} shared</span>
+        </div>
+
+        <div class="photo-capture-row">
+          <button type="button" class="photo-big-btn photo-big-primary" id="btn-take-photo">
+            <span class="photo-big-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span>
+            <span class="photo-big-text"><strong>Take Photo</strong><small>Opens the tablet camera</small></span>
+          </button>
+          <button type="button" class="photo-big-btn photo-big-secondary" id="btn-choose-library">
+            <span class="photo-big-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg></span>
+            <span class="photo-big-text"><strong>Choose from Library</strong><small>Pick one or more photos</small></span>
+          </button>
+        </div>
+
+        ${d.items.length ? `
+          <div class="photo-draft" id="photo-draft">
+            <div class="photo-draft-previews">
+              ${d.items.map((it, i) => `
+                <div class="photo-draft-thumb">
+                  <img src="${it.dataUrl}" alt="Preview ${i + 1}" />
+                  <button type="button" class="photo-draft-x" data-draft-remove="${i}" aria-label="Remove preview ${i + 1}">✕</button>
+                </div>
+              `).join("")}
+              <div class="photo-draft-count">${d.items.length} photo${d.items.length > 1 ? "s" : ""} ready<br><small>Resized for fast, safe sharing</small></div>
+            </div>
+
+            <div class="photo-draft-fields">
+              <label class="photo-field">
+                <span class="photo-field-label">Share with</span>
+                <select class="select photo-select" id="photo-target" aria-label="Recipient child or classroom">
+                  ${rooms.map((rm) => `
+                    <optgroup label="${esc(rm.name)}">
+                      <option value="room:${rm.id}" ${target === "room:" + rm.id ? "selected" : ""}>Whole Classroom · ${rm.id}</option>
+                      ${state.students.filter((s) => s.classroomId === rm.id).map((s) => `<option value="${s.id}" ${target === s.id ? "selected" : ""}>${esc(s.name)} · ${rm.id}</option>`).join("")}
+                    </optgroup>
+                  `).join("")}
+                </select>
+              </label>
+
+              <div class="photo-field">
+                <span class="photo-field-label">Moment tag <em>(optional)</em></span>
+                <div class="photo-tag-row" role="group" aria-label="Moment tag">
+                  ${PHOTO_TAGS.map((t) => `<button type="button" class="photo-tag-pick ${d.tag === t ? "active" : ""}" data-photo-tag="${esc(t)}" aria-pressed="${d.tag === t}">${esc(t)}</button>`).join("")}
+                </div>
+              </div>
+
+              <label class="photo-field">
+                <span class="photo-field-label">Teacher note <em>(optional)</em></span>
+                <input type="text" class="input photo-note-input" id="photo-note" maxlength="140" value="${esc(d.note)}" placeholder="One line for families, e.g. Maya counted 6 seeds!" />
+              </label>
+            </div>
+
+            <div class="photo-draft-actions">
+              <button type="button" class="btn btn-secondary photo-cancel" id="btn-photo-cancel">Cancel</button>
+              <button type="button" class="btn photo-post-btn" id="btn-photo-post">Post to Portal →</button>
+            </div>
+          </div>
+        ` : ""}
+      </section>
+
+      <section class="panel photo-feed" id="teacher-photo-feed" aria-label="Today's Shared Photos">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">Classroom Feed · ${esc(state.teacherRoomId)} first</div>
+            <div class="panel-title">Today's Shared Photos</div>
+            <div class="panel-sub">${roomFeed.length} from ${esc(state.teacherRoomId)}${otherCount ? " · " + otherCount + " from other classrooms" : ""} · Remove clears practice uploads before the demo</div>
+          </div>
+        </div>
+        ${shown.length ? `<div class="photo-grid">${shown.map((p) => renderPhotoCard(p, { canDelete: true })).join("")}</div>` : '<div class="photo-empty">No photos shared yet. Tap <strong>Take Photo</strong> or <strong>Choose from Library</strong> above.</div>'}
+      </section>
+    `;
+  }
+
+  function renderParentMoments(child) {
+    if (!state.parentConsent.photos) {
+      return `
+        <section class="panel photo-feed" id="parent-moments">
+          <div class="panel-head"><div><div class="kicker">Classroom Moments</div><div class="panel-title">${esc(child.name.split(" ")[0])}'s Photos</div></div></div>
+          <div class="photo-empty">Classroom photos are hidden by your Privacy &amp; Consent setting.</div>
+        </section>`;
+    }
+    const list = photosForChild(child);
+    return `
+      <section class="panel photo-feed parent-moments" id="parent-moments" aria-label="Classroom Moments and Photos">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">From the Classroom · Teacher Photos</div>
+            <div class="panel-title panel-title-serif">${esc(child.name.split(" ")[0])}'s Classroom Moments</div>
+            <div class="panel-sub">Photos shared by ${esc((getClassroom(child.classroomId) || {}).teacher || "your child's teacher")} · Tap any photo to enlarge</div>
+          </div>
+          <span class="badge badge-ok">${list.length} moment${list.length === 1 ? "" : "s"}</span>
+        </div>
+        ${list.length ? `<div class="photo-grid">${list.map((p) => renderPhotoCard(p)).join("")}</div>` : '<div class="photo-empty">No photos yet today — new classroom moments will appear here.</div>'}
+      </section>
+    `;
+  }
+
+  function renderPhotoLightbox() {
+    const m = state.modal;
+    const p = m && state.photos.find((x) => x.id === m.id);
+    if (!p) return "";
+    if (state.role === "parent" || isParentSession()) {
+      const allowed = allowedParentChildIds().map(getStudent).filter(Boolean);
+      if (!allowed.some((c) => photosForChild(c).some((x) => x.id === p.id))) return "";
+    }
+    const staff = state.role !== "parent" && !isParentSession();
+    return `
+      <div class="modal-backdrop photo-lightbox-backdrop" data-close-modal>
+        <div class="modal photo-lightbox" role="dialog" aria-modal="true" aria-label="Photo moment" onclick="event.stopPropagation()">
+          <button type="button" class="photo-lightbox-close" data-close-modal aria-label="Close photo">✕</button>
+          <img class="photo-lightbox-img" src="${esc(p.src)}" alt="${esc(p.tag || "Classroom moment")}" />
+          <div class="photo-lightbox-meta">
+            <div class="photo-meta-top">
+              <div class="photo-meta-text">
+                <div class="photo-who">${esc(photoRecipientLabel(p))}</div>
+                <div class="photo-stamp">${esc(p.stamp)} · ${esc(p.teacher || "Teacher")}</div>
+              </div>
+              ${photoTagPill(p.tag)}
+            </div>
+            ${p.note ? '<div class="photo-note">“' + esc(p.note) + '”</div>' : ""}
+            ${staff ? '<button type="button" class="btn btn-ghost photo-delete" data-photo-delete="' + esc(p.id) + '">🗑 Remove photo</button>' : ""}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindPhotoEvents() {
+    const cam = document.getElementById("tp-camera-input");
+    const lib = document.getElementById("tp-library-input");
+    const takeBtn = document.getElementById("btn-take-photo");
+    const libBtn = document.getElementById("btn-choose-library");
+    if (takeBtn && cam) takeBtn.onclick = () => cam.click();
+    if (libBtn && lib) libBtn.onclick = () => lib.click();
+    [cam, lib].forEach((inp) => {
+      if (inp) inp.onchange = (e) => { const fl = e.target.files; handlePhotoFiles(fl); };
+    });
+    const sel = document.getElementById("photo-target");
+    if (sel) sel.onchange = (e) => { state.photoDraft.target = e.target.value; };
+    const note = document.getElementById("photo-note");
+    if (note) note.oninput = (e) => { state.photoDraft.note = e.target.value; };
+    document.querySelectorAll("[data-photo-tag]").forEach((b) => {
+      b.onclick = () => {
+        const t = b.getAttribute("data-photo-tag");
+        state.photoDraft.tag = state.photoDraft.tag === t ? "" : t;
+        render();
+      };
+    });
+    document.querySelectorAll("[data-draft-remove]").forEach((b) => {
+      b.onclick = () => { state.photoDraft.items.splice(Number(b.getAttribute("data-draft-remove")), 1); render(); };
+    });
+    const cancel = document.getElementById("btn-photo-cancel");
+    if (cancel) cancel.onclick = () => { state.photoDraft.items = []; state.photoDraft.note = ""; render(); };
+    const post = document.getElementById("btn-photo-post");
+    if (post) post.onclick = () => postPhotoDraft();
+    document.querySelectorAll("[data-photo-delete]").forEach((b) => {
+      b.onclick = (e) => { e.stopPropagation(); removePhoto(b.getAttribute("data-photo-delete")); };
+    });
+    document.querySelectorAll("[data-photo-open]").forEach((b) => {
+      b.onclick = () => { state.modal = { type: "photo-lightbox", id: b.getAttribute("data-photo-open") }; render(); };
+    });
+    const quick = document.getElementById("btn-topbar-photo");
+    if (quick) quick.onclick = () => {
+      state.teacherTab = "classroom"; state.photoScrollPending = true; state.mobileNavOpen = false; render();
+    };
+    if (state.photoScrollPending) {
+      state.photoScrollPending = false;
+      const el = document.getElementById(state.photoDraft.items.length ? "photo-draft" : "photo-studio");
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+    }
+  }
+
   function renderTeacher() {
     const room = getClassroom(state.teacherRoomId) || state.classrooms[3];
     const roomStudents = state.students.filter((s) => s.classroomId === room.id);
@@ -1716,6 +2102,9 @@
       </div>
     `;
 
+    if (state.teacherTab === "photos") {
+      return cockpitStrip + renderTeacherPhotoStudio();
+    }
     if (state.teacherTab === "worksheets") {
       return renderWorksheetsHub("teacher");
     }
@@ -1805,7 +2194,7 @@
     }
 
     // Default Teacher Classroom Cockpit
-    return cockpitStrip + `
+    return cockpitStrip + renderTeacherPhotoStudio() + `
       <div class="grid-12">
         <div class="panel span-8">
           <div class="panel-head">
@@ -2219,7 +2608,7 @@
     }
 
     // Default Parent Growth Intelligence Dashboard
-    return hero + `
+    return hero + renderParentMoments(child) + `
       <!-- 6 Executive Individual Child KPI Tiles -->
       <div class="grid-3">
         <div class="kpi-tile">
@@ -2475,6 +2864,7 @@
     if (!root) return;
     if (!state.modal) { root.innerHTML = ""; return; }
     const m = state.modal;
+    if (m.type === "photo-lightbox") { root.innerHTML = renderPhotoLightbox(); bindPhotoEvents(); return; }
     let body = "";
 
     if (m.type === "ws-preview" && state.role !== "parent" && !isParentSession()) {
@@ -2807,6 +3197,7 @@
 
   function bindEvents() {
     bindChartTooltips();
+    bindPhotoEvents();
 
     document.querySelectorAll("[data-theme-set]").forEach((b) => {
       b.onclick = () => { state.theme = b.getAttribute("data-theme-set"); render(); };
@@ -2864,7 +3255,7 @@
       b.onclick = () => {
         const t = b.getAttribute("data-nav-tab");
         if (state.role === "admin") { state.adminTab = t; state.adminRoomView = null; }
-        else if (state.role === "teacher") state.teacherTab = t;
+        else if (state.role === "teacher") { state.teacherTab = t; if (t === "photos") state.photoScrollPending = true; }
         else { state.parentTab = t; state.historyShowAll = false; }
         state.mobileNavOpen = false;
         render();
