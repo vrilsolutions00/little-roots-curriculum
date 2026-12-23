@@ -64,7 +64,11 @@
     globalSearch: "",
 
     // Admin
-    adminTab: "command", // command | kpis | print | ops | outcomes
+    adminTab: "today", // today | classrooms | families | tools
+    adminFamiliesSub: "enrollments", // enrollments | billing
+    adminToolsSub: "worksheets", // worksheets | print | ops | outcomes
+    adminShowInsights: false,
+    studentDirView: "cards", // cards | table
     kpiRoomFilter: "ALL",
     kpiSortBy: "mastery", // mastery | velocity | attendance | readiness
     campusMode: "flagship",
@@ -74,7 +78,10 @@
     exportPreviewMode: "none",
 
     // Teacher & Floater
-    teacherTab: "classroom", // classroom | kpis | scan | floater
+    teacherTab: "today", // today | students | week | more
+    teacherMoreSub: "photos", // photos | scan | floater
+    teacherShowInsights: false,
+    teacherShowFullLibrary: false,
     teacherRoomId: "C4",
     floaterRoomFilter: "ALL",
     offlineMode: false,
@@ -93,7 +100,8 @@
     wsSubject: "ALL",  // ALL | literacy | math | discovery
 
     // Parent
-    parentTab: "overview", // overview | keepsakes | care | privacy
+    parentTab: "today", // today | growth | account
+    parentAccountSub: "billing", // billing | privacy
     parentChildId: "s-maya",
     trendRange: "6",
     trendDomain: "all",
@@ -117,7 +125,7 @@
     historyShowAll: false,
     drawerScrollToHistory: false,
     adminRoomView: null,
-    adminRoomReturnTab: "command",
+    adminRoomReturnTab: "today",
     modal: null,
     b2bShowForm: false,
     b2bSubmitted: false,
@@ -316,6 +324,59 @@
     const h = d.getHours();
     const m = String(d.getMinutes()).padStart(2, "0");
     return ((h % 12) || 12) + ":" + m + " " + (h >= 12 ? "PM" : "AM");
+  }
+
+  function formatTodayLabel() {
+    try {
+      return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    } catch (_) {
+      return "Today";
+    }
+  }
+
+  function greetingPrefix() {
+    try {
+      const h = new Date().getHours();
+      if (h < 12) return "Good morning";
+      if (h < 17) return "Good afternoon";
+      return "Good evening";
+    } catch (_) {
+      return "Welcome back";
+    }
+  }
+
+  function navigateToTab(role, target) {
+    if (role === "admin") {
+      state.adminRoomView = null;
+      if (target === "today" || target === "command") { state.adminTab = "today"; }
+      else if (target === "classrooms" || target === "kpis") { state.adminTab = "classrooms"; }
+      else if (target === "families") { state.adminTab = "families"; }
+      else if (target === "enrollments") { state.adminTab = "families"; state.adminFamiliesSub = "enrollments"; }
+      else if (target === "billing") { state.adminTab = "families"; state.adminFamiliesSub = "billing"; }
+      else if (target === "tools") { state.adminTab = "tools"; }
+      else if (target === "worksheets") { state.adminTab = "tools"; state.adminToolsSub = "worksheets"; }
+      else if (target === "print") { state.adminTab = "tools"; state.adminToolsSub = "print"; }
+      else if (target === "ops") { state.adminTab = "tools"; state.adminToolsSub = "ops"; }
+      else if (target === "outcomes") { state.adminTab = "tools"; state.adminToolsSub = "outcomes"; }
+      else { state.adminTab = "today"; }
+    } else if (role === "teacher") {
+      if (target === "today" || target === "classroom") { state.teacherTab = "today"; }
+      else if (target === "students" || target === "kpis") { state.teacherTab = "students"; }
+      else if (target === "week" || target === "worksheets") { state.teacherTab = "week"; }
+      else if (target === "more") { state.teacherTab = "more"; }
+      else if (target === "photos") { state.teacherTab = "more"; state.teacherMoreSub = "photos"; state.photoScrollPending = true; }
+      else if (target === "scan") { state.teacherTab = "more"; state.teacherMoreSub = "scan"; }
+      else if (target === "floater") { state.teacherTab = "more"; state.teacherMoreSub = "floater"; }
+      else { state.teacherTab = "today"; }
+    } else {
+      state.historyShowAll = false;
+      if (target === "today" || target === "overview" || target === "care") { state.parentTab = "today"; }
+      else if (target === "growth" || target === "keepsakes") { state.parentTab = "growth"; }
+      else if (target === "account") { state.parentTab = "account"; }
+      else if (target === "billing") { state.parentTab = "account"; state.parentAccountSub = "billing"; }
+      else if (target === "privacy") { state.parentTab = "account"; state.parentAccountSub = "privacy"; }
+      else { state.parentTab = "today"; }
+    }
   }
 
   function allAccounts() {
@@ -1993,18 +2054,18 @@
 
           <div class="signin-hero-content" style="margin:24px 0">
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <span class="badge badge-aurora">Rooted Inside &amp; Out · Early Learning OS</span>
+              <span class="badge badge-aurora">Rooted Inside &amp; Out · Little Roots Portal</span>
               <span class="badge badge-neutral">TN-ELDS Aligned</span>
               <span class="badge badge-neutral">White-Label Ready</span>
             </div>
 
             <h1 class="signin-h1">
               More than a daycare.<br/>
-              <span class="grad-text">Visible child intelligence.</span>
+              <span class="grad-text">Warm daily care, visible growth.</span>
             </h1>
 
             <p class="signin-sub">
-              The first paper-to-portal operating system built for modern early learning academies. Turn daily hands-on classroom work into real-time individual KPIs, 5-axis growth radars, and 2-minute home rituals—without teachers typing a single report.
+              A calm, Today-first portal built for modern early learning academies. Check children in, share photo moments, print this week's sheets, and celebrate visible child progress—without teachers typing a single report.
             </p>
 
             <div class="mini-showcase-strip">
@@ -2192,35 +2253,26 @@
     const isParent = isParentSession();
     let navItems = [];
     if (state.role === "admin") {
-      const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
       const pendCnt = pendingEnrollments().length;
       navItems = [
-        { id: "command",     label: "Command Center",     badge: "5 Rooms" },
-        { id: "enrollments", label: "Enrollments",        badge: pendCnt > 0 ? pendCnt + " Pending" : "All Placed" },
-        { id: "worksheets",  label: "Curriculum Library", badge: liveTotal + " Live" },
-        { id: "kpis",        label: "Individual KPIs",    badge: enrolledStudents().length + " Kids" },
-        { id: "print",       label: "9AM Print Batch",    badge: "QR + Mini" },
-        { id: "ops",         label: "Operations & DHS",   badge: "TN Ready" },
-        { id: "billing",     label: "Tuition & Billing",  badge: "Autopay" },
-        { id: "outcomes",    label: "Outcomes & Export",  badge: state.researchObsCount }
+        { id: "today",      label: "Today",              alert: 0 },
+        { id: "classrooms", label: "Classrooms & Kids",  alert: 0 },
+        { id: "families",   label: "Families & Billing", alert: pendCnt },
+        { id: "tools",      label: "Library & Tools",    alert: 0 }
       ];
     } else if (state.role === "teacher") {
-      const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
+      const scansLeft = Math.max(0, D.pendingBatchScans.length - state.verifiedScanIds.length);
       navItems = [
-        { id: "classroom",  label: "Classroom Cockpit",       badge: state.teacherRoomId },
-        { id: "photos",     label: "Photo Moments",           badge: state.photos.length + " Shared" },
-        { id: "worksheets", label: "Curriculum & Worksheets", badge: liveTotal + " Live" },
-        { id: "kpis",       label: "Student KPIs",            badge: "Spotlight" },
-        { id: "scan",      label: "2:30 PM Batch Scan",badge: (D.pendingBatchScans.length - state.verifiedScanIds.length) + " left" },
-        { id: "floater",   label: "Floater Mode",      badge: "All Rooms" }
+        { id: "today",    label: "Today",     alert: 0 },
+        { id: "students", label: "Students",  alert: 0 },
+        { id: "week",     label: "This Week", alert: 0 },
+        { id: "more",     label: "More",      alert: scansLeft }
       ];
     } else {
       navItems = [
-        { id: "overview",  label: "Growth Intelligence", badge: "Live" },
-        { id: "keepsakes", label: "Then vs. Now",        badge: "Wk 1→6" },
-        { id: "care",      label: "Care & Messages",     badge: "Today" },
-        { id: "billing",   label: "Tuition & Billing",   badge: "Autopay" },
-        { id: "privacy",   label: "Privacy & Consent",   badge: "Protected" }
+        { id: "today",   label: "Today",              alert: 0 },
+        { id: "growth",  label: "Growth",             alert: 0 },
+        { id: "account", label: "Billing & Settings", alert: 0 }
       ];
     }
 
@@ -2239,22 +2291,22 @@
         </div>
 
         <div class="sidebar-section">
-          <div class="sidebar-label">${state.role === "admin" ? "Director OS" : state.role === "teacher" ? "Educator Cockpit" : "Family Portal"}</div>
+          <div class="sidebar-label">${state.role === "admin" ? "Director Home" : state.role === "teacher" ? "My Classroom" : "Family Portal"}</div>
           ${navItems.map((it) => `
             <button type="button" class="nav-item ${activeId===it.id?'active':''}" data-nav-tab="${it.id}">
               <span class="nav-item-left"><span class="nav-dot"></span><span>${esc(it.label)}</span></span>
-              <span class="mono" style="font-size:10.5px;color:var(--text-muted)">${esc(it.badge)}</span>
+              ${it.alert > 0 ? '<span class="nav-badge-alert" title="' + it.alert + ' needs attention">' + it.alert + '</span>' : ''}
             </button>
           `).join("")}
         </div>
 
         ${state.role !== "parent" ? `
           <div class="sidebar-section">
-            <div class="sidebar-label">Quick Room Jump</div>
+            <div class="sidebar-label">Classrooms</div>
             <div class="sidebar-rooms">
               ${state.classrooms.map((c) => {
                 const isAct = (state.role === "teacher" && state.teacherRoomId === c.id) || (state.role === "admin" && state.adminRoomView === c.id);
-                return `<button type="button" class="room-chip ${isAct?'active':''}" data-quick-room="${c.id}">${c.id}</button>`;
+                return `<button type="button" class="room-chip ${isAct?'active':''}" data-quick-room="${c.id}" title="${esc(c.name)}">${c.id}</button>`;
               }).join("")}
             </div>
           </div>
@@ -2280,9 +2332,9 @@
         <div class="sidebar-footer">
           ${!isParent ? `
             <div>
-              <div class="sidebar-label" style="padding-left:2px">Switch Workspace Role</div>
+              <div class="sidebar-label" style="padding-left:2px">View As</div>
               <div class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-                <button type="button" class="seg-btn ${state.role==='admin'?'active':''}" data-role="admin">Admin</button>
+                <button type="button" class="seg-btn ${state.role==='admin'?'active':''}" data-role="admin">Director</button>
                 <button type="button" class="seg-btn ${state.role==='teacher'?'active':''}" data-role="teacher">Teacher</button>
                 <button type="button" class="seg-btn ${state.role==='parent'?'active':''}" data-role="parent">Parent</button>
               </div>
@@ -2293,7 +2345,7 @@
             <div class="user-avatar-initial">${esc((state.currentUser ? state.currentUser.name : "LR").split(" ").map((w)=>w[0]).join("").slice(0,2))}</div>
             <div style="min-width:0;flex:1">
               <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? state.currentUser.name : "User")}</div>
-              <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? state.currentUser.role.toUpperCase() : "")}</div>
+              <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? (state.currentUser.role === "admin" ? "Director" : state.currentUser.role === "teacher" ? "Teacher" : "Family") : "")}</div>
             </div>
             <button type="button" class="btn btn-ghost btn-xs" id="btn-sign-out" title="Sign Out">Exit</button>
           </div>
@@ -2304,7 +2356,12 @@
 
   function renderTopbar() {
     const isParent = isParentSession();
-    const roleTitle = state.role === "admin" ? (state.adminRoomView ? "Director Command / Live Classroom View · " + state.adminRoomView : "Director Command") : state.role === "teacher" ? "Educator Cockpit · " + state.teacherRoomId : "Family Growth Intelligence";
+    const tRoom = getClassroom(state.teacherRoomId);
+    const roleTitle = state.role === "admin"
+      ? (state.adminRoomView ? "Director Home / Classroom " + state.adminRoomView : "Director Home")
+      : state.role === "teacher"
+      ? ("My Classroom · " + state.teacherRoomId + (tRoom ? " " + tRoom.name : ""))
+      : "Family Portal";
 
     // Instant student search hits (strictly scoped to own children for Parent!)
     const q = state.globalSearch.trim().toLowerCase();
@@ -2324,7 +2381,7 @@
 
         <div class="topbar-search-wrap">
           <span class="topbar-search-icon">⌕</span>
-          <input id="global-search-input" class="topbar-search" type="search" value="${esc(state.globalSearch)}" placeholder="${isParent ? 'Search your child...' : 'Jump to any student KPI profile...'}" aria-label="Search students"/>
+          <input id="global-search-input" class="topbar-search" type="search" value="${esc(state.globalSearch)}" placeholder="${isParent ? 'Search your child...' : 'Search students or classrooms...'}" aria-label="Search students"/>
           ${hits.length ? `
             <div class="search-dropdown">
               ${hits.map((s) => `
@@ -2332,7 +2389,7 @@
                   ${miniAvatar(s.avatar, s.name, "sz-44")}
                   <div style="flex:1;min-width:0">
                     <div style="font-weight:700;font-size:12.5px">${esc(s.name)}</div>
-                    <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · Mastery ${s.kpi.masteryIndex}% (${s.kpi.masteryDelta})</div>
+                    <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · Progress ${s.kpi.masteryIndex}% (${s.kpi.masteryDelta})</div>
                   </div>
                   ${readinessBadge(s.kpi.readiness)}
                 </button>
@@ -2343,37 +2400,36 @@
 
         <div class="topbar-right">
           ${state.role === "admin" && !isParent ? `
-            <button type="button" class="btn-audit-quick" id="btn-topbar-audit">Licensing Audit Export</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-topbar-audit">DHS Audit</button>
           ` : ""}
           ${state.role === "teacher" && !isParent ? `
-            <button type="button" class="btn-rn-quick" id="btn-topbar-rn" data-open-rn-modal="${state.teacherRoomId}">+ Log Incident / Med</button>
-            <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Upload Photo">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
-              <span>Upload Photo</span>
+            <button type="button" class="btn-rn-quick" id="btn-topbar-rn" data-open-rn-modal="${state.teacherRoomId}">+ Incident / Med</button>
+            <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Share Photo">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+              <span>Share Photo</span>
             </button>
           ` : ""}
           ${state.role === "parent" ? `
-            <button type="button" class="btn-sprout" id="btn-topbar-enroll" data-open-enroll="parent" style="padding:8px 14px;font-size:12.5px">+ Enroll a Student</button>
+            <button type="button" class="btn-sprout" id="btn-topbar-enroll" data-open-enroll="parent" style="padding:8px 14px;font-size:12.5px">+ Enroll Child</button>
           ` : ""}
-          <span class="live-pulse"><span class="pulse-dot"></span>${state.offlineMode ? "Offline Queue (" + state.offlineQueue.length + ")" : "Live · Synced"}</span>
           <div class="segmented" role="group" aria-label="Theme Switcher">
             ${THEME_ORDER.map((t) => `
-              <button type="button" class="seg-btn ${state.theme===t?'active':''}" data-theme-set="${t}" title="${THEME_NAMES[t]}">${t==="obsidian"?"Obsidian":t==="frost"?"Frost":"Emerald"}</button>
+              <button type="button" class="seg-btn ${state.theme===t?'active':''}" data-theme-set="${t}" title="${THEME_NAMES[t]}">${t==="obsidian"?"Dark":t==="frost"?"Light":"Forest"}</button>
             `).join("")}
           </div>
           ${!isParent ? `
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-brand-ribbon">White-Label ✎</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-brand-ribbon" title="Customize school branding">Brand ✎</button>
           ` : ""}
         </div>
       </header>
 
       ${!isParent && state.showBrandEditor ? `
         <div class="brand-ribbon">
-          <span class="kicker">White-Label Live Skin</span>
+          <span class="kicker">School Branding</span>
           <button type="button" class="btn ${state.brandMode==='littleroots'?'btn-primary':'btn-secondary'} btn-xs" data-brand="littleroots">Little Roots</button>
           <button type="button" class="btn ${state.brandMode==='oakridge'?'btn-primary':'btn-secondary'} btn-xs" data-brand="oakridge">Oakridge</button>
           <button type="button" class="btn ${state.brandMode==='custom'?'btn-primary':'btn-secondary'} btn-xs" data-brand="custom">Custom</button>
-          <input id="custom-brand-input" class="input" style="height:32px;width:210px" value="${esc(state.customBrandName)}" placeholder="Prospect school name..." aria-label="Custom brand name"/>
+          <input id="custom-brand-input" class="input" style="height:32px;width:210px" value="${esc(state.customBrandName)}" placeholder="School name..." aria-label="Custom brand name"/>
           <div style="display:flex;gap:6px">
             ${D.customSwatches.map((sw) => `<button type="button" class="swatch ${state.customBrandAccent===sw.hex?'active':''}" style="background:${sw.hex}" data-swatch="${sw.hex}" aria-label="${sw.name}"></button>`).join("")}
           </div>
@@ -2400,107 +2456,140 @@
       return b.kpi.masteryIndex - a.kpi.masteryIndex;
     });
 
+    const isTable = state.studentDirView === "table";
+
     return `
       <div class="panel">
         <div class="panel-head">
           <div>
-            <div class="kicker">Individual Student Telemetry</div>
-            <div class="panel-title">Child KPI Directory &amp; Readiness Matrix</div>
-            <div class="panel-sub">Click any student row to open their full 5-Axis Radar &amp; Individual KPI Spotlight Drawer</div>
+            <div class="kicker">${showRoomFilter ? "Classrooms &amp; Kids" : "My Students"}</div>
+            <div class="panel-title">Student Progress Directory (${rows.length})</div>
+            <div class="panel-sub">Tap any child to open their full progress profile, notes, and growth radar</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             ${showRoomFilter ? `
               <div class="segmented">
                 ${["ALL", "C1", "C2", "C3", "C4", "C5"].map((rm) => `
-                  <button type="button" class="seg-btn ${state.kpiRoomFilter===rm?'active':''}" data-kpi-room="${rm}">${rm}</button>
+                  <button type="button" class="seg-btn ${state.kpiRoomFilter===rm?'active':''}" data-kpi-room="${rm}">${rm === "ALL" ? "All Rooms" : rm}</button>
                 `).join("")}
               </div>
             ` : ""}
             <select class="select" id="kpi-sort-select" style="height:34px;font-size:12px" aria-label="Sort students">
-              <option value="mastery" ${state.kpiSortBy==="mastery"?"selected":""}>Sort: Mastery Index</option>
-              <option value="velocity" ${state.kpiSortBy==="velocity"?"selected":""}>Sort: Growth Velocity</option>
-              <option value="attendance" ${state.kpiSortBy==="attendance"?"selected":""}>Sort: Attendance %</option>
+              <option value="mastery" ${state.kpiSortBy==="mastery"?"selected":""}>Sort: Overall Progress</option>
+              <option value="velocity" ${state.kpiSortBy==="velocity"?"selected":""}>Sort: Recent Growth</option>
+              <option value="attendance" ${state.kpiSortBy==="attendance"?"selected":""}>Sort: Attendance</option>
               <option value="readiness" ${state.kpiSortBy==="readiness"?"selected":""}>Sort: Readiness</option>
             </select>
+            <div class="segmented" role="group" aria-label="Directory view">
+              <button type="button" class="seg-btn ${!isTable?'active':''}" data-dir-view="cards">Cards</button>
+              <button type="button" class="seg-btn ${isTable?'active':''}" data-dir-view="table">Table</button>
+            </div>
           </div>
         </div>
 
-        <div class="table-wrap">
-          <table class="data-table kpi-dir-table">
-            <thead>
-              <tr>
-                <th>Student (3D Mini)</th>
-                <th>Mastery Index</th>
-                <th>4-Domain Micro-Profile</th>
-                <th>6-Wk Velocity</th>
-                <th>Domain Balance</th>
-                <th>QR Streak</th>
-                <th>Attendance</th>
-                <th>Home Nights</th>
-                <th>Readiness</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.map((s) => {
-                const k = s.kpi;
-                return `
-                  <tr class="clickable" data-open-spotlight="${s.id}">
-                    <td>
-                      <div style="display:flex;align-items:center;gap:11px">
-                        ${miniAvatar(s.avatar, s.name, "sz-44")}
-                        <div>
-                          <div style="font-weight:700;color:var(--text)">${esc(s.name)}</div>
-                          <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · ${esc(s.age)}</div>
-                        </div>
+        ${!isTable ? `
+          <div class="student-cards-grid">
+            ${rows.map((s) => {
+              const k = s.kpi;
+              return `
+                <button type="button" class="student-card" data-open-spotlight="${s.id}">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%">
+                    <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                      ${miniAvatar(s.avatar, s.name, "sz-52")}
+                      <div style="min-width:0">
+                        <div style="font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${s.classroomId} · ${esc(s.age)}</div>
                       </div>
-                    </td>
-                    <td>
-                      <div style="display:flex;align-items:center;gap:9px">
-                        ${renderKpiRing(k.masteryIndex, 46)}
-                        <div>
-                          <div class="mono" style="font-size:11.5px;font-weight:700;color:var(--ok)">${esc(k.masteryDelta)}</div>
-                          <div style="font-size:10px;color:var(--text-muted)">30-day</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="micro-bars">
-                        ${[
-                          { l: "LIT", v: k.domains.literacy.pct, c: "#10F5A0" },
-                          { l: "MTH", v: k.domains.math.pct,     c: "#06B6D4" },
-                          { l: "MOT", v: k.domains.motor.pct,    c: "#D97706" },
-                          { l: "SEL", v: k.domains.sensory.pct,  c: "#F59E0B" }
-                        ].map((b) => `
-                          <div class="micro-bar-col">
-                            <div class="micro-bar-track"><div class="micro-bar-fill" style="width:${b.v}%;background:${b.c}"></div></div>
-                            <span class="micro-bar-lbl">${b.l} ${b.v}</span>
+                    </div>
+                    ${renderKpiRing(k.masteryIndex, 46)}
+                  </div>
+
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
+                    ${readinessBadge(k.readiness)}
+                    <span style="font-size:12px;font-weight:600;color:var(--ok)">${esc(k.masteryDelta)} this month</span>
+                  </div>
+
+                  <div class="student-card-stats" style="width:100%">
+                    <div>
+                      <div class="student-stat-lbl">Attendance</div>
+                      <div class="student-stat-val">${k.attendance}%</div>
+                    </div>
+                    <div>
+                      <div class="student-stat-lbl">Streak</div>
+                      <div class="student-stat-val">${k.qrStreak} days</div>
+                    </div>
+                    <div>
+                      <div class="student-stat-lbl">Home Nights</div>
+                      <div class="student-stat-val">${k.homeEngagement}/5</div>
+                    </div>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        ` : `
+          <div class="table-wrap">
+            <table class="data-table kpi-dir-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Overall Progress</th>
+                  <th>4 Learning Areas</th>
+                  <th>Recent Growth</th>
+                  <th>Attendance</th>
+                  <th>Readiness</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((s) => {
+                  const k = s.kpi;
+                  return `
+                    <tr class="clickable" data-open-spotlight="${s.id}">
+                      <td>
+                        <div style="display:flex;align-items:center;gap:11px">
+                          ${miniAvatar(s.avatar, s.name, "sz-44")}
+                          <div>
+                            <div style="font-weight:700;color:var(--text)">${esc(s.name)}</div>
+                            <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · ${esc(s.age)}</div>
                           </div>
-                        `).join("")}
-                      </div>
-                    </td>
-                    <td>
-                      <div style="display:flex;align-items:center;gap:8px">
-                        ${renderSparkline(k.velocitySeries, k.readiness === "Targeted Support" ? "#F59E0B" : "#10F5A0", 72, 24)}
-                        <span class="mono" style="font-size:11px;font-weight:600">${esc(k.velocity)}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <div class="mono" style="font-weight:700;font-size:12px">${k.domainBalance}/100</div>
-                      <div style="font-size:10.5px;color:var(--text-muted)">${esc(k.domainBalanceLabel)}</div>
-                    </td>
-                    <td>
-                      <div class="mono" style="font-weight:700">${k.qrStreak}d</div>
-                      <div style="font-size:10.5px;color:var(--text-muted)">${k.qrCompletion}% done</div>
-                    </td>
-                    <td class="mono" style="font-weight:700">${k.attendance}%</td>
-                    <td class="mono" style="font-weight:700">${k.homeEngagement}/5</td>
-                    <td>${readinessBadge(k.readiness)}</td>
-                  </tr>
-                `;
-              }).join("")}
-            </tbody>
-          </table>
-        </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div style="display:flex;align-items:center;gap:9px">
+                          ${renderKpiRing(k.masteryIndex, 42)}
+                          <span class="mono" style="font-size:11.5px;font-weight:700;color:var(--ok)">${esc(k.masteryDelta)}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="micro-bars">
+                          ${[
+                            { l: "LIT", v: k.domains.literacy.pct, c: "#059669" },
+                            { l: "MTH", v: k.domains.math.pct,     c: "#0D9488" },
+                            { l: "MOT", v: k.domains.motor.pct,    c: "#D97706" },
+                            { l: "SEL", v: k.domains.sensory.pct,  c: "#F59E0B" }
+                          ].map((b) => `
+                            <div class="micro-bar-col">
+                              <div class="micro-bar-track"><div class="micro-bar-fill" style="width:${b.v}%;background:${b.c}"></div></div>
+                              <span class="micro-bar-lbl">${b.l} ${b.v}</span>
+                            </div>
+                          `).join("")}
+                        </div>
+                      </td>
+                      <td>
+                        <div style="display:flex;align-items:center;gap:8px">
+                          ${renderSparkline(k.velocitySeries, k.readiness === "Targeted Support" ? "#D97706" : "#059669", 68, 22)}
+                          <span class="mono" style="font-size:11px;font-weight:600">${esc(k.velocity)}</span>
+                        </div>
+                      </td>
+                      <td class="mono" style="font-weight:700">${k.attendance}%</td>
+                      <td>${readinessBadge(k.readiness)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
       </div>
     `;
   }
@@ -2515,24 +2604,27 @@
     const totalCap = state.classrooms.reduce((a, c) => a + (c.tnRatioMax || c.maxRatio || 10) * c.staffCount, 0);
     const openSeats = Math.max(0, totalCap - totalPresent);
     const revenueHeadroom = openSeats * D.orgMetrics.monthlyTuitionPerSeat;
+    const activeStudents = enrolledStudents();
+    const watchlist = activeStudents.filter((s) => s.kpi.readiness === "Targeted Support");
+    const firstName = state.currentUser ? state.currentUser.name.split(" ")[0] : "Director";
 
     const executiveStrip = `
       <div class="grid-4">
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="kpis" style="cursor:pointer" title="View Individual KPIs">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="classrooms" style="cursor:pointer" title="View Classrooms &amp; Kids">
           <div class="kpi-top">
-            <span class="kpi-label">Family Retention Health</span>
+            <span class="kpi-label">Family Retention</span>
             <span class="badge badge-ok">${D.orgMetrics.retentionDelta}</span>
           </div>
           <div class="kpi-val">${D.orgMetrics.retentionHealthPct}%</div>
           <div class="kpi-foot">
-            <span>Healthy · ${D.orgMetrics.retentionWatchlistCount} Watchlist</span>
-            ${renderSparkline([88, 90, 91, 93, 95, 96], "#10F5A0", 64, 20)}
+            <span>Healthy · ${D.orgMetrics.retentionWatchlistCount} Check-ins</span>
+            ${renderSparkline([88, 90, 91, 93, 95, 96], "#059669", 64, 20)}
           </div>
         </div>
 
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="ops" style="cursor:pointer" title="View Operations & DHS Ratios">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="ops" style="cursor:pointer" title="View Operations &amp; DHS Ratios">
           <div class="kpi-top">
-            <span class="kpi-label">Open-Seat Revenue Headroom</span>
+            <span class="kpi-label">Open-Seat Headroom</span>
             <span class="badge badge-info">${openSeats} DHS Seats</span>
           </div>
           <div class="kpi-val">$${revenueHeadroom.toLocaleString()}<span style="font-size:13px;color:var(--text-muted);font-weight:500">/mo</span></div>
@@ -2543,42 +2635,34 @@
 
         <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="print" style="cursor:pointer" title="View 9AM Print Batch">
           <div class="kpi-top">
-            <span class="kpi-label">Curriculum Fidelity</span>
+            <span class="kpi-label">Weekly Rhythm</span>
             <span class="badge badge-ok">${D.orgMetrics.curriculumFidelityDelta}</span>
           </div>
           <div class="kpi-val">${D.orgMetrics.curriculumFidelityPct}%</div>
           <div class="kpi-foot">
             <span>5/5 rooms on Week 1 pace</span>
-            ${renderSparkline([84, 86, 89, 90, 92, 94], "#06B6D4", 64, 20)}
+            ${renderSparkline([84, 86, 89, 90, 92, 94], "#0D9488", 64, 20)}
           </div>
         </div>
 
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="outcomes" style="cursor:pointer" title="View Outcomes & Export">
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="outcomes" style="cursor:pointer" title="View Outcomes &amp; Export">
           <div class="kpi-top">
             <span class="kpi-label">Verified Outcomes</span>
             <span class="badge badge-aurora">Zero PII</span>
           </div>
           <div class="kpi-val">${state.researchObsCount.toLocaleString()}</div>
           <div class="kpi-foot">
-            <span>Live QR-verified research rows</span>
+            <span>QR-verified developmental rows</span>
           </div>
         </div>
       </div>
     `;
 
-    if (state.adminTab === "worksheets") {
-      return renderWorksheetsHub("admin");
-    }
-
-    if (state.adminTab === "kpis") {
-      return executiveStrip + renderTelemetryTable(state.students, true);
-    }
-
-    if (state.adminTab === "print") {
+    function renderAdminPrintTool() {
       const n = state.printStudentsCount;
       const inkAnnual = Math.round(n * 4.9);
       const laserAnnual = Math.round(n * 48.6);
-      return executiveStrip + `
+      return `
         <div class="grid-12">
           <div class="panel span-7">
             <div class="panel-head">
@@ -2647,13 +2731,10 @@
       `;
     }
 
-    if (state.adminTab === "billing") {
-      return renderAdminBillingTab(executiveStrip);
-    }
 
-    if (state.adminTab === "ops") {
+    function renderAdminOpsTool() {
       const roiMonthly = Math.round(state.roiStudentsCount * 38);
-      return executiveStrip + `
+      return `
         <div class="grid-12">
           <div class="panel span-6">
             <div class="panel-head">
@@ -2705,8 +2786,9 @@
       `;
     }
 
-    if (state.adminTab === "outcomes") {
-      return executiveStrip + `
+
+    function renderAdminOutcomesTool() {
+      return `
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -2751,6 +2833,7 @@
         </div>
       `;
     }
+
 
     const pendingList = pendingEnrollments();
     const renderPendingPanel = (alwaysShow) => {
@@ -2807,7 +2890,8 @@
       `;
     };
 
-    if (state.adminTab === "enrollments") {
+
+    function renderAdminEnrollmentsSub() {
       const customPlaced = enrolledStudents().filter((s) => s.isCustomEnrollment);
       return executiveStrip + renderPendingPanel(true) + `
         <section class="panel">
@@ -2845,81 +2929,185 @@
       `;
     }
 
-    // Default Admin Command Center: Executive Strip + Pending Enrollments + Ratios & Watchlist + Live Individual KPI Directory
-    const activeStudents = enrolledStudents();
-    const watchlist = activeStudents.filter((s) => s.kpi.readiness === "Targeted Support");
-    return executiveStrip + renderPendingPanel(false) + `
-      <div class="grid-12">
-        <div class="panel span-8">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">Live Tennessee DHS Ratio Monitor</div>
-              <div class="panel-title">All 5 Classrooms · Real-Time Staffing &amp; Headroom</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <span class="badge badge-ok">5/5 Rooms Compliant</span>
-              <button type="button" class="btn-audit-quick" data-open-licensing-audit style="min-height:44px">Licensing Audit Export</button>
-              ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo</button>' : ''}
-            </div>
-          </div>
 
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr><th>Room</th><th>Ages</th><th>Present / Cap</th><th>Enrolled</th><th>Staff</th><th>Status</th><th>Action</th></tr>
-              </thead>
-              <tbody>
-                ${state.classrooms.map((c) => {
-                  const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
-                  const atLimit = c.presentCount >= cap;
-                  return `
-                    <tr>
-                      <td><strong>${c.id}</strong> · ${esc(c.name)}</td>
-                      <td style="color:var(--text-muted)">${esc((c.ageLabel || c.ageBand || ''))}</td>
-                      <td class="mono"><strong>${c.presentCount}</strong> / ${cap}</td>
-                      <td class="mono">${c.enrolledCount}</td>
-                      <td class="mono">${c.staffCount} adult${c.staffCount>1?'s':''}</td>
-                      <td>${atLimit ? '<span class="badge badge-warn">At Limit</span>' : '<span class="badge badge-ok">' + (cap - c.presentCount) + ' Open</span>'}</td>
-                      <td style="display:flex;gap:6px;flex-wrap:wrap">
-                        <button type="button" class="btn btn-ghost btn-xs" data-quick-room="${c.id}">View Room →</button>
-                      </td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
+
+    // Tab 2: Classrooms & Kids
+    if (state.adminTab === "classrooms") {
+      return renderTelemetryTable(activeStudents, true);
+    }
+
+    // Tab 3: Families & Billing (segmented sub-tabs)
+    if (state.adminTab === "families") {
+      const sub = state.adminFamiliesSub || "enrollments";
+      const subBar = `
+        <div class="subnav-bar">
+          <div>
+            <h1 class="today-title" style="font-size:23px">Families &amp; Billing</h1>
+            <div class="today-sub" style="margin-top:3px">Place incoming families and manage monthly tuition in one place.</div>
+          </div>
+          <div class="subnav-pills" role="tablist" aria-label="Families & Billing sections">
+            <button type="button" class="subnav-pill ${sub==='enrollments'?'active':''}" data-admin-families-sub="enrollments">
+              Enrollments ${pendingList.length > 0 ? '<span class="nav-badge-alert">' + pendingList.length + '</span>' : ''}
+            </button>
+            <button type="button" class="subnav-pill ${sub==='billing'?'active':''}" data-admin-families-sub="billing">
+              Tuition &amp; Billing
+            </button>
           </div>
         </div>
+      `;
+      return subBar + (sub === "billing" ? renderAdminBillingTab() : renderAdminEnrollmentsSub());
+    }
 
-        <div class="panel panel-glow span-4">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">Early-Support Watchlist</div>
-              <div class="panel-title">Targeted Support (${watchlist.length})</div>
-              <div class="panel-sub">Staff only · Click any child for 5-Axis Radar</div>
-            </div>
+    // Tab 4: Library & Tools (segmented sub-tabs)
+    if (state.adminTab === "tools") {
+      const sub = state.adminToolsSub || "worksheets";
+      const subBar = `
+        <div class="subnav-bar">
+          <div>
+            <h1 class="today-title" style="font-size:23px">Library &amp; Tools</h1>
+            <div class="today-sub" style="margin-top:3px">Curriculum sheets, morning print batches, TN DHS licensing, and research exports.</div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:9px">
-            ${watchlist.map((s) => `
-              <button type="button" class="demo-card" data-open-spotlight="${s.id}" style="padding:10px 12px">
-                <div style="display:flex;align-items:center;gap:10px;min-width:0">
-                  ${miniAvatar(s.avatar, s.name, "sz-44")}
-                  <div style="min-width:0">
-                    <div style="font-weight:700;font-size:12.5px">${esc(s.name)} <span style="color:var(--text-muted);font-weight:500">(${s.classroomId})</span></div>
-                    <div style="font-size:11px;color:var(--warn)">${esc(s.kpi.domainBalanceLabel)} · Mastery ${s.kpi.masteryIndex}%</div>
+          <div class="subnav-pills" role="tablist" aria-label="Library & Tools sections">
+            <button type="button" class="subnav-pill ${sub==='worksheets'?'active':''}" data-admin-tools-sub="worksheets">Curriculum Library</button>
+            <button type="button" class="subnav-pill ${sub==='print'?'active':''}" data-admin-tools-sub="print">9AM Print Batch</button>
+            <button type="button" class="subnav-pill ${sub==='ops'?'active':''}" data-admin-tools-sub="ops">Operations &amp; DHS</button>
+            <button type="button" class="subnav-pill ${sub==='outcomes'?'active':''}" data-admin-tools-sub="outcomes">Outcomes &amp; Export</button>
+          </div>
+        </div>
+      `;
+      const body = sub === "print"
+        ? renderAdminPrintTool()
+        : sub === "ops"
+        ? renderAdminOpsTool()
+        : sub === "outcomes"
+        ? renderAdminOutcomesTool()
+        : renderWorksheetsHub("admin");
+      return subBar + body;
+    }
+
+    // Tab 1 (Default): Calm Today-First Director Home
+    return `
+      <section class="today-hero">
+        <div>
+          <div class="today-eyebrow">${esc(formatTodayLabel())} · Director Home</div>
+          <h1 class="today-title">${greetingPrefix()}, ${esc(firstName)}</h1>
+          <div class="today-sub">${totalPresent} of ${totalCap} spots filled today · All 5 classrooms within Tennessee DHS ratios · ${openSeats} open seats</div>
+        </div>
+        <div class="today-actions">
+          <button type="button" class="btn btn-primary" data-open-enroll="admin">+ Enroll Family</button>
+          <button type="button" class="btn btn-secondary" data-nav-tab="print">9AM Print Batch</button>
+          <button type="button" class="btn btn-ghost" id="btn-toggle-admin-insights">${state.adminShowInsights ? "Hide Insights ▴" : "Director Insights ▾"}</button>
+        </div>
+      </section>
+
+      <section class="attention-strip" aria-label="Needs Attention">
+        <button type="button" class="attention-card ${pendingList.length > 0 ? 'is-warn' : 'is-ok'}" data-nav-tab="enrollments">
+          <div>
+            <div class="attention-label">Pending Enrollments</div>
+            <div class="attention-value">${pendingList.length > 0 ? pendingList.length + " famil" + (pendingList.length === 1 ? "y" : "ies") + " waiting for placement" : "All incoming families placed"}</div>
+          </div>
+          <span class="attention-cta">${pendingList.length > 0 ? "Review →" : "View →"}</span>
+        </button>
+
+        <button type="button" class="attention-card ${watchlist.length > 0 ? 'is-warn' : 'is-ok'}" data-nav-tab="classrooms">
+          <div>
+            <div class="attention-label">Gentle Check-Ins</div>
+            <div class="attention-value">${watchlist.length} ${watchlist.length === 1 ? "child" : "children"} flagged for extra support</div>
+          </div>
+          <span class="attention-cta">Open list →</span>
+        </button>
+
+        <button type="button" class="attention-card is-ok" data-nav-tab="print">
+          <div>
+            <div class="attention-label">Morning Print Batch</div>
+            <div class="attention-value">${state.printStudentsCount} personalized sheets ready</div>
+          </div>
+          <span class="attention-cta">Open print →</span>
+        </button>
+      </section>
+
+      <section>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <div>
+            <h2 style="font-size:18px;font-weight:700;color:var(--text);margin:0">Live Classrooms</h2>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">Tap any room to check children in, review care logs, or see ratios.</div>
+          </div>
+          <span class="badge badge-ok">5 / 5 TN DHS Compliant</span>
+        </div>
+
+        <div class="room-cards-grid">
+          ${state.classrooms.map((c) => {
+            const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
+            const pct = Math.min(100, Math.round((c.presentCount / Math.max(1, cap)) * 100));
+            const headroom = Math.max(0, cap - c.presentCount);
+            return `
+              <button type="button" class="room-card" data-quick-room="${c.id}">
+                <div class="room-card-top">
+                  <div>
+                    <span class="room-code-pill">${c.id}</span>
+                    <div class="room-card-name">${esc(c.name)}</div>
+                    <div class="room-card-meta">${esc(c.ageLabel || c.ageBand || "")} · ${esc(c.teacher || c.leadTeacher || "")}</div>
                   </div>
+                  <span class="room-card-open">Open →</span>
                 </div>
-                <span class="mono" style="font-size:11px;color:var(--accent-text)">Inspect →</span>
-              </button>
-            `).join("")}
-          </div>
-        </div>
-      </div>
 
-      ${renderTelemetryTable(activeStudents, true)}
+                <div class="room-card-count">
+                  <div class="room-card-num">${c.presentCount} <span>/ ${cap} present</span></div>
+                  <span style="font-size:12px;font-weight:600;color:var(--ok)">${c.staffCount} staff</span>
+                </div>
+
+                <div class="room-progress-track">
+                  <div class="room-progress-fill" style="width:${pct}%"></div>
+                </div>
+
+                <div class="room-card-foot">
+                  <span>✓ Within TN ratio</span>
+                  <span>${headroom} open ${headroom === 1 ? "seat" : "seats"}</span>
+                </div>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </section>
+
+      ${state.adminShowInsights ? `
+        <section class="insights-drawer" aria-label="Director Insights">
+          <div class="insights-header">
+            <div>
+              <div class="kicker">Director Insights</div>
+              <div class="panel-title">Academy Health &amp; Support Watchlist</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-hide-admin-insights">Collapse ▴</button>
+          </div>
+          ${executiveStrip}
+          ${watchlist.length ? `
+            <div class="panel" style="margin-top:4px">
+              <div class="panel-head">
+                <div>
+                  <div class="kicker">Extra Support Check-Ins</div>
+                  <div class="panel-title">Children to Check In On (${watchlist.length})</div>
+                </div>
+              </div>
+              <div class="student-cards-grid">
+                ${watchlist.map((s) => `
+                  <button type="button" class="demo-card" data-open-spotlight="${s.id}" style="padding:12px 14px">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                      ${miniAvatar(s.avatar, s.name, "sz-44")}
+                      <div style="min-width:0;text-align:left">
+                        <div style="font-weight:700;font-size:13px">${esc(s.name)} <span style="color:var(--text-muted);font-weight:500">(${s.classroomId})</span></div>
+                        <div style="font-size:11.5px;color:var(--warn)">${esc(s.kpi.domainBalanceLabel)} · Progress ${s.kpi.masteryIndex}%</div>
+                      </div>
+                    </div>
+                    <span style="font-size:12px;font-weight:600;color:var(--accent-text)">Open →</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </section>
+      ` : ""}
     `;
   }
-
 
   // ==========================================================================
   // ADMIN · LIVE CLASSROOM VIEW (opened by View Room → and C1–C5 Quick Room Jump)
@@ -3408,7 +3596,7 @@
     });
     const quick = document.getElementById("btn-topbar-photo");
     if (quick) quick.onclick = () => {
-      state.teacherTab = "classroom"; state.photoScrollPending = true; state.mobileNavOpen = false; render();
+      state.teacherTab = "more"; state.teacherMoreSub = "photos"; state.photoScrollPending = true; state.mobileNavOpen = false; render();
     };
     if (state.photoScrollPending) {
       state.photoScrollPending = false;
@@ -3422,71 +3610,45 @@
     const roomStudents = enrolledStudents().filter((s) => s.classroomId === room.id);
     const tm = D.teacherMetricsByRoom[room.id] || D.teacherMetricsByRoom.C4;
     const quietChild = getStudent(tm.quietChildId) || roomStudents[0];
+    const scansLeft = Math.max(0, D.pendingBatchScans.length - state.verifiedScanIds.length);
+    const cap = (room.tnRatioMax || room.maxRatio || 10) * room.staffCount;
 
-    const cockpitStrip = `
-      <div class="grid-4">
+    const insightsCards = `
+      <div class="grid-3">
         <div class="kpi-tile">
           <div class="kpi-top">
-            <span class="kpi-label">Intervention Closure Rate</span>
-            <span class="badge badge-ok">14-Day Rebound</span>
+            <span class="kpi-label">14-Day Rebound</span>
+            <span class="badge badge-ok">Support Wins</span>
           </div>
           <div class="kpi-val">${tm.interventionClosurePct}%</div>
-          <div class="kpi-foot"><span>Children rebounded after micro-cue</span></div>
+          <div class="kpi-foot"><span>Children rebounded after quick cues</span></div>
         </div>
 
         <div class="kpi-tile">
           <div class="kpi-top">
-            <span class="kpi-label">Admin Time Reclaimed</span>
+            <span class="kpi-label">Time Saved Weekly</span>
             <span class="badge badge-aurora">QR Batch Scan</span>
           </div>
           <div class="kpi-val">${tm.adminHoursReclaimed} <span style="font-size:14px;color:var(--text-muted)">hrs/wk</span></div>
-          <div class="kpi-foot"><span>Zero manual assessment typing</span></div>
-        </div>
-
-        <div class="kpi-tile" style="border-color:rgba(245,158,11,0.32)">
-          <div class="kpi-top">
-            <span class="kpi-label">Quiet-Child Equity Check</span>
-            <span class="badge badge-warn">${tm.quietChildDays}d Since Win</span>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0">
-              ${miniAvatar(quietChild.avatar, quietChild.name, "sz-44")}
-              <div style="min-width:0">
-                <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(quietChild.name.split(" ")[0])}</div>
-                <div style="font-size:10.5px;color:var(--text-muted)">Due for a Joy note</div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary btn-xs" data-care="${quietChild.id}|Joy">Log Joy</button>
-          </div>
+          <div class="kpi-foot"><span>Less paperwork, more classroom time</span></div>
         </div>
 
         <div class="kpi-tile">
           <div class="kpi-top">
-            <span class="kpi-label">Classroom Resilience</span>
+            <span class="kpi-label">Connection Status</span>
             <span class="badge ${state.offlineMode?'badge-warn':'badge-ok'}">${state.offlineMode?'Offline':'Online'}</span>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
-            <span style="font-size:12px;color:var(--text-secondary)">${state.offlineMode ? state.offlineQueue.length + " queued logs" : "Instant parent sync"}</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+            <span style="font-size:12.5px;color:var(--text-secondary)">${state.offlineMode ? state.offlineQueue.length + " queued logs" : "Instant family sync"}</span>
             <button type="button" class="btn btn-secondary btn-xs" id="btn-toggle-offline">${state.offlineMode ? "Reconnect" : "Test Offline"}</button>
           </div>
         </div>
       </div>
     `;
 
-    if (state.teacherTab === "photos") {
-      return cockpitStrip + renderTeacherPhotoStudio();
-    }
-    if (state.teacherTab === "worksheets") {
-      return renderWorksheetsHub("teacher");
-    }
-
-    if (state.teacherTab === "kpis") {
-      return cockpitStrip + renderTelemetryTable(roomStudents, false);
-    }
-
-    if (state.teacherTab === "floater") {
+    function renderTeacherFloaterSub() {
       const fKids = state.floaterRoomFilter === "ALL" ? state.students : state.students.filter((s) => s.classroomId === state.floaterRoomFilter);
-      return cockpitStrip + `
+      return `
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -3521,8 +3683,9 @@
       `;
     }
 
-    if (state.teacherTab === "scan") {
-      return cockpitStrip + `
+
+    function renderTeacherScanSub() {
+      return `
         <div class="panel panel-glow">
           <div class="panel-head">
             <div>
@@ -3565,108 +3728,245 @@
     }
 
     // Default Teacher Classroom Cockpit
-    const roomSwitcherBar = `
-      <section class="teacher-room-switcher" aria-label="Classroom Switcher">
-        <div>
-          <div class="kicker" style="margin-bottom:2px">Live Attendance &amp; Homeroom Cockpit</div>
-          <div style="font-size:13px;font-weight:700;color:var(--text)">Switch Classroom (C1–C5) · <span style="color:var(--text-muted);font-weight:500">${esc(room.name)} · ${room.presentCount}/${(room.tnRatioMax || 10) * room.staffCount} present</span></div>
+
+
+    // Tab 2: Students
+    if (state.teacherTab === "students") {
+      return renderTelemetryTable(roomStudents, false);
+    }
+
+    // Tab 3: This Week (This week's pack up front + toggle to Browse Full 750-sheet Library)
+    if (state.teacherTab === "week") {
+      const cur = D.curriculum || { liveWeeks: [1], totalLiveSheets: 750, weeks: [] };
+      const wkObj = (cur.weeks || []).find((w) => w.week === 1) || { week: 1, theme: "Seeds & Sprouts", emoji: "🌱", verse: "", focus: [] };
+      const todaySheets = [
+        getWorksheetMeta(1, room.id, 1, "literacy"),
+        getWorksheetMeta(1, room.id, 1, "math"),
+        getWorksheetMeta(1, room.id, 1, "discovery"),
+        getWorksheetMeta(1, room.id, 2, "literacy"),
+        getWorksheetMeta(1, room.id, 2, "math"),
+        getWorksheetMeta(1, room.id, 2, "discovery")
+      ];
+      return `
+        <section class="today-hero">
+          <div>
+            <div class="today-eyebrow">This Week · ${room.id} ${esc(room.name)}</div>
+            <h1 class="today-title">${esc(wkObj.emoji || "🌱")} Week ${wkObj.week}: ${esc(wkObj.theme)}</h1>
+            <div class="today-sub">Ready-to-print sheets for your room this week. No digging through folders needed.</div>
+          </div>
+          <div class="today-actions">
+            <button type="button" class="btn btn-primary" data-ws-preview="${todaySheets[0].week}|${todaySheets[0].roomId}|${todaySheets[0].day}|${todaySheets[0].subjKey}">Preview Today's Sheet</button>
+            <button type="button" class="btn btn-secondary" data-ws-compare="1|1|literacy">Compare C1 → C5</button>
+          </div>
+        </section>
+
+        <section class="week-pack-grid">
+          ${todaySheets.map((card) => `
+            <div class="week-pack-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span class="badge badge-ok">Day ${card.day} · ${esc(card.subjectLabel)}</span>
+                <span style="font-size:11.5px;color:var(--text-muted)">${room.id}</span>
+              </div>
+              <div style="font-size:15.5px;font-weight:700;color:var(--text);line-height:1.3">${esc(card.title)}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);line-height:1.45">${esc(card.focus || wkObj.theme)}</div>
+              <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px">
+                <button type="button" class="btn btn-primary btn-sm" style="flex:1" data-ws-preview="${card.week}|${card.roomId}|${card.day}|${card.subjKey}">Open &amp; Print</button>
+              </div>
+            </div>
+          `).join("")}
+        </section>
+
+        <section class="library-toggle-banner">
+          <div>
+            <div style="font-size:15px;font-weight:700;color:var(--text)">Need another week, classroom, or subject?</div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">Browse all ${(cur.totalLiveSheets || 750).toLocaleString()} live master sheets across Weeks 1–52.</div>
+          </div>
+          <button type="button" class="btn ${state.teacherShowFullLibrary ? 'btn-secondary' : 'btn-primary'}" id="btn-toggle-full-library">
+            ${state.teacherShowFullLibrary ? "Hide Full Library ▴" : "Browse Full Library (" + (cur.totalLiveSheets || 750) + " sheets) ▾"}
+          </button>
+        </section>
+
+        ${state.teacherShowFullLibrary ? renderWorksheetsHub("teacher") : ""}
+      `;
+    }
+
+    // Tab 4: More (Photo Moments | 2:30 PM Batch Scan | Floater Mode)
+    if (state.teacherTab === "more") {
+      const sub = state.teacherMoreSub || "photos";
+      const subBar = `
+        <div class="subnav-bar">
+          <div>
+            <h1 class="today-title" style="font-size:23px">Classroom Tools</h1>
+            <div class="today-sub" style="margin-top:3px">Share photos with families, verify 2:30 PM sheets, or switch to Floater Mode.</div>
+          </div>
+          <div class="subnav-pills" role="tablist" aria-label="Teacher tools">
+            <button type="button" class="subnav-pill ${sub==='photos'?'active':''}" data-teacher-more-sub="photos">Photo Moments</button>
+            <button type="button" class="subnav-pill ${sub==='scan'?'active':''}" data-teacher-more-sub="scan">
+              2:30 PM Batch Scan ${scansLeft > 0 ? '<span class="nav-badge-alert">' + scansLeft + '</span>' : ''}
+            </button>
+            <button type="button" class="subnav-pill ${sub==='floater'?'active':''}" data-teacher-more-sub="floater">Floater Mode</button>
+          </div>
         </div>
-        <div class="room-switch-pills" role="group" aria-label="Select classroom">
-          ${state.classrooms.map((c) => {
-            const cap = (c.tnRatioMax || 10) * c.staffCount;
-            return `<button type="button" class="room-pill-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}"><span>${c.id}</span><span class="room-pill-count">${c.presentCount}/${cap}</span></button>`;
-          }).join("")}
+      `;
+      const body = sub === "scan"
+        ? renderTeacherScanSub()
+        : sub === "floater"
+        ? renderTeacherFloaterSub()
+        : renderTeacherPhotoStudio();
+      return subBar + body;
+    }
+
+    // Tab 1 (Default): Calm Today-First Teacher Classroom View
+    return `
+      <section class="today-hero">
+        <div>
+          <div class="today-eyebrow">${esc(formatTodayLabel())} · My Classroom</div>
+          <h1 class="today-title">${room.id} · ${esc(room.name)}</h1>
+          <div class="today-sub">${room.presentCount} of ${cap} children here · ${esc(room.ageLabel || room.ageBand || "")} · Ratio within TN DHS limit</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+          <div class="room-switch-pills" role="group" aria-label="Switch classroom">
+            ${state.classrooms.map((c) => {
+              const cCap = (c.tnRatioMax || 10) * c.staffCount;
+              return `<button type="button" class="room-pill-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}"><span>${c.id}</span><span class="room-pill-count">${c.presentCount}/${cCap}</span></button>`;
+            }).join("")}
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-teacher-insights">${state.teacherShowInsights ? "Hide Classroom Insights ▴" : "Classroom Insights ▾"}</button>
         </div>
       </section>
-    `;
 
-    return cockpitStrip + roomSwitcherBar + `
-      <div class="grid-12">
-        <div class="panel span-8">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">${room.id} · ${esc(room.name)} (${esc((room.ageLabel || room.ageBand || ''))})</div>
-              <div class="panel-title">Today's Attendance &amp; Classroom Roster (${roomStudents.length})</div>
-              <div class="panel-sub">Tap Check In as children arrive — updates ratios &amp; Parent Portal immediately</div>
+      <section class="quick-actions-grid" aria-label="Quick Classroom Actions">
+        <button type="button" class="quick-action-btn" id="btn-scroll-roster">
+          <span class="quick-action-icon">✓</span>
+          <div>
+            <div class="quick-action-title">Check-In</div>
+            <div class="quick-action-sub">${roomStudents.length} kids in ${room.id}</div>
+          </div>
+        </button>
+
+        <button type="button" class="quick-action-btn" data-nav-tab="photos">
+          <span class="quick-action-icon">📷</span>
+          <div>
+            <div class="quick-action-title">Share Photo</div>
+            <div class="quick-action-sub">Send moment to families</div>
+          </div>
+        </button>
+
+        <button type="button" class="quick-action-btn" data-nav-tab="scan">
+          <span class="quick-action-icon">⊞</span>
+          <div>
+            <div class="quick-action-title">2:30 PM Scan</div>
+            <div class="quick-action-sub">${scansLeft > 0 ? scansLeft + " sheets to verify" : "All caught up ✓"}</div>
+          </div>
+        </button>
+
+        <button type="button" class="quick-action-btn" data-nav-tab="week">
+          <span class="quick-action-icon">🖨</span>
+          <div>
+            <div class="quick-action-title">Print Today</div>
+            <div class="quick-action-sub">This week's room pack</div>
+          </div>
+        </button>
+      </section>
+
+      <section class="nudge-card" aria-label="Up Next and Gentle Nudge">
+        <div class="nudge-pane">
+          <div style="min-width:0">
+            <div class="kicker">Up Next · 30s Sensory Ritual</div>
+            <div style="font-size:15px;font-weight:700;color:var(--text);margin-top:3px">Warm Palms &amp; Sprout Stretch</div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px">Rub palms briskly for 10s, rest gently over eyes, then reach high before table sheets.</div>
+          </div>
+          <button type="button" class="btn ${state.ritualLoggedByRoom[room.id] ? 'btn-secondary' : 'btn-primary'} btn-sm" id="btn-log-ritual" style="white-space:nowrap">
+            ${state.ritualLoggedByRoom[room.id] ? '✓ Done ' + esc(state.ritualLoggedByRoom[room.id]) : 'Mark Done'}
+          </button>
+        </div>
+
+        ${quietChild ? `
+          <div class="nudge-pane">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0">
+              ${miniAvatar(quietChild.avatar, quietChild.name, "sz-44")}
+              <div style="min-width:0">
+                <div class="kicker" style="color:var(--warn)">Gentle Joy Nudge</div>
+                <div style="font-size:14.5px;font-weight:700;color:var(--text);margin-top:2px">${esc(quietChild.name.split(" ")[0])} hasn't had a Joy note in ${tm.quietChildDays} days</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Send a quick win to celebrate them today.</div>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn-rn-quick" data-open-rn-modal="${room.id}">+ Log Incident / Med</button>
-              <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan" style="min-height:44px">2:30 PM Batch Scan →</button>
+            <button type="button" class="btn btn-primary btn-sm" data-care="${quietChild.id}|Joy" style="white-space:nowrap">Log Joy ★</button>
+          </div>
+        ` : ""}
+      </section>
+
+      ${state.teacherShowInsights ? `
+        <section class="insights-drawer" aria-label="Classroom Insights">
+          <div class="insights-header">
+            <div>
+              <div class="kicker">Classroom Insights</div>
+              <div class="panel-title">Weekly Pulse &amp; Coaching Cues</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-xs" id="btn-hide-teacher-insights">Collapse ▴</button>
+          </div>
+          ${insightsCards}
+          <div class="grid-3" style="font-size:12.5px;color:var(--text-secondary)">
+            <div style="padding:12px 14px;border-radius:12px;background:var(--surface-solid);border:1px solid var(--border)">
+              <strong style="color:var(--ok)">1. Pencil Grip +10%:</strong> Tripod grip held steady across 88% of Pre-K sheets.
+            </div>
+            <div style="padding:12px 14px;border-radius:12px;background:var(--surface-solid);border:1px solid var(--border)">
+              <strong style="color:var(--info)">2. Counting Bridge:</strong> Pair wooden line-up tray for Liam W. on counts 7–10.
+            </div>
+            <div style="padding:12px 14px;border-radius:12px;background:var(--surface-solid);border:1px solid var(--border)">
+              <strong style="color:var(--warn)">3. Joy Check-In:</strong> Celebrate ${quietChild ? esc(quietChild.name.split(" ")[0]) : "every child"} with a quick note today.
             </div>
           </div>
+        </section>
+      ` : ""}
 
-          <div class="grid-2">
-            ${roomStudents.map((s) => `
-              <div class="roster-card">
+      <section class="panel" id="teacher-roster-section">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">${room.id} · ${esc(room.name)}</div>
+            <div class="panel-title">Today's Classroom Roster (${roomStudents.length})</div>
+            <div class="panel-sub">Tap Check In when a child arrives — updates ratios and the Family Portal right away.</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-open-rn-modal="${room.id}">+ Log Incident / Med</button>
+        </div>
+
+        <div class="grid-2">
+          ${roomStudents.map((s) => {
+            const all = commentsFor(s, "staff");
+            return `
+              <div class="roster-card-clean">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                   <button type="button" data-open-spotlight="${s.id}" style="display:flex;align-items:center;gap:11px;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left;min-width:0">
                     ${miniAvatar(s.avatar, s.name, "sz-52")}
                     <div style="min-width:0">
-                      <div style="font-weight:700;font-size:14px;color:var(--text)">${esc(s.name)}</div>
-                      <div style="font-size:11px;color:var(--text-muted)">${esc(s.age)} · ${esc(s.lastCare)}</div>
+                      <div style="font-weight:700;font-size:15px;color:var(--text)">${esc(s.name)}</div>
+                      <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(s.age)} · ${esc(s.lastCare)}</div>
                     </div>
                   </button>
-                  <button type="button" data-open-spotlight="${s.id}" style="background:none;border:none;padding:0;cursor:pointer" title="Open Individual KPI Spotlight">
-                    ${renderKpiRing(s.kpi.masteryIndex, 48)}
-                  </button>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                    ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
+                    <button type="button" class="btn btn-ghost btn-xs" data-open-spotlight="${s.id}">Profile →</button>
+                  </div>
                 </div>
 
                 ${renderAttendanceBar(s)}
 
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                  ${readinessBadge(s.kpi.readiness)}
-                  <span class="badge badge-neutral">Streak ${s.kpi.qrStreak}d</span>
-                  <span class="badge badge-neutral">Balance ${s.kpi.domainBalance}</span>
-                  ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
-                </div>
-
-                ${(() => { const all = commentsFor(s, "staff"); const lw = all.find((c) => c.category === "Win / Joy") || all[0]; return `
-                <div class="card-win-row">
-                  ${lw ? `<div class="card-latest-win"><span class="badge ${catBadgeClass(lw.category)}" style="margin-right:4px">${esc(catLabel(lw.category))}</span><span class="mono hist-stamp">${esc(lw.timestamp)}</span><div class="card-latest-text">${esc(lw.text)}</div></div>` : ''}
-                  <button type="button" class="hist-pill" data-open-history="${s.id}">View ${all.length} past note${all.length === 1 ? '' : 's'} →</button>
-                </div>`; })()}
-
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <div class="roster-card-actions">
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Meal">Meal</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Nap">Nap</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Potty">Potty</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Joy">Joy ★</button>
                   <button type="button" class="btn btn-ghost btn-xs" data-open-release="${s.id}">Release</button>
+                  <button type="button" class="btn btn-ghost btn-xs" data-open-history="${s.id}" style="margin-left:auto">Notes (${all.length})</button>
                 </div>
               </div>
-            `).join("")}
-          </div>
+            `;
+          }).join("")}
         </div>
+      </section>
 
-        <div class="span-4" style="display:flex;flex-direction:column;gap:14px">
-          <div class="panel panel-glow">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <div class="kicker">Today's 30-Second Sensory Ritual</div>
-              ${state.ritualLoggedByRoom[room.id] ? '<span class="badge badge-ok">✓ Logged ' + esc(state.ritualLoggedByRoom[room.id]) + '</span>' : ''}
-            </div>
-            <div class="panel-title" style="margin-top:4px">Warm Palms &amp; Sprout Stretch</div>
-            <p style="font-size:12px;color:var(--text-secondary);margin:6px 0 10px">Rub palms briskly for 10 seconds, press gently over eyes, then reach high like a growing sprout before table sheets.</p>
-            <button type="button" class="btn ${state.ritualLoggedByRoom[room.id] ? 'btn-secondary' : 'btn-primary'} btn-sm" id="btn-log-ritual" style="width:100%">${state.ritualLoggedByRoom[room.id] ? '✓ Ritual Logged · Log Again' : 'Log 30s Ritual Complete'}</button>
-          </div>
-
-          <div class="panel">
-            <div class="kicker">Top 3 Classroom Takeaways</div>
-            <div class="panel-title" style="margin:4px 0 10px">Actionable Coaching Cues</div>
-            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-secondary)">
-              <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
-                <strong style="color:var(--ok)">1. Baseline Control +10%:</strong> Tripod grip held steady across 88% of Pre-K sheets.
-              </div>
-              <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
-                <strong style="color:var(--info)">2. Ten-Frame Bridge:</strong> Pair wooden line-up tray for Liam W. on counts 7–10.
-              </div>
-              <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
-                <strong style="color:var(--warn)">3. Equity Check:</strong> Celebrate Elijah B. with an individual Joy note today.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    ` + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
+      ${renderRnWellnessPanel(room.id)}
+    `;
   }
 
   // ==========================================================================
@@ -3929,12 +4229,9 @@
       ${renderParentRnBanner(child)}
     `;
 
-    if (state.parentTab === "billing") {
-      return hero + renderParentBillingTab(child);
-    }
 
-    if (state.parentTab === "privacy") {
-      return hero + `
+    function renderParentPrivacySub() {
+      return `
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -3964,171 +4261,54 @@
       `;
     }
 
-    if (state.parentTab === "care") {
-      const msgs = parentThreadFor(child);
-      const comp = ensureChildCompliance(child);
+
+
+    // Tab 3: Billing & Settings (Tuition & Billing | Privacy & Consent)
+    if (state.parentTab === "account") {
+      const sub = state.parentAccountSub || "billing";
       return hero + `
-        <section class="panel" style="margin-bottom:16px">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">Authorized Pickup &amp; Family Kiosk Security</div>
-              <div class="panel-title">Pickup Roster &amp; 4-Digit Kiosk PIN</div>
-              <div class="panel-sub">Share your 4-digit PIN only with approved pickup adults</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ${esc(comp.kioskPin)}</span>
-            </div>
+        <div class="subnav-bar">
+          <div>
+            <h2 style="font-size:20px;font-weight:700;color:var(--text);margin:0">Billing &amp; Settings</h2>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">Manage tuition, receipts, and family sharing preferences.</div>
           </div>
-          <div class="grid-2" style="margin-bottom:12px">
-            ${(comp.authorizedPickups || []).map((pk) => `
-              <div class="switch-row" style="padding:10px 14px">
-                <div style="display:flex;align-items:center;gap:10px">
-                  <div class="pickup-avatar">${esc(pk.initials)}</div>
-                  <div>
-                    <div style="font-weight:700;font-size:13.5px">${esc(pk.name)}</div>
-                    <div style="font-size:12px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
-                  </div>
-                </div>
-                <span class="badge badge-sprout">ID Verified</span>
+          <div class="subnav-pills" role="tablist" aria-label="Billing & Settings">
+            <button type="button" class="subnav-pill ${sub==='billing'?'active':''}" data-parent-account-sub="billing">Tuition &amp; Billing</button>
+            <button type="button" class="subnav-pill ${sub==='privacy'?'active':''}" data-parent-account-sub="privacy">Privacy &amp; Consent</button>
+          </div>
+        </div>
+      ` + (sub === "privacy" ? renderParentPrivacySub() : renderParentBillingTab(child));
+    }
+
+    // Tab 2: Growth (Calm Progress Highlights + 5-Axis Radar + Growth Trajectory + Then vs. Now Keepsake)
+    if (state.parentTab === "growth") {
+      return hero + `
+        <section class="parent-growth-strip" aria-label="Progress Highlights">
+          <div class="growth-pill-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div>
+                <div class="kicker">Overall Progress</div>
+                <div style="font-family:var(--font-serif);font-size:28px;font-weight:600;color:var(--text);margin-top:4px">${k.masteryIndex}%</div>
+                <div style="font-size:12px;color:var(--ok);font-weight:600;margin-top:2px">${esc(k.masteryDelta)} over 30 days</div>
               </div>
-            `).join("")}
+              ${renderKpiRing(k.masteryIndex, 56)}
+            </div>
           </div>
-          <form id="parent-add-pickup-form" style="display:flex;gap:8px;flex-wrap:wrap">
-            <input id="parent-pickup-name" class="input" style="flex:1;min-width:170px;min-height:44px" placeholder="Add authorized adult name..." required />
-            <input id="parent-pickup-rel" class="input" style="width:150px;min-height:44px" placeholder="Relationship (e.g. Grandma)" />
-            <input id="parent-pickup-phone" class="input" style="width:150px;min-height:44px" placeholder="(615) 555-0199" />
-            <button type="submit" class="btn-sprout" style="min-height:44px">+ Add Pickup</button>
-          </form>
+
+          <div class="growth-pill-card">
+            <div class="kicker">Learning Streak</div>
+            <div style="font-family:var(--font-serif);font-size:28px;font-weight:600;color:var(--text);margin-top:4px">${k.qrStreak} days</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${k.attendance}% on-time · ${k.qrCompletion}% sheets complete</div>
+          </div>
+
+          <div class="growth-pill-card">
+            <div class="kicker">Home Nights This Week</div>
+            <div style="font-family:var(--font-serif);font-size:28px;font-weight:600;color:var(--text);margin-top:4px">${Math.min(5, k.homeEngagement + (state.homeDoneByChild[child.id] ? 1 : 0))} / 5</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(k.homeSchoolLift)} faster progress on active weeks</div>
+          </div>
         </section>
-        <div class="grid-12">
-          <div class="panel span-6">
-            <div class="panel-head">
-              <div>
-                <div class="kicker">Today's Rhythm</div>
-                <div class="panel-title">Care &amp; Sensory Timeline</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:9px">
-              ${(child.careTimeline || []).map((ev) => `
-                <div class="switch-row" style="align-items:flex-start">
-                  <div>
-                    <div style="font-weight:700;font-size:12.5px">${esc(ev.type)}</div>
-                    <div style="font-size:12px;color:var(--text-secondary)">${esc(ev.note)}</div>
-                  </div>
-                  <span class="mono" style="font-size:11px;color:var(--text-muted);flex-shrink:0">${esc(ev.time)}</span>
-                </div>
-              `).join("")}
-            </div>
-          </div>
 
-          <div class="panel span-6">
-            <div class="panel-head">
-              <div>
-                <div class="kicker">Direct Line</div>
-                <div class="panel-title">Message ${esc(room ? (room.teacher || room.leadTeacher || 'Lead Teacher') : "Lead Teacher")}</div>
-              </div>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-              ${msgs.map((m) => `
-                <div style="padding:10px 12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border)">
-                  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:3px">
-                    <strong style="color:var(--text)">${esc(m.sender)}</strong><span class="mono">${esc(m.time)}</span>
-                  </div>
-                  <div style="font-size:12.5px">${esc(m.text)}</div>
-                </div>
-              `).join("")}
-            </div>
-            <form id="parent-msg-form" style="display:flex;gap:8px">
-              <input id="parent-msg-input" class="input" style="flex:1" value="${esc(state.parentMsgDraft)}" placeholder="Write a quick note for ${esc(child.name.split(' ')[0])}'s teacher..." aria-label="Message teacher"/>
-              <button type="submit" class="btn btn-primary">Send</button>
-            </form>
-          </div>
-        </div>
-
-        ${renderParentHistoryPanel(child, false)}
-      `;
-    }
-
-    if (state.parentTab === "keepsakes") {
-      return hero + `
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">6-Week Visual Comparison</div>
-              <div class="panel-title">Then vs. Now Keepsake · ${esc(child.name.split(" ")[0])}</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <span class="badge badge-ok">Visible Progress</span>
-              ${state.parentConsent.completedWork ? '<button type="button" class="btn btn-primary btn-xs" data-open-modal="print-keepsake">Print Completed Keepsake</button>' : ''}
-            </div>
-          </div>
-          ${state.parentConsent.completedWork ? `
-            <div class="grid-2">
-              <div class="roster-card">
-                <div class="kicker">${esc(child.thenNow.thenLabel)}</div>
-                ${renderChildWorksheetSvg(child, "then")}
-                <p style="font-size:12.5px;color:var(--text-secondary)">${esc(child.thenNow.thenCaption)}</p>
-              </div>
-              <div class="roster-card" style="border-color:rgba(16,245,160,0.35)">
-                <div class="kicker">${esc(child.thenNow.nowLabel)}</div>
-                ${renderChildWorksheetSvg(child, "now")}
-                <p style="font-size:12.5px;color:var(--text)">${esc(child.thenNow.nowCaption)}</p>
-              </div>
-            </div>
-          ` : `
-            <div style="padding:20px;text-align:center;color:var(--text-muted)">Completed classroom work is currently hidden by your Privacy &amp; Consent settings.</div>
-          `}
-        </div>
-      `;
-    }
-
-    // Default Parent Growth Intelligence Dashboard
-    return hero + renderParentMoments(child) + `
-      <!-- 6 Executive Individual Child KPI Tiles -->
-      <div class="grid-3">
-        <div class="kpi-tile">
-          <div class="kpi-top"><span class="kpi-label">Mastery Index</span><span class="badge badge-ok">${esc(k.masteryDelta)} (30d)</span></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-            <div>
-              <div class="kpi-val">${k.masteryIndex}%</div>
-              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">Velocity ${esc(k.velocity)}</div>
-            </div>
-            ${renderKpiRing(k.masteryIndex, 62)}
-          </div>
-        </div>
-
-        <div class="kpi-tile">
-          <div class="kpi-top"><span class="kpi-label">Domain Balance Index</span><span class="badge badge-aurora">${esc(k.domainBalanceLabel)}</span></div>
-          <div class="kpi-val">${k.domainBalance}<span style="font-size:14px;color:var(--text-muted)">/100</span></div>
-          <div class="kpi-foot"><span>Harmonic balance across all 4 domains</span></div>
-        </div>
-
-        <div class="kpi-tile">
-          <div class="kpi-top"><span class="kpi-label">Home-to-School Lift</span><span class="badge badge-ok">Verified Lift</span></div>
-          <div class="kpi-val grad-text">${esc(k.homeSchoolLift)}</div>
-          <div class="kpi-foot"><span>Faster mastery on Tonight-at-Home weeks</span></div>
-        </div>
-
-        <div class="kpi-tile">
-          <div class="kpi-top"><span class="kpi-label">Next-Stage Readiness</span><span class="badge badge-info">${esc(k.nextStageLabel)}</span></div>
-          <div class="kpi-val">${k.nextStageReadiness}%</div>
-          <div class="kpi-foot"><span>Rolling developmental benchmark</span></div>
-        </div>
-
-        <div class="kpi-tile">
-          <div class="kpi-top"><span class="kpi-label">Learning Streak &amp; Attendance</span><span class="badge badge-ok">${k.attendance}% On-Time</span></div>
-          <div class="kpi-val">${k.qrStreak} <span style="font-size:14px;color:var(--text-muted)">days</span></div>
-          <div class="kpi-foot"><span>${k.qrCompletion}% hands-on sheet completion</span></div>
-        </div>
-
-        <div class="kpi-tile">
-          <div class="kpi-top"><span class="kpi-label">Family Home Engagement</span><span class="badge badge-aurora">Kitchen Table</span></div>
-          <div class="kpi-val">${Math.min(5, k.homeEngagement + (state.homeDoneByChild[child.id] ? 1 : 0))} <span style="font-size:14px;color:var(--text-muted)">/ 5 nights</span></div>
-          <div class="kpi-foot"><span>${state.homeDoneByChild[child.id] ? '✓ Tonight completed · ' + esc(state.homeDoneByChild[child.id]) : '2-minute screen-free evening rituals'}</span></div>
-        </div>
-      </div>
-
-      <!-- 5-Axis Radar (Now vs 6 Weeks Ago) + Interactive Growth Trajectory -->
+        <!-- 5-Axis Radar (Now vs 6 Weeks Ago) + Interactive Growth Trajectory -->
       <div class="grid-12">
         <div class="panel panel-glow span-5">
           <div class="panel-head">
@@ -4188,8 +4368,8 @@
       </div>
 
       <!-- Then vs Now Keepsake + Recent Completed Work -->
-      <div class="grid-12">
-        <div class="panel span-7">
+      
+        <div class="panel">
           <div class="panel-head">
             <div>
               <div class="kicker">Visual Proof of Growth</div>
@@ -4215,7 +4395,64 @@
           `}
         </div>
 
-        <div class="panel span-5">
+        
+      `;
+    }
+
+    // Tab 1 (Default): Calm Parent Today Stream (Brightwheel / Procare style)
+    const msgs = parentThreadFor(child);
+    const comp = ensureChildCompliance(child);
+    return hero + `
+      <div class="parent-today-grid">
+        <div class="parent-stream-col">
+          ${renderParentMoments(child)}
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="kicker">Today's Rhythm</div>
+                <div class="panel-title">Care &amp; Sensory Timeline</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px">
+              ${(child.careTimeline || []).map((ev) => `
+                <div class="switch-row" style="align-items:flex-start">
+                  <div>
+                    <div style="font-weight:700;font-size:12.5px">${esc(ev.type)}</div>
+                    <div style="font-size:12px;color:var(--text-secondary)">${esc(ev.note)}</div>
+                  </div>
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);flex-shrink:0">${esc(ev.time)}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          
+        </div>
+        <div class="parent-rail-col">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <div class="kicker">Direct Line</div>
+                <div class="panel-title">Message ${esc(room ? (room.teacher || room.leadTeacher || 'Lead Teacher') : "Lead Teacher")}</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+              ${msgs.map((m) => `
+                <div style="padding:10px 12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border)">
+                  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:3px">
+                    <strong style="color:var(--text)">${esc(m.sender)}</strong><span class="mono">${esc(m.time)}</span>
+                  </div>
+                  <div style="font-size:12.5px">${esc(m.text)}</div>
+                </div>
+              `).join("")}
+            </div>
+            <form id="parent-msg-form" style="display:flex;gap:8px">
+              <input id="parent-msg-input" class="input" style="flex:1" value="${esc(state.parentMsgDraft)}" placeholder="Write a quick note for ${esc(child.name.split(' ')[0])}'s teacher..." aria-label="Message teacher"/>
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+          </div>
+
+          <div class="panel">
           <div class="panel-head">
             <div>
               <div class="kicker">Tonight at Home</div>
@@ -4231,16 +4468,48 @@
             <strong style="color:var(--accent-text)">Rooted Calm Moment:</strong> ${esc(child.tonightAtHome.rootedMoment)}
           </div>
         </div>
+      
+          <section class="panel" >
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Authorized Pickup &amp; Family Kiosk Security</div>
+              <div class="panel-title">Pickup Roster &amp; 4-Digit Kiosk PIN</div>
+              <div class="panel-sub">Share your 4-digit PIN only with approved pickup adults</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ${esc(comp.kioskPin)}</span>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom:12px">
+            ${(comp.authorizedPickups || []).map((pk) => `
+              <div class="switch-row" style="padding:10px 14px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="pickup-avatar">${esc(pk.initials)}</div>
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px">${esc(pk.name)}</div>
+                    <div style="font-size:12px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
+                  </div>
+                </div>
+                <span class="badge badge-sprout">ID Verified</span>
+              </div>
+            `).join("")}
+          </div>
+          <form id="parent-add-pickup-form" style="display:flex;gap:8px;flex-wrap:wrap">
+            <input id="parent-pickup-name" class="input" style="flex:1;min-width:170px;min-height:44px" placeholder="Add authorized adult name..." required />
+            <input id="parent-pickup-rel" class="input" style="width:150px;min-height:44px" placeholder="Relationship (e.g. Grandma)" />
+            <input id="parent-pickup-phone" class="input" style="width:150px;min-height:44px" placeholder="(615) 555-0199" />
+            <button type="submit" class="btn-sprout" style="min-height:44px">+ Add Pickup</button>
+          </form>
+        </section>
+        
+        </div>
       </div>
-
-      ${renderParentHistoryPanel(child, true)}
     `;
   }
 
   // ==========================================================================
-  // INDIVIDUAL CHILD KPI SPOTLIGHT SLIDE-OVER DRAWER (ADMIN & TEACHER)
+  // INDIVIDUAL CHILD PROGRESS SPOTLIGHT DRAWER
   // ==========================================================================
-
   function renderSpotlightDrawer() {
     const root = document.getElementById("drawer-root");
     if (!root) return;
@@ -5017,7 +5286,9 @@
 
   function currentViewKey() {
     if (!state.signedIn) return "signin";
-    return state.role + ":" + (state.role === "admin" ? state.adminTab + ":" + (state.adminRoomView || "") : state.role === "teacher" ? state.teacherTab : state.parentTab);
+    if (state.role === "admin") return "admin:" + state.adminTab + ":" + state.adminFamiliesSub + ":" + state.adminToolsSub + ":" + (state.adminRoomView || "");
+    if (state.role === "teacher") return "teacher:" + state.teacherTab + ":" + state.teacherMoreSub + ":" + state.teacherRoomId;
+    return "parent:" + state.parentTab + ":" + state.parentAccountSub + ":" + state.parentChildId;
   }
 
   function render() {
@@ -5131,18 +5402,47 @@
     document.querySelectorAll("[data-nav-tab]").forEach((b) => {
       b.onclick = () => {
         const t = b.getAttribute("data-nav-tab");
-        if (state.role === "admin") { state.adminTab = t; state.adminRoomView = null; }
-        else if (state.role === "teacher") { state.teacherTab = t; if (t === "photos") state.photoScrollPending = true; }
-        else { state.parentTab = t; state.historyShowAll = false; }
+        navigateToTab(state.role, t);
         state.mobileNavOpen = false;
         render();
       };
     });
 
+    document.querySelectorAll("[data-admin-families-sub]").forEach((b) => {
+      b.onclick = () => { state.adminFamiliesSub = b.getAttribute("data-admin-families-sub"); render(); };
+    });
+    document.querySelectorAll("[data-admin-tools-sub]").forEach((b) => {
+      b.onclick = () => { state.adminToolsSub = b.getAttribute("data-admin-tools-sub"); render(); };
+    });
+    document.querySelectorAll("[data-teacher-more-sub]").forEach((b) => {
+      b.onclick = () => { state.teacherMoreSub = b.getAttribute("data-teacher-more-sub"); render(); };
+    });
+    document.querySelectorAll("[data-parent-account-sub]").forEach((b) => {
+      b.onclick = () => { state.parentAccountSub = b.getAttribute("data-parent-account-sub"); render(); };
+    });
+    document.querySelectorAll("[data-dir-view]").forEach((b) => {
+      b.onclick = () => { state.studentDirView = b.getAttribute("data-dir-view"); render(); };
+    });
+    const toggleAdminIns = document.getElementById("btn-toggle-admin-insights");
+    if (toggleAdminIns) toggleAdminIns.onclick = () => { state.adminShowInsights = !state.adminShowInsights; render(); };
+    const hideAdminIns = document.getElementById("btn-hide-admin-insights");
+    if (hideAdminIns) hideAdminIns.onclick = () => { state.adminShowInsights = false; render(); };
+    const toggleTeacherIns = document.getElementById("btn-toggle-teacher-insights");
+    if (toggleTeacherIns) toggleTeacherIns.onclick = () => { state.teacherShowInsights = !state.teacherShowInsights; render(); };
+    const hideTeacherIns = document.getElementById("btn-hide-teacher-insights");
+    if (hideTeacherIns) hideTeacherIns.onclick = () => { state.teacherShowInsights = false; render(); };
+    const toggleFullLib = document.getElementById("btn-toggle-full-library");
+    if (toggleFullLib) toggleFullLib.onclick = () => { state.teacherShowFullLibrary = !state.teacherShowFullLibrary; render(); };
+    const scrollRoster = document.getElementById("btn-scroll-roster");
+    if (scrollRoster) scrollRoster.onclick = () => {
+      const el = document.getElementById("teacher-roster-section");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
     document.querySelectorAll("[data-quick-room]").forEach((b) => {
       b.onclick = () => {
         const rm = b.getAttribute("data-quick-room");
-        if (state.role === "teacher") { state.teacherRoomId = rm; if (state.teacherTab === "floater") state.teacherTab = "classroom"; }
+        if (state.role === "teacher") { state.teacherRoomId = rm; if (state.teacherTab === "more" && state.teacherMoreSub === "floater") state.teacherTab = "today"; }
         else {
           if (!state.adminRoomView) state.adminRoomReturnTab = state.adminTab;
           state.adminRoomView = rm;
@@ -5202,7 +5502,7 @@
 
     // Back to Director Command
     document.querySelectorAll("[data-back-director]").forEach((b) => {
-      b.onclick = () => { state.adminRoomView = null; state.adminTab = state.adminRoomReturnTab || "command"; render(); };
+      b.onclick = () => { state.adminRoomView = null; state.adminTab = state.adminRoomReturnTab || "today"; render(); };
     });
 
     // Comment & Win History
@@ -5531,7 +5831,7 @@
     if (goAdminBtn) {
       goAdminBtn.onclick = () => {
         state.modal = null;
-        state.adminTab = "command";
+        state.adminTab = "today";
         state.adminRoomView = null;
         signInAs("director@littleroots.demo");
       };
