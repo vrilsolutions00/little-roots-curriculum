@@ -335,7 +335,7 @@
 
   // ---- Attendance (Check-In / Check-Out) ----
   async function loadAttendance(dateStr) {
-    const targetDate = dateStr || new Date().toISOString().slice(0, 10);
+    const targetDate = dateStr || chicagoToday();
     try {
       const sb = await requireClient();
       const { data, error } = await sb
@@ -354,7 +354,7 @@
   async function checkInChild(childId, classroomId, notes) {
     const sb = await requireClient();
     const { data: userRes } = await sb.auth.getUser();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = chicagoToday();
     const nowIso = new Date().toISOString();
 
     const { data: existing } = await sb
@@ -403,7 +403,7 @@
   async function checkOutChild(childId, verifiedBy, notes) {
     const sb = await requireClient();
     const { data: userRes } = await sb.auth.getUser();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = chicagoToday();
     const nowIso = new Date().toISOString();
 
     const { data: existing } = await sb
@@ -1289,6 +1289,156 @@
     return { links: links.data || [], guardians: guardians.data || [] };
   }
 
+
+  // ==========================================================================
+  // FROST11: family kiosk PINs, permanent pickups, tuition billing, verified
+  // check-out, teacher comments and photo caption/tag edits.
+  // ==========================================================================
+  async function listFamilyKioskPins() {
+    const sb = await requireClient();
+    const { data, error } = await sb.rpc("list_family_kiosk_pins");
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function setFamilyKioskPin(childId, pin) {
+    const sb = await requireClient();
+    const { data, error } = await sb.rpc("set_family_kiosk_pin", { p_child_id: childId, p_pin: String(pin || "").trim() });
+    if (error) throw error;
+    return data;
+  }
+
+  async function checkoutWithKioskPin(childId, pin, pickupPerson, late) {
+    const sb = await requireClient();
+    const { data, error } = await sb.rpc("checkout_with_kiosk_pin", {
+      p_child_id: childId,
+      p_pin: String(pin || "").trim(),
+      p_pickup_person: pickupPerson || "",
+      p_late: !!late,
+      p_late_minutes: 12,
+      p_late_fee_cents: 1200,
+    });
+    if (error) throw error;
+    return data || { ok: false, verified: false };
+  }
+
+  async function loadBillingRows() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("billing").select("*").order("created_at", { ascending: true });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function updateFamilyAutopay(guardianId, enabled, method) {
+    const sb = await requireClient();
+    const patch = { autopay_enabled: !!enabled, updated_at: new Date().toISOString() };
+    if (method) patch.autopay_method = method;
+    let q = sb.from("billing").update(patch).neq("funding_type", "late_pickup_fee");
+    q = guardianId ? q.eq("guardian_id", guardianId) : q;
+    const { data, error } = await q.select("id");
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function loadTeacherComments() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("teacher_comments").select("*").order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function insertTeacherComment(childId, classroomId, entry) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const { data, error } = await sb
+      .from("teacher_comments")
+      .insert({
+        child_id: childId,
+        classroom_id: classroomId || null,
+        author_id: uid,
+        author_name: entry.author || "",
+        category: entry.category || "Win / Joy",
+        body: entry.text || "",
+        visibility: entry.visibility === "staff" ? "staff" : "family",
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function deleteTeacherComment(id) {
+    const sb = await requireClient();
+    const { error } = await sb.from("teacher_comments").delete().eq("id", id);
+    if (error) throw error;
+    return true;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl || "").split(",");
+    const mime = (parts[0].match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+    const bin = atob(parts[1] || "");
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  }
+
+  async function uploadMomentPhoto({ dataUrl, classroomId, caption, tag, isGroupPhoto, taggedChildIds, uploadedByName }) {
+    const sb = await requireClient();
+    const tagged = Array.isArray(taggedChildIds) ? taggedChildIds.filter((x) => isUuid(x)) : [];
+    const lookup = await loadChildren();
+    const taggedKids = lookup.filter((c) => tagged.includes(c.id));
+    const noConsent = taggedKids.filter((c) => c.photo_consent === "none");
+    if (noConsent.length) {
+      throw new Error("Photo consent blocked: " + noConsent.map((c) => c.full_name).join(", ") + " has photo consent set to 'No photos'.");
+    }
+    if (isGroupPhoto && taggedKids.some((c) => c.photo_consent === "family_only")) {
+      throw new Error("Group post blocked: a tagged child is restricted to 'Photos for my family only'.");
+    }
+    const room = classroomId || "C4";
+    const path = room + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+    const { error: upErr } = await sb.storage.from("classroom-photos").upload(path, dataUrlToBlob(dataUrl), { upsert: false, contentType: "image/jpeg" });
+    if (upErr) throw upErr;
+    const { data, error } = await sb
+      .from("photos")
+      .insert({
+        classroom_id: room,
+        storage_path: path,
+        caption: caption || "",
+        moment_tag: tag || null,
+        is_group_photo: !!isGroupPhoto,
+        tagged_child_ids: tagged,
+        uploaded_by_name: uploadedByName || "",
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function updatePhotoDetails(photoId, patch) {
+    const sb = await requireClient();
+    const upd = {};
+    if (patch.caption !== undefined) upd.caption = patch.caption;
+    if (patch.tag !== undefined) upd.moment_tag = patch.tag || null;
+    if (patch.taggedChildIds !== undefined) upd.tagged_child_ids = patch.taggedChildIds;
+    if (patch.isGroupPhoto !== undefined) upd.is_group_photo = !!patch.isGroupPhoto;
+    const { data, error } = await sb.from("photos").update(upd).eq("id", photoId).select("*").single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function deletePhoto(photoId) {
+    const sb = await requireClient();
+    const { data: row } = await sb.from("photos").select("storage_path").eq("id", photoId).maybeSingle();
+    const { error } = await sb.from("photos").delete().eq("id", photoId);
+    if (error) throw error;
+    if (row && row.storage_path && !row.storage_path.startsWith("./") && !row.storage_path.startsWith("http")) {
+      try { await sb.storage.from("classroom-photos").remove([row.storage_path]); } catch (_) {}
+    }
+    return true;
+  }
+
   // ---- Realtime Live Sync ----
   function subscribeLive(onChange, onStatus) {
     const sb = getClient();
@@ -1306,6 +1456,9 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, (p) => onChange("photos", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (p) => onChange("messages", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "authorized_pickups" }, (p) => onChange("authorized_pickups", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "billing" }, (p) => onChange("billing", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "teacher_comments" }, (p) => onChange("teacher_comments", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "family_kiosk_pins" }, (p) => onChange("family_kiosk_pins", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "emergency_alerts" }, (p) => onChange("emergency_alerts", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "emergency_acknowledgements" }, (p) => onChange("emergency_acknowledgements", p))
       .subscribe((status) => {
@@ -1386,5 +1539,16 @@
     readCache,
     writeCache,
     clearCache,
+    listFamilyKioskPins,
+    setFamilyKioskPin,
+    checkoutWithKioskPin,
+    loadBillingRows,
+    updateFamilyAutopay,
+    loadTeacherComments,
+    insertTeacherComment,
+    deleteTeacherComment,
+    uploadMomentPhoto,
+    updatePhotoDetails,
+    deletePhoto,
   };
 })();

@@ -2891,11 +2891,25 @@
     if (cat === "Win / Joy" && st.kpi) st.kpi.daysSinceWin = 0;
     if (cat !== "Coaching") st.lastCare = (cat === "Win / Joy" ? "Joy" : cat) + " · " + entry.timestamp.split(" · ")[1];
     saveCommentStore();
+    if (liveOpsActive() && st.dbId) {
+      const localId = entry.id;
+      const sid = st.id;
+      window.LR_STORE.insertTeacherComment(st.dbId, st.classroomId, entry).then((row) => {
+        if (row && row.id) {
+          const cur = getStudent(sid);
+          const c = cur && (cur.comments || []).find((x) => x.id === localId);
+          if (c) c.id = row.id;
+        }
+      }).catch((err) => toast("Could not save comment to the live database: " + (err.message || err)));
+    }
     return entry;
   }
   function removeComment(studentId, entryId) {
     const st = getStudent(studentId);
     if (!st || !st.comments) return;
+    if (liveOpsActive() && window.LR_STORE.isUuid(entryId)) {
+      window.LR_STORE.deleteTeacherComment(entryId).catch((err) => console.warn("comment delete failed", err));
+    }
     st.comments = st.comments.filter((c) => c.id !== entryId);
     refreshWinState(st);
     saveCommentStore();
@@ -3240,9 +3254,8 @@
           approvedVia: p.approved_via || "Parent Message"
         }));
       // Keep any locally added permanent pickups that are not in the database yet.
-      const localExtra = (comp.authorizedPickups || []).filter((p) => !p.oneDayOnly && !window.LR_STORE.isUuid(p.id) &&
-        !permanent.some((q) => q.name.toLowerCase() === String(p.name || "").toLowerCase()));
-      comp.authorizedPickups = permanent.concat(localExtra, oneDay);
+      // Live mode: the database is the only source of permanent pickups.
+      comp.authorizedPickups = permanent.concat(oneDay);
       const gid = guardianIdForChild(st.dbId);
       if (gid) comp.familyKey = "g-" + gid;
     });
@@ -3485,7 +3498,7 @@
       }));
 
       // Map live photos from Supabase Storage
-      if (photos.length > 0) {
+      if (false && photos.length > 0) {
         state.photos = photos.map((p) => ({
           id: p.id,
           sample: false,
@@ -3504,6 +3517,7 @@
 
       render();
       await refreshLiveOps(true);
+      await refreshLiveRecords();
     } catch (err) {
       console.error("Supabase hydrate error:", err);
     } finally {
@@ -3560,6 +3574,362 @@
       state.loginBusy = false;
       state.loginError = (err && err.message) ? err.message : "Sign-in failed. Check your email and password.";
       render();
+    }
+  }
+
+  // ==========================================================================
+  // FROST11 LIVE RECORDS — family kiosk PINs, tuition billing, RN logs,
+  // teacher comments and photo moments persist in Supabase for signed-in
+  // accounts. Demo Tour (state.liveBackend === false) keeps localStorage.
+  // ==========================================================================
+  let liveRecordsInFlight = false;
+  let livePinByChild = {};
+
+  function chicagoStamp(iso) {
+    if (!iso) return "";
+    try {
+      const d = new Date(iso);
+      const day = d.toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
+      const today = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
+      const t = d.toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
+      return (day === today ? "Today" : day) + " · " + t;
+    } catch (_) { return ""; }
+  }
+
+  function applyLivePins() {
+    if (!liveOpsActive()) return;
+    (state.students || []).forEach((st) => {
+      if (!st.dbId) return;
+      const comp = ensureChildCompliance(st);
+      comp.kioskPin = livePinByChild[st.dbId] || "Not set";
+    });
+  }
+
+  function buildLiveBillingFamilies(rows) {
+    const fams = [];
+    const byGid = {};
+    (rows || []).forEach((b) => {
+      const st = (state.students || []).find((s) => s.dbId === b.child_id);
+      const gid = b.guardian_id || (st ? guardianIdForChild(st.dbId) : null) || ("child-" + b.child_id);
+      if (!byGid[gid]) {
+        const kids = (state.students || []).filter((s) => s.dbId && guardianIdForChild(s.dbId) === gid);
+        const f = {
+          familyKey: "g-" + gid,
+          guardianId: b.guardian_id || null,
+          familyName: b.family_name || ((st && st.parentName) ? st.parentName + " Family" : "Family"),
+          childIds: kids.map((s) => s.id).concat(st && !kids.length ? [st.id] : []),
+          childrenLabel: kids.length ? kids.map((s) => s.name + " (" + (s.classroomId || "Pending") + ")").join(", ") : (st ? st.name + " (" + (st.classroomId || "Pending") + ")" : ""),
+          planName: "Full-Time Academy Plan (5 Days/Wk)",
+          monthlyAmount: 0,
+          autopayEnabled: true,
+          autopayMethod: "Manual Invoice",
+          status: "Due",
+          lateFees: [],
+          receipts: [],
+          _hasPlan: false
+        };
+        byGid[gid] = f;
+        fams.push(f);
+      }
+      const f = byGid[gid];
+      if (b.funding_type === "late_pickup_fee") {
+        const childName = st ? st.name : "Child";
+        f.lateFees.push({
+          id: b.id,
+          date: chicagoStamp(b.created_at),
+          childName,
+          minutes: b.late_minutes || 12,
+          amount: Math.round((Number(b.tuition_cents) || 0) / 100),
+          pickedUpBy: b.picked_up_by || "",
+          note: b.note || "Late Pickup"
+        });
+        return;
+      }
+      if (!f._hasPlan) {
+        f._hasPlan = true;
+        f.familyName = b.family_name || f.familyName;
+        f.planName = b.plan_name || f.planName;
+        f.monthlyAmount = Math.round((Number(b.tuition_cents) || 0) / 100);
+        f.autopayEnabled = b.autopay_enabled !== false;
+        f.autopayMethod = b.autopay_method || (f.autopayEnabled ? "Autopay" : "Manual Invoice");
+        f.status = b.status === "paid" ? "Paid" : (f.autopayEnabled ? "Autopay Active" : "Due");
+        f.receipts = Array.isArray(b.receipts) ? b.receipts : [];
+      }
+    });
+    // Families with children but no billing row yet still appear, with no charges.
+    (state.students || []).forEach((st) => {
+      if (!st.dbId || isPendingStudent(st)) return;
+      const gid = guardianIdForChild(st.dbId);
+      if (!gid || byGid[gid]) return;
+      const f = {
+        familyKey: "g-" + gid, guardianId: gid,
+        familyName: (st.parentName || st.name) + " Family",
+        childIds: [st.id], childrenLabel: st.name + " (" + (st.classroomId || "Pending") + ")",
+        planName: "Full-Time Academy Plan (5 Days/Wk)", monthlyAmount: 0,
+        autopayEnabled: false, autopayMethod: "Manual Invoice", status: "Due", lateFees: [], receipts: []
+      };
+      byGid[gid] = f;
+      fams.push(f);
+    });
+    fams.forEach((f) => {
+      if (f.lateFees.length) f.status = "Late Fee Pending";
+      delete f._hasPlan;
+    });
+    return fams;
+  }
+
+  function mapLiveRnLogs(incidents, medications) {
+    const nameOf = (cid) => { const s = (state.students || []).find((x) => x.dbId === cid); return s ? s : null; };
+    const out = [];
+    (incidents || []).forEach((i) => {
+      const s = nameOf(i.child_id);
+      const desc = String(i.description || "");
+      const area = (desc.match(/Body area: ([^.\n]+)/) || [])[1] || "";
+      const care = (desc.match(/Care: ([^.\n]+)/) || [])[1] || i.action_taken || "";
+      const note = (desc.match(/Note: ([\s\S]*)$/) || [])[1] || (area ? "" : desc);
+      out.push({
+        id: i.id, kind: "booboo", childId: s ? s.id : i.child_id, childName: s ? s.name : "Child",
+        classroomId: i.classroom_id || (s ? s.classroomId : ""),
+        bodyArea: area || "—", incidentType: i.incident_type || "Incident",
+        careGiven: care ? care.split(", ") : [], note: note || "",
+        loggedBy: i.logged_by_name || "Staff", loggedAt: chicagoStamp(i.occurred_at || i.created_at),
+        signed: !!i.parent_signed, signedBy: i.parent_signature_name || (i.parent_signed ? "Parent" : null),
+        signedAt: i.parent_signed_at ? chicagoStamp(i.parent_signed_at) : null,
+        _sort: i.occurred_at || i.created_at
+      });
+    });
+    (medications || []).forEach((m) => {
+      const s = nameOf(m.child_id);
+      out.push({
+        id: m.id, kind: "med", childId: s ? s.id : m.child_id, childName: s ? s.name : "Child",
+        classroomId: m.classroom_id || (s ? s.classroomId : ""),
+        medName: m.medication_name, dosage: m.dosage, timeAdmin: formatShortTime(m.administered_at) || "",
+        staffInitials: initialsOf(m.administered_by_name || "RN"),
+        loggedBy: m.administered_by_name || "RN", loggedAt: chicagoStamp(m.administered_at || m.created_at),
+        signed: !!m.parent_signed, signedBy: m.parent_signature_name || (m.parent_signed ? "Parent" : null),
+        signedAt: m.parent_signed_at ? chicagoStamp(m.parent_signed_at) : null,
+        _sort: m.administered_at || m.created_at
+      });
+    });
+    out.sort((a, b) => String(b._sort).localeCompare(String(a._sort)));
+    return out;
+  }
+
+  function applyLiveComments(rows) {
+    (state.students || []).forEach((st) => {
+      if (!Array.isArray(st.comments)) st.comments = [];
+      // Live accounts show seed history plus database comments only (no device-local entries).
+      st.comments = st.comments.filter((c) => c.seed);
+      (rows || []).filter((r) => r.child_id === st.dbId).forEach((r) => {
+        const d = new Date(r.created_at);
+        st.comments.push({
+          id: r.id, dateISO: localISO(d), timestamp: formatStamp(d), author: r.author_name || "Little Roots Staff",
+          category: r.category || "Win / Joy", text: r.body, visibility: r.visibility || "family", seed: false, offline: false
+        });
+      });
+      sortComments(st);
+      refreshWinState(st);
+    });
+  }
+
+  function mapLivePhoto(p) {
+    const tagged = p.tagged_child_ids || [];
+    const child = tagged.length ? (state.students || []).find((s) => s.dbId === tagged[0]) : null;
+    return {
+      id: p.id, sample: false, live: true,
+      src: p.signed_url || p.storage_path,
+      scope: p.is_group_photo ? "room" : "child",
+      childId: p.is_group_photo ? null : (child ? child.id : (tagged[0] || null)),
+      taggedChildIds: tagged,
+      roomId: p.classroom_id || "C4",
+      tag: p.moment_tag || (p.is_group_photo ? "Classroom Group" : "Learning Moment"),
+      note: p.caption || "",
+      teacher: p.uploaded_by_name || "Teacher",
+      iso: p.created_at,
+      stamp: chicagoStamp(p.created_at) || "Today"
+    };
+  }
+
+  async function refreshLiveRecords() {
+    if (!liveOpsActive() || liveRecordsInFlight) return;
+    liveRecordsInFlight = true;
+    const S = window.LR_STORE;
+    const safe = (p, fallback) => p.then((v) => v, () => fallback);
+    try {
+      const [pins, billing, comments, incidents, meds, photos] = await Promise.all([
+        safe(S.listFamilyKioskPins(), null),
+        safe(S.loadBillingRows(), null),
+        safe(S.loadTeacherComments(), null),
+        safe(S.loadIncidents(), null),
+        safe(S.loadMedications(), null),
+        safe(S.loadPhotos(), null)
+      ]);
+      if (!liveOpsActive()) return;
+      if (pins) {
+        livePinByChild = {};
+        pins.forEach((r) => { livePinByChild[r.child_id] = r.pin_display; });
+        applyLivePins();
+      }
+      if (!state.compliance) state.compliance = loadComplianceStore();
+      if (billing) state.compliance.billingFamilies = buildLiveBillingFamilies(billing);
+      if (incidents && meds) state.compliance.rnLogs = mapLiveRnLogs(incidents, meds);
+      if (comments) applyLiveComments(comments);
+      if (photos) {
+        const live = photos.map(mapLivePhoto);
+        state.photos = live.concat(seedSamplePhotos());
+      }
+      if (!modalHasFocus()) render();
+    } catch (err) {
+      console.warn("Live records refresh failed:", err);
+    } finally {
+      liveRecordsInFlight = false;
+    }
+  }
+
+  async function completeVerifiedCheckOutLive(modalObj) {
+    const st = getStudent(modalObj.childId);
+    if (!st || !st.dbId) return;
+    const comp = ensureChildCompliance(st);
+    const pk = (comp.authorizedPickups || []).find((p) => p.id === modalObj.selectedPickupId) || comp.authorizedPickups[0];
+    const enteredPin = String(modalObj.pinInput || "").trim();
+    if (!/^[0-9]{4}$/.test(enteredPin)) {
+      modalObj.error = "Enter the 4-digit family Kiosk PIN.";
+      render();
+      return;
+    }
+    const pkLabel = pk ? (pk.name + " (" + pk.relation + ")") : "Authorized Guardian";
+    const isLate = !!modalObj.simulateLate;
+    let res;
+    try {
+      res = await window.LR_STORE.checkoutWithKioskPin(st.dbId, enteredPin, pkLabel, isLate);
+    } catch (err) {
+      modalObj.error = "Check-out could not be saved: " + (err.message || err);
+      render();
+      return;
+    }
+    if (!res || !res.verified) {
+      modalObj.error = "4-digit Kiosk PIN does not match the family PIN on file.";
+      modalObj.pinInput = "";
+      render();
+      return;
+    }
+    state.modal = null;
+    const stamp = formatShortTime(res.check_out_at) || nowTimeLabel();
+    state.releaseLogs.unshift({
+      time: stamp,
+      child: st.name + " (" + st.classroomId + ")",
+      pickedUpBy: pkLabel + " · PIN ✓",
+      releasedBy: authorName(),
+      status: isLate ? "Late (+12m · $12)" : "Authorized"
+    });
+    toast(st.name + " checked out to " + (pk ? pk.name : "Guardian") + " (PIN ✓)" + (isLate ? " · $12 late fee added to Tuition Ledger" : ""));
+    await hydrateFromSupabase();
+  }
+
+  async function submitRnModalLive(m) {
+    const st = getStudent(m.childId);
+    if (!st || !st.dbId) { submitRnModal(m); return; }
+    const S = window.LR_STORE;
+    try {
+      if (m.tab === "med") {
+        await S.saveMedication({
+          childId: st.dbId,
+          classroomId: st.classroomId,
+          medicationName: String(m.medName || "").trim() || "Children's Tylenol",
+          dosage: String(m.dosage || "").trim() || "5 mL",
+          schedule: String(m.timeAdmin || "").trim(),
+          administeredByName: authorName() + (m.staffInitials ? " (" + String(m.staffInitials).trim() + ")" : ""),
+          notes: ""
+        });
+      } else {
+        const care = Array.isArray(m.careGiven) && m.careGiven.length ? m.careGiven.slice() : ["Rest & Comfort"];
+        const note = String(m.note || "").trim();
+        await S.saveIncident({
+          childId: st.dbId,
+          classroomId: st.classroomId,
+          incidentType: m.incidentType || "Bump/Scrape",
+          severity: "minor",
+          description: "Body area: " + (m.bodyArea || "Knee") + ". Care: " + care.join(", ") + "." + (note ? " Note: " + note : ""),
+          actionTaken: care.join(", "),
+          loggedByName: authorName()
+        });
+      }
+    } catch (err) {
+      toast("Could not save RN report: " + (err.message || err));
+      return;
+    }
+    state.modal = null;
+    toast((m.tab === "med" ? "Medication logged" : "RN Boo-Boo report sent") + " for " + st.name + " · Live in Parent Portal");
+    await hydrateFromSupabase();
+  }
+
+  async function signRnReportLive(reportId) {
+    const rep = (state.compliance.rnLogs || []).find((r) => r.id === reportId);
+    if (!rep || rep.signed) return;
+    const signer = (state.currentUser && state.currentUser.name) || "Parent Guardian";
+    try {
+      if (rep.kind === "med") await window.LR_STORE.signMedication(reportId, signer);
+      else await window.LR_STORE.signIncident(reportId, signer);
+    } catch (err) {
+      toast("Could not save signature: " + (err.message || err));
+      return;
+    }
+    toast("Signed & acknowledged by " + signer);
+    await hydrateFromSupabase();
+  }
+
+  async function resetKioskPinLive(childId) {
+    const st = getStudent(childId);
+    if (!st || !st.dbId) return;
+    const next = window.prompt("Choose a new 4-digit Kiosk PIN for your family:", "");
+    if (next == null) return;
+    const pin = String(next).trim();
+    if (!/^[0-9]{4}$/.test(pin)) { toast("PIN must be exactly 4 digits."); return; }
+    try {
+      await window.LR_STORE.setFamilyKioskPin(st.dbId, pin);
+      toast("Kiosk PIN updated for your family");
+      await refreshLiveRecords();
+    } catch (err) {
+      toast("Could not update PIN: " + (err.message || err));
+    }
+  }
+
+  async function postPhotoDraftLive() {
+    const d = state.photoDraft;
+    if (!d.items.length) { toast("Take or choose a photo first."); return; }
+    const target = d.target || defaultPhotoTarget();
+    const isRoom = target.indexOf("room:") === 0;
+    const child = isRoom ? null : getStudent(target);
+    const roomId = isRoom ? target.slice(5) : (child ? child.classroomId : state.teacherRoomId);
+    const tagged = isRoom
+      ? (state.students || []).filter((s) => s.classroomId === roomId && s.dbId).map((s) => s.dbId)
+      : (child && child.dbId ? [child.dbId] : []);
+    try {
+      for (const it of d.items) {
+        await window.LR_STORE.uploadMomentPhoto({
+          dataUrl: it.dataUrl, classroomId: roomId, caption: (d.note || "").trim().slice(0, 140),
+          tag: d.tag || "", isGroupPhoto: isRoom, taggedChildIds: tagged, uploadedByName: authorName()
+        });
+      }
+    } catch (err) {
+      toast(err.message || "Photo could not be posted.");
+      return;
+    }
+    const who = isRoom ? "the whole " + roomId + " classroom" : (child ? child.name : "child");
+    state.photoDraft = { items: [], target, tag: d.tag, note: "", busy: false };
+    state.photoScrollPending = true;
+    toast("Posted " + d.items.length + " photo" + (d.items.length > 1 ? "s" : "") + " for " + who + " · Live in Parent Portal");
+    await refreshLiveRecords();
+  }
+
+  async function removePhotoLive(id) {
+    try {
+      await window.LR_STORE.deletePhoto(id);
+      if (state.modal && state.modal.type === "photo-lightbox") state.modal = null;
+      toast("Photo removed");
+      await refreshLiveRecords();
+    } catch (err) {
+      toast("Could not remove photo: " + (err.message || err));
     }
   }
 
@@ -5329,9 +5699,14 @@
     const cancel = document.getElementById("btn-photo-cancel");
     if (cancel) cancel.onclick = () => { state.photoDraft.items = []; state.photoDraft.note = ""; render(); };
     const post = document.getElementById("btn-photo-post");
-    if (post) post.onclick = () => postPhotoDraft();
+    if (post) post.onclick = () => { if (liveOpsActive()) postPhotoDraftLive(); else postPhotoDraft(); };
     document.querySelectorAll("[data-photo-delete]").forEach((b) => {
-      b.onclick = (e) => { e.stopPropagation(); removePhoto(b.getAttribute("data-photo-delete")); };
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const pid = b.getAttribute("data-photo-delete");
+        if (liveOpsActive() && window.LR_STORE.isUuid(pid)) removePhotoLive(pid);
+        else removePhoto(pid);
+      };
     });
     document.querySelectorAll("[data-photo-open]").forEach((b) => {
       b.onclick = () => { state.modal = { type: "photo-lightbox", id: b.getAttribute("data-photo-open") }; render(); };
@@ -5938,6 +6313,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ${esc(comp.kioskPin)}</span>
+              ${liveOpsActive() && child.dbId ? '<button type="button" class="btn btn-secondary btn-xs" data-reset-kiosk-pin="' + esc(child.id) + '" style="min-height:38px">Reset PIN</button>' : ''}
             </div>
           </div>
           <div class="grid-2" style="margin-bottom:12px">
@@ -8004,7 +8380,11 @@
     });
 
     document.querySelectorAll("[data-sign-rn]").forEach((b) => {
-      b.onclick = () => signRnReport(b.getAttribute("data-sign-rn"));
+      b.onclick = () => {
+        const rid = b.getAttribute("data-sign-rn");
+        if (liveOpsActive() && window.LR_STORE.isUuid(rid)) signRnReportLive(rid);
+        else signRnReport(rid);
+      };
     });
 
     document.querySelectorAll("[data-select-pickup]").forEach((b) => {
@@ -8046,7 +8426,8 @@
     if (confirmCheckoutBtn) {
       confirmCheckoutBtn.onclick = () => {
         if (state.modal && state.modal.type === "pickup-verify") {
-          completeVerifiedCheckOut(state.modal);
+          if (liveOpsActive()) completeVerifiedCheckOutLive(state.modal);
+          else completeVerifiedCheckOut(state.modal);
         }
       };
     }
@@ -8449,10 +8830,16 @@
     const rnSubmitBtn = document.getElementById("btn-submit-rn-report");
     if (rnSubmitBtn) {
       rnSubmitBtn.onclick = () => {
-        if (state.modal && state.modal.type === "rn-incident") submitRnModal(state.modal);
+        if (state.modal && state.modal.type === "rn-incident") {
+          if (liveOpsActive()) submitRnModalLive(state.modal);
+          else submitRnModal(state.modal);
+        }
       };
     }
 
+    document.querySelectorAll("[data-reset-kiosk-pin]").forEach((b) => {
+      b.onclick = () => resetKioskPinLive(b.getAttribute("data-reset-kiosk-pin"));
+    });
     const addPkForm = document.getElementById("parent-add-pickup-form");
     if (addPkForm) {
       addPkForm.onsubmit = (e) => {
@@ -8463,6 +8850,16 @@
         const child = getStudent(state.parentChildId);
         if (!child || !nameEl || !nameEl.value.trim()) return;
         const comp = ensureChildCompliance(child);
+        if (liveOpsActive() && child.dbId) {
+          const nm = nameEl.value.trim();
+          const rl = (relEl && relEl.value.trim()) || "Authorized Adult";
+          const ph = (phoneEl && phoneEl.value.trim()) || "";
+          window.LR_STORE.addAuthorizedPickup(child.dbId, nm, rl, ph, null).then(() => {
+            toast("Authorized pickup added for " + child.name);
+            return refreshLiveOps(false);
+          }).catch((err) => toast("Could not add pickup: " + (err.message || err)));
+          return;
+        }
         comp.authorizedPickups.push({
           id: "pk-" + Date.now(),
           name: nameEl.value.trim(),
@@ -8485,6 +8882,11 @@
         fam.autopayEnabled = !fam.autopayEnabled;
         fam.status = fam.autopayEnabled ? "Autopay Active" : "Manual Invoice";
         saveComplianceStore();
+        if (liveOpsActive() && fam.guardianId) {
+          window.LR_STORE.updateFamilyAutopay(fam.guardianId, fam.autopayEnabled, null)
+            .then(() => refreshLiveRecords())
+            .catch((err) => toast("Could not save autopay: " + (err.message || err)));
+        }
         toast(fam.autopayEnabled ? "Autopay enabled (" + fam.autopayMethod + ")" : "Autopay paused (Demo)");
         render();
       };
@@ -8498,6 +8900,11 @@
         fam.autopayEnabled = true;
         fam.status = "Autopay Active";
         saveComplianceStore();
+        if (liveOpsActive() && fam.guardianId) {
+          window.LR_STORE.updateFamilyAutopay(fam.guardianId, true, method)
+            .then(() => refreshLiveRecords())
+            .catch((err) => toast("Could not save autopay: " + (err.message || err)));
+        }
         toast("Autopay method updated to " + method);
         render();
       };
