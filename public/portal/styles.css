@@ -3251,3 +3251,34 @@ img, svg, video { max-width: 100%; }
   .modal { box-shadow: none !important; border: none !important; max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
   .inspector-report-sheet, .emergency-roster-sheet { border: none !important; padding: 0 !important; }
 }
+
+/* Tablet Portrait & Landscape Topbar Breathing Room (768px - 1120px) */
+@media (max-width: 1120px) {
+  .topbar-hide-tablet { display: none !important; }
+}
+@media (max-width: 820px) {
+  .topbar { gap: 8px; padding: 0 12px; }
+  .topbar-left { flex-shrink: 0; }
+  .topbar-left .breadcrumb { display: none; }
+  .topbar-right { gap: 6px; margin-left: auto; }
+  .topbar-right .btn-coral,
+  .topbar-right .btn-audit-quick,
+  .topbar-right .btn-rn-quick { padding: 6px 10px; font-size: 11.5px; }
+}
+
+/* Frost9 Final Visual Polish: Clean Topbar & 5-Pill Room Grid at 1024px+ */
+.sidebar-rooms {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+.sidebar-rooms .room-chip {
+  padding: 6px 2px !important;
+  text-align: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+}
+@media (max-width: 1200px) {
+  .live-pulse { display: none !important; }
+  .topbar-search-wrap { max-width: 170px !important; }
+}

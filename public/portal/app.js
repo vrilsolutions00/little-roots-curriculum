@@ -1486,9 +1486,9 @@
           { slot: "3-6 PM",  expectedKids: 5, staff: ["Ms. Hannah"] }
         ],
         C2: [
-          { slot: "7-9 AM",  expectedKids: 7, staff: ["Ms. Priya"] },
-          { slot: "9-12 PM", expectedKids: 8, staff: ["Ms. Priya"] },
-          { slot: "12-3 PM", expectedKids: 8, staff: ["Ms. Priya"] },
+          { slot: "7-9 AM",  expectedKids: 6, staff: ["Ms. Priya"] },
+          { slot: "9-12 PM", expectedKids: 7, staff: ["Ms. Priya"] },
+          { slot: "12-3 PM", expectedKids: 7, staff: ["Ms. Priya"] },
           { slot: "3-6 PM",  expectedKids: 6, staff: ["Ms. Priya"] }
         ],
         C3: [
@@ -3888,7 +3888,6 @@
         <div class="topbar-right">
           ${state.role === "admin" && !isParent ? `
             <button type="button" class="btn-coral" data-open-emergency-modal="weather" style="min-height:38px;padding:7px 12px;font-size:12px">⚠ Notify All Parents</button>
-            <button type="button" class="btn btn-secondary btn-xs" data-open-emergency-roster="C4" style="min-height:38px">Emergency Roster</button>
             <button type="button" class="btn-audit-quick" id="btn-topbar-audit">Licensing Audit Export</button>
           ` : ""}
           ${state.role === "teacher" && !isParent ? `
@@ -3896,7 +3895,7 @@
               const tc = (state.staffTimecards || loadStaffTimecards()).find((x) => x.id === "st-claire") || { id: "st-claire", status: "in" };
               return '<button type="button" class="btn ' + (tc.status === 'in' ? 'btn-secondary' : 'btn-primary') + ' btn-xs" data-toggle-staff-clock="st-claire" style="min-height:38px">' + (tc.status === 'in' ? '● Clocked In · Out' : 'Clock In') + '</button>';
             })()}
-            <button type="button" class="btn btn-ghost btn-xs" data-open-emergency-roster="${state.teacherRoomId}" style="min-height:38px">Emergency Roster</button>
+            <button type="button" class="btn btn-ghost btn-xs topbar-hide-tablet" data-open-emergency-roster="${state.teacherRoomId}" style="min-height:38px">Emergency Roster</button>
             <button type="button" class="btn-rn-quick" id="btn-topbar-rn" data-open-rn-modal="${state.teacherRoomId}">+ Log Incident / Med</button>
             <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Upload Photo">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
@@ -4421,6 +4420,7 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <span class="badge badge-ok">5/5 Rooms Compliant</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-open-emergency-roster="C4" style="min-height:44px">🖨 Emergency Roster</button>
               <button type="button" class="btn-audit-quick" data-open-licensing-audit style="min-height:44px">Licensing Audit Export</button>
               ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo</button>' : ''}
             </div>
