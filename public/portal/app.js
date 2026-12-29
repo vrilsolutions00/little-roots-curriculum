@@ -34,8 +34,14 @@
   const urlParams = new URLSearchParams(window.location.search);
   const urlPresent = urlParams.get("present") === "1" || urlParams.get("demo") === "1";
 
+  const STAFF_APP = window.LR_APP_MODE === "staff";
+
   function isParentSession() {
     return !!(state.signedIn && state.currentUser && state.currentUser.role === "parent" && !urlPresent);
+  }
+
+  function staffAppAllows(role) {
+    return !STAFF_APP || role === "admin" || role === "teacher";
   }
 
   const THEME_ORDER = ["frost", "obsidian", "emerald"];
@@ -284,14 +290,14 @@
       document.documentElement.style.setProperty("--aurora-1", brand.accent);
       document.documentElement.style.setProperty("--accent", brand.accent);
       document.documentElement.style.setProperty("--accent-fg", fg);
-      document.documentElement.style.setProperty("--grad-primary", "linear-gradient(135deg, " + brand.accent + " 0%, var(--aurora-2) 55%, var(--aurora-3) 100%)");
+      document.documentElement.style.setProperty("--grad-primary", brand.accent);
     } else {
       document.documentElement.style.removeProperty("--aurora-1");
       document.documentElement.style.removeProperty("--accent");
       document.documentElement.style.removeProperty("--accent-fg");
       document.documentElement.style.removeProperty("--grad-primary");
     }
-    document.title = brand.name + " — Early Learning Intelligence OS";
+    document.title = STAFF_APP ? "LR Staff" : brand.name + " — Early Learning Intelligence OS";
     savePrefs();
   }
 
@@ -3068,6 +3074,11 @@
       render();
       return;
     }
+    if (!staffAppAllows(acct.role)) {
+      state.loginError = "This app is for staff. Families use LR Check-In at the lobby.";
+      render();
+      return;
+    }
     state.liveBackend = false;
     state.signedIn = true;
     state.currentUser = acct;
@@ -3579,6 +3590,10 @@
     try {
       const { profile } = await window.LR_STORE.signIn(email, password);
       if (!profile) throw new Error("Account profile not found.");
+      if (!staffAppAllows(profile.role)) {
+        try { await window.LR_STORE.signOut(); } catch (_) {}
+        throw new Error("This app is for staff. Families use LR Check-In at the lobby.");
+      }
       state.liveBackend = true;
       state.signedIn = true;
       state.role = profile.role;
@@ -4024,6 +4039,10 @@
       if (!sess) return;
       const profile = await window.LR_STORE.getProfile();
       if (!profile) return;
+      if (!staffAppAllows(profile.role)) {
+        try { await window.LR_STORE.signOut(); } catch (_) {}
+        return;
+      }
       state.liveBackend = true;
       state.signedIn = true;
       state.role = profile.role;
@@ -4314,7 +4333,36 @@
   // FULL-BLEED SPLIT-SCREEN SIGN-IN (100vw × 100vh)
   // ==========================================================================
 
+  function renderStaffAppSignIn() {
+    const brand = getBrand();
+    return `
+      <div class="staff-app-signin">
+        <div class="staff-app-card">
+          <img src="./icons/staff-192.png" alt="" class="staff-app-icon" />
+          <div class="kicker">Little Roots Academy</div>
+          <h1>LR Staff</h1>
+          <p>Sign in with your staff email and password. This tablet is shared, so please sign out when you are done.</p>
+          <form id="signin-form" class="staff-app-form">
+            <label>Email
+              <input id="login-email" class="input" type="email" value="${esc(state.loginEmail)}" placeholder="Email address" autocomplete="username" required />
+            </label>
+            <label>Password
+              <input id="login-pass" class="input" type="password" value="${esc(state.loginPass)}" placeholder="Password" autocomplete="current-password" required />
+            </label>
+            ${state.loginError ? '<div class="staff-app-error" role="alert">' + esc(state.loginError) + '</div>' : ''}
+            <button type="submit" id="btn-signin-submit" class="btn btn-primary" ${state.loginBusy ? "disabled" : ""}>${state.loginBusy ? "Signing in..." : "Sign in"}</button>
+          </form>
+          <div class="staff-app-demo">
+            <button type="button" class="btn btn-secondary" data-demo-login="director@littleroots.demo">Director demo</button>
+            <button type="button" class="btn btn-secondary" data-demo-login="ms.claire@littleroots.demo">Teacher demo</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderSignIn() {
+    if (STAFF_APP) return renderStaffAppSignIn();
     const brand = getBrand();
     const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
     const liveWeeksCount = (D.curriculum && D.curriculum.liveWeeks && D.curriculum.liveWeeks.length) || 10;
@@ -4650,10 +4698,10 @@
           ${!isParent ? `
             <div>
               <div class="sidebar-label" style="padding-left:2px">Switch Workspace Role</div>
-              <div class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
+              <div class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(${STAFF_APP ? 2 : 3},1fr)">
                 <button type="button" class="seg-btn ${state.role==='admin'?'active':''}" data-role="admin">Admin</button>
                 <button type="button" class="seg-btn ${state.role==='teacher'?'active':''}" data-role="teacher">Teacher</button>
-                <button type="button" class="seg-btn ${state.role==='parent'?'active':''}" data-role="parent">Parent</button>
+                ${STAFF_APP ? "" : `<button type="button" class="seg-btn ${state.role==='parent'?'active':''}" data-role="parent">Parent</button>`}
               </div>
             </div>
           ` : ""}
@@ -4664,7 +4712,7 @@
               <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? state.currentUser.name : "User")}</div>
               <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? state.currentUser.role.toUpperCase() : "")}</div>
             </div>
-            <button type="button" class="btn btn-ghost btn-xs" id="btn-sign-out" title="Sign Out">Exit</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sign-out-side" title="Sign out">Sign out</button>
           </div>
         </div>
       </aside>
@@ -4731,14 +4779,16 @@
             <button type="button" class="btn-sprout" id="btn-topbar-enroll" data-open-enroll="parent" style="padding:8px 14px;font-size:12.5px">+ Enroll a Student</button>
           ` : ""}
           <span class="live-pulse"><span class="pulse-dot"></span>${state.offlineMode ? "Offline Queue (" + state.offlineQueue.length + ")" : "Live · Synced"}</span>
+          ${STAFF_APP ? "" : `
           <div class="segmented" role="group" aria-label="Theme Switcher">
             ${THEME_ORDER.map((t) => `
               <button type="button" class="seg-btn ${state.theme===t?'active':''}" data-theme-set="${t}" title="${THEME_NAMES[t]}">${t==="obsidian"?"Obsidian":t==="frost"?"Frost":"Emerald"}</button>
             `).join("")}
-          </div>
-          ${!isParent ? `
+          </div>`}
+          ${!isParent && !STAFF_APP ? `
             <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-brand-ribbon">White-Label ✎</button>
           ` : ""}
+          <button type="button" class="btn btn-primary btn-sm" id="btn-sign-out" title="Sign out">Sign out</button>
         </div>
       </header>
 
@@ -8354,8 +8404,9 @@
       b.onclick = () => { state.role = b.getAttribute("data-role"); state.adminRoomView = null; state.mobileNavOpen = false; render(); };
     });
 
-    const signOutBtn = document.getElementById("btn-sign-out");
-    if (signOutBtn) signOutBtn.onclick = async () => {
+    const signOutBtn = document.getElementById("btn-sign-out") || document.getElementById("btn-sign-out-side");
+    const signOutSide = document.getElementById("btn-sign-out-side");
+    const doSignOut = async () => {
       const wasLive = state.liveBackend;
       if (state.liveBackend && window.LR_STORE) {
         try { await window.LR_STORE.signOut(); } catch (_) {}
@@ -8373,6 +8424,8 @@
       recomputeClassroomCounts();
       render();
     };
+    if (signOutBtn) signOutBtn.onclick = doSignOut;
+    if (signOutSide && signOutSide !== signOutBtn) signOutSide.onclick = doSignOut;
 
     // Global Search
     const searchInput = document.getElementById("global-search-input");
