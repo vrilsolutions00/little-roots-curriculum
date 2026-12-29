@@ -4056,7 +4056,70 @@
     }
 
 
+    function computeCubbyCode(student, roster) {
+      if (!student) return "";
+      const list = (roster || (typeof allStudents === "function" ? allStudents() : D.students)).filter((s) => s.classroomId === student.classroomId);
+      const idx = Math.max(1, list.findIndex((s) => s.id === student.id) + 1);
+      const initials = (student.name || "").split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "CH";
+      return student.classroomId + "-" + initials + String(idx).padStart(2, "0");
+    }
+
+    function resolveCubbyStudent(childCode, roomHint) {
+      const code = String(childCode || "").trim().toUpperCase();
+      if (!code) return null;
+      const roster = typeof allStudents === "function" ? allStudents() : D.students;
+      const hint = String(roomHint || "").trim().toUpperCase();
+      const norm = (v) => String(v || "").trim().toUpperCase();
+      // 1. Direct id, cubbyCode, or short id match
+      let hit = roster.find((s) => norm(s.id) === code || norm(s.id).replace(/^S-/, "") === code || norm(s.cubbyCode) === code);
+      if (hit) return hit;
+      // 2. Exact offline-pack cubby code match (e.g. C4-MC01)
+      hit = roster.find((s) => computeCubbyCode(s, roster) === code);
+      if (hit) return hit;
+      // 3. Room + initials fallback (e.g. C4-MC01 -> room C4, initials MC)
+      const m = code.match(/^(C[1-5])-([A-Z]{1,3})\d*$/);
+      if (m) {
+        const rm = m[1], ini = m[2];
+        hit = roster.find((s) => norm(s.classroomId) === rm && (s.name || "").split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 3).toUpperCase() === ini);
+        if (hit) return hit;
+      }
+      // 4. First-name fallback (scoped to roomHint when provided)
+      const scoped = hint ? roster.filter((s) => norm(s.classroomId) === hint) : roster;
+      hit = scoped.find((s) => norm((s.name || "").split(" ")[0]) === code) || roster.find((s) => norm((s.name || "").split(" ")[0]) === code);
+      return hit || null;
+    }
+
+    function parseQrPayload(raw) {
+      const text = String(raw || "").trim();
+      if (!text) return null;
+      const sep = text.includes("|") ? "|" : ":";
+      const parts = text.split(sep).map((p) => p.trim());
+      if (parts[0].toUpperCase() !== "LR") return null;
+      if ((parts[1] || "").toUpperCase() === "CUBBY") {
+        // LR|CUBBY|C4|C4-MC01  or  LR:CUBBY:S-MAYA
+        const classroomId = parts.length >= 4 ? parts[2].toUpperCase() : "";
+        const childCode = (parts.length >= 4 ? parts[3] : parts[2] || "").toUpperCase();
+        const student = resolveCubbyStudent(childCode, classroomId);
+        return { kind: "cubby", raw: text, classroomId: classroomId || (student ? student.classroomId : ""), childCode, student };
+      }
+      // LR|W1|D3|C4|LITERACY|MASTER  or  LR|W1|D3|C4|LIT|MAYA
+      if (/^W\d+$/i.test(parts[1] || "") && /^D\d+$/i.test(parts[2] || "")) {
+        const week = parseInt(parts[1].slice(1), 10);
+        const day = parseInt(parts[2].slice(1), 10);
+        const classroomId = (parts[3] || "").toUpperCase();
+        const subject = (parts[4] || "").toUpperCase();
+        const tail = (parts[5] || "MASTER").toUpperCase();
+        const isMaster = tail === "MASTER";
+        const student = isMaster ? null : resolveCubbyStudent(tail, classroomId);
+        return { kind: "sheet", raw: text, week, day, classroomId, subject, tail, isMaster, student };
+      }
+      return null;
+    }
+
+    window.LR_SCANNER = { computeCubbyCode, resolveCubbyStudent, parseQrPayload };
+
     function renderTeacherScanSub() {
+      const lastCubby = state.lastCubbyMatch || null;
       return `
         <div class="panel panel-glow">
           <div class="panel-head">
@@ -4066,6 +4129,14 @@
               <div class="panel-sub">Verifying a sheet instantly updates the child's Parent Portfolio &amp; increments the Director Research Counter</div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btn-run-batch-scan">${state.batchScanStage === "ready" ? "Re-Scan Tray" : "Run 2:30 PM Batch Scan"}</button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:14px;border-radius:12px;background:var(--surface-2, #F4F7F0);border:1px solid var(--border, #E2E8DC)">
+            <span class="badge badge-aurora">Cubby Sticker QR</span>
+            <input type="text" id="cubby-qr-input" value="${esc(state.cubbyQrDraft || "LR|CUBBY|C4|C4-MC01")}" placeholder="LR|CUBBY|C4|C4-MC01" style="flex:1;min-width:190px;padding:6px 10px;border-radius:8px;border:1px solid var(--border, #D5DFCC);font-family:monospace;font-size:12px;background:#fff" />
+            <input type="text" id="master-qr-input" value="${esc(state.masterQrDraft || "LR|W1|D3|C4|LITERACY|MASTER")}" placeholder="LR|W1|D3|C4|LITERACY|MASTER" style="flex:1;min-width:210px;padding:6px 10px;border-radius:8px;border:1px solid var(--border, #D5DFCC);font-family:monospace;font-size:12px;background:#fff" />
+            <button type="button" class="btn btn-primary btn-xs" id="btn-scan-cubby">Scan Cubby + Master →</button>
+            ${lastCubby ? `<span style="font-size:12px;color:var(--ok, #2D6A4F);font-weight:700">Matched: ${esc(lastCubby.studentName)} (${esc(lastCubby.classroomId)} · ${esc(lastCubby.childCode)}) → auto-sorted to portfolio</span>` : ""}
           </div>
 
           <div class="grid-3">
@@ -6339,7 +6410,40 @@
     document.querySelectorAll("[data-floater-room]").forEach((b) => { b.onclick = () => { state.floaterRoomFilter = b.getAttribute("data-floater-room"); render(); }; });
 
     const runScanBtn = document.getElementById("btn-run-batch-scan");
-    if (runScanBtn) runScanBtn.onclick = () => { state.batchScanStage = "ready"; toast("2:30 PM Batch Tray scanned — 3 sheets ready for 1-tap verification"); render(); };
+    if (runScanBtn) runScanBtn.onclick = () => { state.batchScanStage = "ready"; toast("2:30 PM Batch Tray scanned — " + D.pendingBatchScans.length + " sheets ready for 1-tap verification"); render(); };
+
+    const scanCubbyBtn = document.getElementById("btn-scan-cubby");
+    if (scanCubbyBtn) scanCubbyBtn.onclick = () => {
+      const cubbyVal = (document.getElementById("cubby-qr-input")?.value || "").trim();
+      const masterVal = (document.getElementById("master-qr-input")?.value || "").trim();
+      state.cubbyQrDraft = cubbyVal;
+      state.masterQrDraft = masterVal;
+      const cubby = parseQrPayload(cubbyVal);
+      const sheet = parseQrPayload(masterVal);
+      if (!cubby || cubby.kind !== "cubby" || !cubby.student) {
+        toast("Unrecognized cubby sticker QR — expected LR|CUBBY|C4|C4-MC01");
+        return;
+      }
+      const st = cubby.student;
+      const subjLabel = sheet && sheet.subject ? sheet.subject : "LITERACY";
+      const scanId = "scan-cubby-" + st.id + "-" + (sheet ? "w" + sheet.week + "d" + sheet.day : "w1d1");
+      if (!D.pendingBatchScans.some((x) => x.id === scanId)) {
+        D.pendingBatchScans.unshift({
+          id: scanId,
+          childId: st.id,
+          classroomId: st.classroomId,
+          qrCode: cubby.raw,
+          subject: (sheet ? "W" + sheet.week + " D" + sheet.day + " · " : "") + subjLabel + " (Cubby Sticker)",
+          aiConfidence: 0.99,
+          defaultSupport: "Independent",
+          suggestedNote: "Routed via cubby sticker " + cubby.childCode + (sheet ? " + Master sheet " + sheet.raw : "") + "."
+        });
+      }
+      state.lastCubbyMatch = { studentName: st.name, classroomId: st.classroomId, childCode: cubby.childCode };
+      state.batchScanStage = "ready";
+      toast("Cubby QR " + cubby.childCode + " matched " + st.name + " (" + st.classroomId + ") — ready to verify");
+      render();
+    };
 
     document.querySelectorAll("[data-verify-scan]").forEach((b) => {
       b.onclick = () => {
