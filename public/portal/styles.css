@@ -3519,3 +3519,55 @@ img, svg, video { max-width: 100%; }
   justify-content: flex-end;
 }
 
+
+/* frost13 — cubby sticker scanning, completed work, and visible PIN masking */
+.cubby-scan {
+  margin: 4px 0 24px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 24px;
+  background: linear-gradient(110deg, rgba(121,188,58,.12), rgba(250,249,246,.65) 65%, rgba(238,115,86,.08));
+  box-sizing: border-box;
+  min-width: 0;
+}
+.cubby-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+.cubby-title { font-family:var(--font-display, inherit); font-size:18px; font-weight:600; color:#252624; }
+.cubby-sub { margin-top:3px; font-size:12.5px; color:#62645e; }
+.cubby-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:10px; align-items:end; }
+.cubby-field { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:12px; font-weight:600; color:#252624; }
+.cubby-field input {
+  width:100%; min-width:0; min-height:46px; box-sizing:border-box;
+  padding:10px 14px; border:1px solid transparent; border-radius:14px;
+  background:rgba(255,255,255,.88); color:#252624;
+  font-family:var(--font-mono, monospace); font-size:12.5px;
+  box-shadow:0 1px 5px rgba(37,38,36,.05);
+}
+.cubby-field input:focus { outline:none; border-color:#79BC3A; box-shadow:0 0 0 3px rgba(121,188,58,.18); }
+.cubby-submit { min-height:46px; border-radius:999px; padding:10px 18px; white-space:nowrap; background:#79BC3A; color:#252624; border:0; font-weight:700; }
+.cubby-match { display:flex; align-items:center; gap:12px; margin-top:14px; padding:10px 0 0; color:#252624; font-size:13px; }
+.cubby-copy { min-width:0; overflow-wrap:anywhere; }
+.cubby-copy > div { margin-top:3px; color:#62645e; font-size:12px; }
+.cubby-error { margin-top:12px; color:#a8381e; font-size:13px; font-weight:600; }
+.cubby-scan-item { border-color:rgba(121,188,58,.45) !important; background:rgba(121,188,58,.08); }
+.cubby-portfolio { margin:18px 0 22px; padding:20px 22px; border-radius:24px; background:linear-gradient(110deg,rgba(121,188,58,.12),rgba(250,249,246,.8)); }
+.cubby-portfolio .cubby-heading { margin-bottom:8px; }
+.cubby-status { color:#3f6d1b; font-size:12px; font-weight:700; }
+.cubby-portfolio-item { display:flex; align-items:center; gap:12px; padding:10px 0; color:#252624; font-size:13.5px; }
+.cubby-portfolio-item + .cubby-portfolio-item { border-top:1px solid rgba(37,38,36,.08); }
+
+@media (max-width:560px) {
+ .cubby-scan { padding:16px; }
+ .cubby-fields { grid-template-columns:minmax(0,1fr); }
+ .cubby-submit { justify-self:stretch; }
+}
+[data-theme="obsidian"] .cubby-title,
+[data-theme="obsidian"] .cubby-field,
+[data-theme="obsidian"] .cubby-match,
+[data-theme="obsidian"] .cubby-portfolio-item { color:var(--text); }
+
+#checkout-modal .pin-dots .pin-dot { display:inline-block; flex:0 0 18px; width:18px; height:18px; box-sizing:border-box; border-radius:50%; }
+#checkout-modal .pin-dots .pin-dot.filled { background:#252624 !important; border-color:#252624 !important; transform:scale(1.08); }
+.checkout-modal .pickup-card.selected { background:rgba(121,188,58,.22); border-color:#79BC3A; box-shadow:0 0 0 1px rgba(121,188,58,.35); }
+.checkout-modal .pickup-card:focus-visible { outline:3px solid #79BC3A; outline-offset:2px; }
+
+#checkout-modal .pin-dots .pin-dot { transition: none; }

@@ -245,7 +245,7 @@
     while (root.children.length >= 1) root.removeChild(root.firstChild);
     const el = document.createElement("div");
     el.className = "toast";
-    el.innerHTML = "<span>" + esc(msg) + "</span>";
+    el.innerHTML = "<span>" + esc(staffPrivacyActive() ? redactStaffPins(msg) : msg) + "</span>";
     if (undoFn) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1029,11 +1029,97 @@
     return fam;
   }
 
+  let livePickupRowsLoaded = false;
+  // Hide family PINs from every staff-facing view, including legacy stored text.
+  function redactStaffPins(value) {
+    const before = String(value == null ? "" : value);
+    let text = before.replace(/\s*[-–—|·]\s*(?:(?:family|kiosk|pickup)\s+)*PIN\s*[:#= -]*\s*\d{4,8}\b/ig, "");
+    text = text.replace(/\b((?:(?:family|kiosk|pickup)\s+)*PIN\b)\s*[:#= -]?\s*\(?\s*\d{4,8}\b\s*\)?/ig, "$1 hidden");
+    return text;
+  }
+
+  function staffPrivacyActive() {
+    if (!state.signedIn) return false;
+    const actual = state.currentUser && state.currentUser.role;
+    if (state.liveBackend && actual !== "parent") return true;
+    return state.role !== "parent";
+  }
+
+  function scrubStaffPinDom() {
+    if (!staffPrivacyActive()) return;
+    ["app", "drawer-root", "modal-root", "tour-root", "toast-root", "print-root"].forEach((id) => {
+      const root = document.getElementById(id);
+      if (!root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const el = n.parentElement;
+        if (!state.liveBackend && el && el.closest("#pin-demo-hint")) continue;
+        const v = n.nodeValue || "";
+        if (/pin/i.test(v)) {
+          const clean = redactStaffPins(v);
+          if (clean !== v) n.nodeValue = clean;
+        }
+      }
+      root.querySelectorAll("*").forEach((el) => {
+        if (!state.liveBackend && el.closest("#pin-demo-hint")) return;
+        Array.from(el.attributes).forEach((attr) => {
+          if (/pin/i.test(attr.value)) {
+            const clean = redactStaffPins(attr.value);
+            if (clean !== attr.value) el.setAttribute(attr.name, clean);
+          }
+        });
+        el.removeAttribute("data-pin");
+        el.removeAttribute("data-kiosk-pin");
+      });
+    });
+  }
+
+  function checkoutPickupToday() {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      const get = (t) => parts.find((p) => p.type === t).value;
+      return get("year") + "-" + get("month") + "-" + get("day");
+    } catch (_) { return todayIsoDate(); }
+  }
+
+  function checkoutPickupsFor(st) {
+    if (!st) return [];
+    const comp = ensureChildCompliance(st);
+    const today = checkoutPickupToday();
+    let list = ((comp && comp.authorizedPickups) || []).slice();
+    if (liveOpsActive() && st.dbId) {
+      // A live child can only be released to pickup adults recorded for that child.
+      const mapped = livePickupRows.filter((p) => p.child_id === st.dbId && p.is_active !== false).map((p) => ({
+        id: p.id,
+        name: p.full_name,
+        relation: p.relationship || (p.one_day_only ? "Alternate Pickup" : "Authorized Pickup"),
+        phone: p.phone || "",
+        initials: initialsOf(p.full_name),
+        verifiedId: !p.one_day_only,
+        oneDayOnly: !!p.one_day_only,
+        expiresDate: p.expires_on || null,
+        approvedVia: p.approved_via || ""
+      }));
+      const cachedNew = list.filter((p) => p.oneDayOnly);
+      // Preserve the locally saved list only before the first live sync.
+      list = livePickupRowsLoaded ? mapped : cachedNew.concat(list.filter((p) => !p.oneDayOnly));
+    }
+    list = list.filter((p) => !p.oneDayOnly || !p.expiresDate || String(p.expiresDate).slice(0, 10) >= today);
+    return list.filter((p) => p.oneDayOnly).concat(list.filter((p) => !p.oneDayOnly));
+  }
+
+  function selectedCheckoutPickup(st, modalObj) {
+    const selected = modalObj.selectedPickupId;
+    return checkoutPickupsFor(st).find((p) => p.id === selected || (selected && p.id === opsIdMap[selected])) || null;
+  }
+
   function openPickupVerifyModal(studentId) {
     const st = getStudent(studentId);
     if (!st || isPendingStudent(st)) return;
-    const comp = ensureChildCompliance(st);
-    const firstPk = comp && comp.authorizedPickups[0] ? comp.authorizedPickups[0].id : "";
+    const available = checkoutPickupsFor(st);
+    const initialPk = available.find((p) => !p.oneDayOnly) || available[0];
+    const firstPk = initialPk ? initialPk.id : "";
     const now = new Date();
     const isActuallyLate = now.getHours() >= 18;
     state.modal = {
@@ -1044,6 +1130,26 @@
       simulateLate: isActuallyLate,
       error: ""
     };
+    if (liveOpsActive() && st.dbId) {
+      const opened = state.modal;
+      const actor = state.currentUser && state.currentUser.id;
+      window.LR_STORE.loadPickupRecords().then((rows) => {
+        if (!liveOpsActive() || !state.currentUser || state.currentUser.id !== actor || !Array.isArray(rows)) return;
+        livePickupRows = rows;
+        livePickupRowsLoaded = true;
+        applyLivePickups();
+        if (state.modal !== opened) return;
+        if (!selectedCheckoutPickup(st, opened) && !opened.userSelectedPickup) {
+          const latest = checkoutPickupsFor(st);
+          const initial = latest.find((p) => !p.oneDayOnly) || latest[0];
+          opened.selectedPickupId = initial ? initial.id : "";
+        }
+        render();
+      }).catch((err) => {
+        console.warn("Could not refresh pickup list", err);
+        if (state.modal === opened) toast("Could not refresh today's pickup list. Check your connection.");
+      });
+    }
     render();
   }
 
@@ -1051,7 +1157,12 @@
     const st = getStudent(modalObj.childId);
     if (!st) return;
     const comp = ensureChildCompliance(st);
-    const pk = (comp.authorizedPickups || []).find((p) => p.id === modalObj.selectedPickupId) || comp.authorizedPickups[0];
+    const pk = selectedCheckoutPickup(st, modalObj);
+    if (!pk) {
+      modalObj.error = "Choose an authorized pickup adult for this child.";
+      render();
+      return;
+    }
     const enteredPin = String(modalObj.pinInput || "").trim();
     const nowMs = Date.now();
     if ((demoPinLocks[st.id] || 0) > nowMs) {
@@ -3367,7 +3478,7 @@
       if (alerts) {
         state.emergencyAlerts = alerts.map((a) => Object.assign({}, a, { id: a.id }));
       }
-      if (pickups) livePickupRows = pickups;
+      if (pickups) { livePickupRows = pickups; livePickupRowsLoaded = true; }
       if (state.role === "parent" && state.currentUser && state.currentUser.guardianId) {
         // Parent sees only their own acknowledgement row; key it to their guardian.
       }
@@ -3838,7 +3949,10 @@
       if (!state.compliance) state.compliance = loadComplianceStore();
       if (billing) state.compliance.billingFamilies = buildLiveBillingFamilies(billing);
       if (incidents && meds) state.compliance.rnLogs = mapLiveRnLogs(incidents, meds);
-      if (comments) applyLiveComments(comments);
+      if (comments) {
+        liveCubbyRows = comments.filter((r) => r.category === "Completed Work" && parseCubbyWork(r.body));
+        applyLiveComments(comments);
+      }
       if (photos) {
         const live = photos.map(mapLivePhoto);
         state.photos = live.concat(seedSamplePhotos());
@@ -3855,7 +3969,12 @@
     const st = getStudent(modalObj.childId);
     if (!st || !st.dbId || modalObj.busy || isCheckoutLocked(modalObj)) return;
     const comp = ensureChildCompliance(st);
-    const pk = (comp.authorizedPickups || []).find((p) => p.id === modalObj.selectedPickupId) || comp.authorizedPickups[0];
+    const pk = selectedCheckoutPickup(st, modalObj);
+    if (!pk) {
+      modalObj.error = "Choose an authorized pickup adult for this child.";
+      render();
+      return;
+    }
     const enteredPin = String(modalObj.pinInput || "").trim();
     if (!/^[0-9]{4}$/.test(enteredPin)) {
       modalObj.error = "Enter the 4-digit family Kiosk PIN.";
@@ -4628,7 +4747,7 @@
         { id: "photos",     label: "Photo Moments",           badge: state.photos.length + " Shared" },
         { id: "worksheets", label: "Curriculum & Worksheets", badge: liveTotal + " Live" },
         { id: "kpis",       label: "Student KPIs",            badge: "Spotlight" },
-        { id: "scan",       label: "2:30 PM Batch Scan",      badge: (D.pendingBatchScans.length - state.verifiedScanIds.length) + " left" },
+        { id: "scan",       label: "2:30 PM Batch Scan",      badge: visibleScanEntries().filter((sc) => !state.verifiedScanIds.includes(sc.id) && (getStudent(sc.childId) || state.students.some((s) => s.legacyCode === sc.childId))).length + " left" },
         { id: "floater",    label: "Floater Mode",            badge: "All Rooms" }
       ];
     } else {
@@ -5861,6 +5980,316 @@
     }
   }
 
+  // ==========================================================================
+  // CUBBY STICKER QR SCANNING — only children visible to the current session
+  // ==========================================================================
+  let liveCubbyRows = [];
+  const cubbySaving = new Set();
+  const cubbyNorm = (v) => String(v == null ? "" : v).trim().toUpperCase();
+  const cubbyInitials = (s) => String((s && s.name) || "").split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 3).toUpperCase();
+
+  function cubbyRoster() {
+    return (state.students || []).filter((s) => s && !isPendingStudent(s) && s.classroomId && (!state.liveBackend || !!s.dbId));
+  }
+
+  function computeCubbyCode(student, roster) {
+    if (!student || !student.classroomId) return "";
+    if (student.cubbyCode) return cubbyNorm(student.cubbyCode);
+    const initials = cubbyInitials(student) || "CH";
+    // Preserve printed codes for existing children regardless of live query order.
+    if (!roster && state.liveBackend) {
+      const seedRoom = (D.students || []).filter((s) => s.classroomId === student.classroomId);
+      const seedIdx = seedRoom.findIndex((s) => student.legacyCode && s.id === student.legacyCode);
+      if (seedIdx >= 0 && cubbyInitials(seedRoom[seedIdx]) === cubbyInitials(student)) {
+        return student.classroomId + "-" + initials + String(seedIdx + 1).padStart(2, "0");
+      }
+      const added = cubbyRoster().filter((s) => {
+        if (s.classroomId !== student.classroomId) return false;
+        const seed = (D.students || []).find((x) => s.legacyCode && x.id === s.legacyCode);
+        return !(seed && seed.classroomId === s.classroomId && cubbyInitials(seed) === cubbyInitials(s));
+      }).sort((a, b) => String(a.enrolledAt || "").localeCompare(String(b.enrolledAt || "")) || String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)));
+      const ai = added.findIndex((s) => s.id === student.id);
+      return student.classroomId + "-" + initials + String(seedRoom.length + Math.max(0, ai) + 1).padStart(2, "0");
+    }
+    const list = (roster || cubbyRoster()).filter((s) => s.classroomId === student.classroomId);
+    const idx = Math.max(1, list.findIndex((s) => s.id === student.id) + 1);
+    return student.classroomId + "-" + initials + String(idx).padStart(2, "0");
+  }
+
+  function resolveCubbyStudent(childCode, roomHint) {
+    const code = cubbyNorm(childCode);
+    if (!code || /^SLOT-\d*$/.test(code)) return null;
+    const hint = cubbyNorm(roomHint);
+    const roster = cubbyRoster().filter((s) => !hint || cubbyNorm(s.classroomId) === hint);
+    const hit = roster.find((s) => cubbyNorm(s.id) === code ||
+      (s.legacyCode && (cubbyNorm(s.legacyCode) === code || cubbyNorm(s.legacyCode).replace(/^S-/, "") === code)) ||
+      (!state.liveBackend && cubbyNorm(s.id).replace(/^S-/, "") === code) ||
+      (s.cubbyCode && cubbyNorm(s.cubbyCode) === code));
+    if (hit) return hit;
+    const exact = roster.filter((s) => computeCubbyCode(s) === code);
+    if (exact.length) return exact.length === 1 ? exact[0] : null;
+    const m = code.match(/^(C[1-5])-([A-Z]{1,3})(\d*)$/);
+    if (m) {
+      const known = (D.students || []).some((s) => computeCubbyCode(s, D.students) === code);
+      if (known) return null;
+      const candidates = roster.filter((s) => cubbyNorm(s.classroomId) === m[1] && cubbyInitials(s) === m[2]);
+      return candidates.length === 1 ? candidates[0] : null;
+    }
+    const named = roster.filter((s) => cubbyNorm(String(s.name || "").split(" ")[0]) === code);
+    return named.length === 1 ? named[0] : null;
+  }
+
+  function parseQrPayload(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return null;
+    const sep = text.includes("|") ? "|" : ":";
+    const parts = text.split(sep).map((p) => p.trim());
+    if (parts[0].toUpperCase() !== "LR") return null;
+    if ((parts[1] || "").toUpperCase() === "CUBBY") {
+      if (parts.length !== 3 && parts.length !== 4) return null;
+      const classroomId = parts.length === 4 ? parts[2].toUpperCase() : "";
+      const childCode = (parts.length === 4 ? parts[3] : parts[2] || "").toUpperCase();
+      const student = resolveCubbyStudent(childCode, classroomId);
+      return { kind: "cubby", raw: text, classroomId: classroomId || (student ? student.classroomId : ""), childCode, student };
+    }
+    if (/^W\d+$/i.test(parts[1] || "") && /^D\d+$/i.test(parts[2] || "") && (parts.length === 5 || parts.length === 6)) {
+      const week = parseInt(parts[1].slice(1), 10);
+      const day = parseInt(parts[2].slice(1), 10);
+      const classroomId = (parts[3] || "").toUpperCase();
+      const subject = (parts[4] || "").toUpperCase();
+      const tail = (parts[5] || "MASTER").toUpperCase();
+      const isMaster = tail === "MASTER";
+      const student = isMaster ? null : resolveCubbyStudent(tail, classroomId);
+      return { kind: "sheet", raw: text, week, day, classroomId, subject, tail, isMaster, student };
+    }
+    return null;
+  }
+
+  window.LR_SCANNER = { computeCubbyCode, resolveCubbyStudent, parseQrPayload };
+
+  function cubbySubject(raw) {
+    const code = cubbyNorm(raw);
+    const names = { LIT: "LITERACY", LITERACY: "LITERACY", MA: "MATH", MATH: "MATH", MAT: "MATH", DIS: "DISCOVERY", DISC: "DISCOVERY", DISCOVERY: "DISCOVERY" };
+    return names[code] || code;
+  }
+
+  function visibleScanEntries() {
+    return D.pendingBatchScans.filter((sc) => !sc.cubby ||
+      (!!sc.live === !!state.liveBackend && (!sc.live || sc.actor === (state.currentUser && state.currentUser.id))));
+  }
+
+  function cubbyWorkText(sc) {
+    return "Completed worksheet: Week " + sc.week + ", Day " + sc.day + " · " + sc.baseSubject + " (cubby sticker " + sc.childCode + ").";
+  }
+
+  function parseCubbyWork(body) {
+    const m = String(body || "").match(/^Completed worksheet: Week (\d+), Day (\d+) · ([A-Z]+) \(cubby sticker ([A-Z0-9-]+)\)\.$/);
+    return m ? { week: Number(m[1]), day: Number(m[2]), subject: m[3], childCode: m[4] } : null;
+  }
+
+  function portfolioCubbyWork(child) {
+    if (!child) return [];
+    if (state.liveBackend) {
+      if (!child.dbId) return [];
+      return liveCubbyRows.filter((r) => r.child_id === child.dbId).map((r) => {
+        const parsed = parseCubbyWork(r.body);
+        return parsed ? Object.assign(parsed, { id: r.id, author: r.author_name || "Teacher", stamp: formatStamp(new Date(r.created_at)) }) : null;
+      }).filter(Boolean);
+    }
+    return D.pendingBatchScans.filter((sc) => sc.cubby && !sc.live && sc.childId === child.id && state.verifiedScanIds.includes(sc.id))
+      .map((sc) => ({ id: sc.id, week: sc.week, day: sc.day, subject: sc.baseSubject, childCode: sc.childCode, author: sc.author || "Teacher", stamp: sc.stamp || "Today" }));
+  }
+
+  function renderCubbyPortfolio(child) {
+    if (!child || !state.parentConsent || !state.parentConsent.completedWork) return "";
+    const work = portfolioCubbyWork(child);
+    if (!work.length) return "";
+    return '<section class="cubby-portfolio" id="parent-cubby-portfolio" aria-label="Recently completed classroom work">' +
+      '<div class="cubby-heading"><div><div class="kicker">Classroom Paper-to-Portal</div>' +
+      '<div class="panel-title">' + esc(String(child.name || "").split(" ")[0]) + "'s Recently Completed Work</div></div>" +
+      '<span class="cubby-status">✓ Teacher verified</span></div>' +
+      work.map((w) => '<div class="cubby-portfolio-item">' + miniAvatar(child.avatar, child.name, "sz-44") +
+        '<div class="cubby-copy"><strong>Week ' + w.week + ' · Day ' + w.day + ' · ' + esc(w.subject.charAt(0) + w.subject.slice(1).toLowerCase()) + '</strong>' +
+        '<div>Verified by ' + esc(w.author) + ' · ' + esc(w.stamp) + '</div></div></div>').join("") +
+      '</section>';
+  }
+
+  function renderCubbyScanBar() {
+    const roster = cubbyRoster();
+    const preferred = roster.find((s) => s.legacyCode === "s-maya" || s.id === "s-maya") ||
+      roster.find((s) => s.classroomId === state.teacherRoomId) || roster[0];
+    const room = preferred ? preferred.classroomId : (state.teacherRoomId || "C4");
+    const defaultCubby = preferred ? "LR|CUBBY|" + room + "|" + computeCubbyCode(preferred) : "";
+    const defaultMaster = "LR|W1|D3|" + room + "|LITERACY|MASTER";
+    const last = state.lastCubbyMatch && !!state.lastCubbyMatch.live === !!state.liveBackend ? state.lastCubbyMatch : null;
+    const lastSt = last ? getStudent(last.childId) : null;
+    const lastScan = last ? D.pendingBatchScans.find((x) => x.id === last.scanId) : null;
+    let html = '<section class="cubby-scan" id="cubby-scan-bar" aria-label="Cubby sticker and master sheet scanner">' +
+      '<div class="cubby-heading"><div><div class="cubby-title">Cubby Sticker + Master Sheet</div>' +
+      '<div class="cubby-sub">Pair a late arrival\'s cubby sticker with the sheet they completed.</div></div><button type="button" class="btn btn-primary cubby-submit" id="btn-scan-cubby">Scan Cubby + Master →</button></div>' +
+      '<div class="cubby-fields">' +
+      '<label class="cubby-field"><span>Cubby sticker QR</span><input type="text" id="cubby-qr-input" autocomplete="off" spellcheck="false" value="' +
+      esc(state.cubbyQrDraft != null ? state.cubbyQrDraft : defaultCubby) + '" placeholder="LR|CUBBY|C4|C4-MC01" /></label>' +
+      '<label class="cubby-field"><span>Master sheet QR</span><input type="text" id="master-qr-input" autocomplete="off" spellcheck="false" value="' +
+      esc(state.masterQrDraft != null ? state.masterQrDraft : defaultMaster) + '" placeholder="LR|W1|D3|C4|LITERACY|MASTER" /></label>' +
+      '</div>';
+    if (lastSt) {
+      html += '<div class="cubby-match" id="cubby-match" role="status">' + miniAvatar(lastSt.avatar, lastSt.name, "sz-44") +
+        '<div class="cubby-copy"><strong>Matched: ' + esc(lastSt.name) + ' (' + esc(lastSt.classroomId) + ' · ' + esc(last.childCode) + ')</strong><div>' +
+        (lastScan && state.verifiedScanIds.includes(lastScan.id) ? "Auto-sorted to portfolio · synced to parent" : "Matched to this child · ready for 1-tap verification") +
+        '</div></div></div>';
+    }
+    if (state.cubbyError) html += '<div class="cubby-error" id="cubby-error" role="alert">' + esc(state.cubbyError) + '</div>';
+    return html + '</section>';
+  }
+
+  function clearCubbySession() {
+    const removed = new Set(D.pendingBatchScans.filter((sc) => sc.cubby && sc.live).map((sc) => sc.id));
+    D.pendingBatchScans = D.pendingBatchScans.filter((sc) => !removed.has(sc.id));
+    state.verifiedScanIds = state.verifiedScanIds.filter((id) => !removed.has(id));
+    liveCubbyRows = [];
+    state.lastCubbyMatch = null;
+    state.cubbyError = "";
+    state.cubbyQrDraft = null;
+    state.masterQrDraft = null;
+  }
+
+  async function verifyCubbyScan(sc) {
+    if (!sc || state.verifiedScanIds.includes(sc.id) || cubbySaving.has(sc.id)) return;
+    const st = getStudent(sc.childId);
+    if (!st || !["teacher", "admin"].includes(state.role) || !!sc.live !== !!state.liveBackend) return;
+    const actor = state.currentUser && state.currentUser.id;
+    if (sc.live) {
+      cubbySaving.add(sc.id);
+      render();
+      try {
+        const row = await window.LR_STORE.insertTeacherComment(st.dbId, st.classroomId, {
+          author: authorName(), category: "Completed Work", text: cubbyWorkText(sc), visibility: "family"
+        });
+        if (!state.liveBackend || !state.currentUser || state.currentUser.id !== actor) {
+          cubbySaving.delete(sc.id);
+          return;
+        }
+        liveCubbyRows = [row].concat(liveCubbyRows.filter((r) => r.id !== row.id));
+        sc.dbId = row.id;
+        const current = getStudent(st.id);
+        if (current) {
+          const d = new Date(row.created_at);
+          current.comments = current.comments || [];
+          if (!current.comments.some((c) => c.id === row.id)) {
+            current.comments.unshift({ id: row.id, dateISO: localISO(d), timestamp: formatStamp(d), author: row.author_name, category: row.category, text: row.body, visibility: row.visibility, seed: false });
+          }
+        }
+      } catch (err) {
+        cubbySaving.delete(sc.id);
+        toast("Could not save this sheet to the portfolio: " + (err.message || err));
+        render();
+        return;
+      }
+      cubbySaving.delete(sc.id);
+    }
+    sc.author = authorName();
+    sc.stamp = formatStamp(new Date());
+    state.verifiedScanIds.push(sc.id);
+    state.researchObsCount += 1;
+    toast("Verified & synced to Parent Portfolio (+1 Research Observation)", async () => {
+      if (!!sc.live !== !!state.liveBackend || (state.currentUser && state.currentUser.id) !== actor) return;
+      try {
+        if (sc.live && sc.dbId) {
+          await window.LR_STORE.deleteTeacherComment(sc.dbId);
+          liveCubbyRows = liveCubbyRows.filter((r) => r.id !== sc.dbId);
+          const current = getStudent(sc.childId);
+          if (current) current.comments = (current.comments || []).filter((c) => c.id !== sc.dbId);
+          sc.dbId = null;
+        }
+        state.verifiedScanIds = state.verifiedScanIds.filter((x) => x !== sc.id);
+        state.researchObsCount -= 1;
+      } catch (err) {
+        toast("Could not undo this verification: " + (err.message || err));
+      }
+      render();
+    });
+    render();
+  }
+
+  function bindCubbyScanner() {
+    const ci = document.getElementById("cubby-qr-input");
+    const mi = document.getElementById("master-qr-input");
+    const btn = document.getElementById("btn-scan-cubby");
+    if (!ci || !mi || !btn) return;
+    ci.oninput = () => { state.cubbyQrDraft = ci.value; };
+    mi.oninput = () => { state.masterQrDraft = mi.value; };
+    const fail = (msg) => {
+      state.cubbyError = msg;
+      state.lastCubbyMatch = null;
+      toast(msg);
+      render();
+    };
+    btn.onclick = () => {
+      if (!["teacher", "admin"].includes(state.role)) return;
+      const cubbyVal = ci.value.trim(), masterVal = mi.value.trim();
+      state.cubbyQrDraft = cubbyVal;
+      state.masterQrDraft = masterVal;
+      const cubby = parseQrPayload(cubbyVal);
+      const sheet = parseQrPayload(masterVal);
+      if (!cubby || cubby.kind !== "cubby" || !cubby.student) {
+        fail("Unrecognized cubby sticker QR — no child available to you matches this sticker.");
+        return;
+      }
+      if (!sheet || sheet.kind !== "sheet" || sheet.week < 1 || sheet.week > 52 || sheet.day < 1 || sheet.day > 5 ||
+          !["LITERACY", "MATH", "DISCOVERY"].includes(cubbySubject(sheet.subject))) {
+        fail("Unrecognized worksheet QR — expected LR|W1|D3|C4|LITERACY|MASTER.");
+        return;
+      }
+      const st = cubby.student;
+      if (sheet.classroomId !== cubbyNorm(st.classroomId)) {
+        fail("This sheet is for " + (sheet.classroomId || "another classroom") + ", but " + st.name + " is in " + st.classroomId + ".");
+        return;
+      }
+      if (!sheet.isMaster && (!sheet.student || sheet.student.id !== st.id)) {
+        fail("This personalized sheet belongs to a different child.");
+        return;
+      }
+      const subject = cubbySubject(sheet.subject);
+      const canonical = computeCubbyCode(st) || cubby.childCode;
+      const actor = state.currentUser && state.currentUser.id;
+      const scanId = "scan-cubby-" + st.id + "-w" + sheet.week + "d" + sheet.day + "-" + subject.toLowerCase() + (state.liveBackend ? "-live" : "");
+      const existing = D.pendingBatchScans.find((x) => x.id === scanId);
+      if (!existing) {
+        const saved = state.liveBackend ? liveCubbyRows.find((r) => {
+          const w = r.child_id === st.dbId ? parseCubbyWork(r.body) : null;
+          return w && w.week === sheet.week && w.day === sheet.day && w.subject === subject;
+        }) : null;
+        state.verifiedScanIds = state.verifiedScanIds.filter((x) => x !== scanId);
+        D.pendingBatchScans.unshift({
+          id: scanId, cubby: true, live: !!state.liveBackend, actor,
+          childId: st.id, classroomId: st.classroomId, childCode: canonical,
+          week: sheet.week, day: sheet.day, baseSubject: subject,
+          qrCode: cubby.raw, masterQr: sheet.raw,
+          subject: "W" + sheet.week + " D" + sheet.day + " · " + subject + " (Cubby Sticker)",
+          aiConfidence: 0.99, defaultSupport: "Independent",
+          suggestedNote: "Routed via cubby sticker " + cubby.childCode + " + Master sheet " + sheet.raw + ".",
+          dbId: saved ? saved.id : null
+        });
+        if (saved) state.verifiedScanIds.push(scanId);
+      }
+      state.cubbyError = "";
+      state.lastCubbyMatch = { childId: st.id, childCode: canonical, scanId, live: !!state.liveBackend };
+      state.batchScanStage = "ready";
+      toast("Cubby QR " + cubby.childCode + " matched " + st.name + " (" + st.classroomId + ") — " +
+        (existing ? "already in the scan tray" : "ready to verify"));
+      render();
+    };
+    [ci, mi].forEach((input, i) => {
+      input.onkeydown = (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        if (i === 0) mi.focus();
+        else btn.click();
+      };
+    });
+  }
+
   function renderTeacher() {
     const room = getClassroom(state.teacherRoomId) || state.classrooms[3];
     const roomStudents = enrolledStudents().filter((s) => s.classroomId === room.id);
@@ -5981,13 +6410,15 @@
             <button type="button" class="btn btn-primary btn-sm" id="btn-run-batch-scan">${state.batchScanStage === "ready" ? "Re-Scan Tray" : "Run 2:30 PM Batch Scan"}</button>
           </div>
 
+          ${renderCubbyScanBar()}
+
           <div class="grid-3">
-            ${D.pendingBatchScans.map((sc) => {
+            ${visibleScanEntries().map((sc) => {
               const st = getStudent(sc.childId) || (state.students || []).find((x) => x.legacyCode === sc.childId);
               if (!st) return "";
               const verified = state.verifiedScanIds.includes(sc.id);
               return `
-                <div class="roster-card" style="${verified ? 'border-color:rgba(16,245,160,0.45);background:var(--ok-soft)' : ''}">
+                <div class="roster-card ${sc.cubby ? 'cubby-scan-item' : ''}" data-scan-id="${esc(sc.id)}" style="${verified ? 'border-color:rgba(16,245,160,0.45);background:var(--ok-soft)' : ''}">
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
                     <div style="display:flex;align-items:center;gap:10px">
                       ${miniAvatar(st.avatar, st.name, "sz-52")}
@@ -6003,7 +6434,7 @@
                     <span class="badge badge-aurora">${esc(sc.defaultSupport)}</span>
                     ${verified
                       ? '<span class="badge badge-ok">✓ Synced to Parent</span>'
-                      : '<button type="button" class="btn btn-primary btn-xs" data-verify-scan="' + sc.id + '">Verify &amp; Sync →</button>'}
+                      : '<button type="button" class="btn btn-primary btn-xs" ' + (cubbySaving.has(sc.id) ? 'disabled ' : '') + 'data-verify-scan="' + esc(sc.id) + '">' + (cubbySaving.has(sc.id) ? 'Saving…' : 'Verify &amp; Sync →') + '</button>'}
                   </div>
                 </div>
               `;
@@ -6452,7 +6883,7 @@
               <div class="panel-sub">Share your 4-digit PIN only with approved pickup adults</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              ${state.role === "parent" ? '<span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ' + esc(comp.kioskPin) + '</span>' : ''}
+              ${state.role === "parent" && !staffPrivacyActive() ? '<span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ' + esc(comp.kioskPin) + '</span>' : ''}
               ${liveOpsActive() && child.dbId ? '<button type="button" class="btn btn-secondary btn-xs" data-reset-kiosk-pin="' + esc(child.id) + '" style="min-height:38px">Reset PIN</button>' : ''}
             </div>
           </div>
@@ -6574,6 +7005,7 @@
           </div>
         </div>
 
+        ${renderCubbyPortfolio(child)}
         ${renderSafetyHistory(child)}
         ${renderParentHistoryPanel(child, false)}
       `;
@@ -6609,11 +7041,12 @@
             <div style="padding:20px;text-align:center;color:var(--text-muted)">Completed classroom work is currently hidden by your Privacy &amp; Consent settings.</div>
           `}
         </div>
+      ${renderCubbyPortfolio(child)}
       `;
     }
 
     // Default Parent Growth Intelligence Dashboard
-    return hero + renderParentMoments(child) + `
+    return hero + renderCubbyPortfolio(child) + renderParentMoments(child) + `
       <!-- 6 Executive Individual Child KPI Tiles -->
       <div class="grid-3">
         <div class="kpi-tile">
@@ -6970,7 +7403,8 @@
     } else if (m.type === "pickup-verify") {
       const st = getStudent(m.childId);
       const comp = ensureChildCompliance(st);
-      const pkList = comp.authorizedPickups || [];
+      const pkList = checkoutPickupsFor(st);
+      const selectedPk = selectedCheckoutPickup(st, m);
       const locked = isCheckoutLocked(m);
       const digits = String(m.pinInput || "");
       body = `
@@ -6998,13 +7432,13 @@
               <div class="checkout-label">Who is picking up?</div>
               <div class="checkout-pickup-list">
                 ${pkList.map((pk) => `
-                  <button type="button" class="pickup-card ${m.selectedPickupId === pk.id ? 'selected' : ''}" data-select-pickup="${esc(pk.id)}" aria-pressed="${m.selectedPickupId === pk.id}">
+                  <button type="button" class="pickup-card ${(selectedPk && selectedPk.id === pk.id) ? 'selected' : ''}" data-one-day="${pk.oneDayOnly ? 'true' : 'false'}" data-select-pickup="${esc(pk.id)}" aria-pressed="${(selectedPk && selectedPk.id === pk.id)}">
                     <div style="display:flex;align-items:center;gap:10px;min-width:0">
                       <div class="pickup-avatar">${esc(pk.initials)}</div>
                       <div style="min-width:0">
-                        <div style="font-weight:700;font-size:13.5px;color:var(--text)">${esc(pk.name)}</div>
-                        <div class="checkout-person-detail">${esc(pk.relation)}${pk.phone ? ' · ' + esc(pk.phone) : ''}</div>
-                        <div class="checkout-person-status ${pk.oneDayOnly ? 'today' : ''}">${pk.oneDayOnly ? 'Today Only · Parent Approved' : (pk.verifiedId ? 'ID Verified ✓' : 'Check ID')}</div>
+                        <div style="font-weight:700;font-size:13.5px;color:var(--text)">${esc(redactStaffPins(pk.name))}</div>
+                        <div class="checkout-person-detail">${esc(redactStaffPins(pk.relation))}${pk.phone && redactStaffPins(pk.phone) === String(pk.phone) && !/^\d{4}$/.test(String(pk.phone).trim()) ? ' · ' + esc(pk.phone) : ''}</div>
+                        <div class="checkout-person-status ${pk.oneDayOnly ? 'today' : ''}">${pk.oneDayOnly ? 'Today Only · Parent Approved' : (pk.verifiedId ? 'ID Verified ✓' : 'Check ID')}${(selectedPk && selectedPk.id === pk.id) ? ' · Selected' : ''}</div>
                       </div>
                     </div>
                   </button>
@@ -7022,7 +7456,7 @@
             <div class="pin-keypad-area">
               <div class="checkout-label">Enter 4-digit family PIN</div>
               <div class="pin-dots" id="pin-dots" role="status" aria-label="${digits.length} of 4 digits entered">
-                ${[0,1,2,3].map((i) => `<span class="pin-dot ${i < digits.length ? 'filled' : ''}"></span>`).join("")}
+                ${[0,1,2,3].map((i) => `<span aria-hidden="true" class="pin-dot ${i < digits.length ? 'filled' : ''}" style="display:inline-block;flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:${i < digits.length ? '#252624' : 'transparent'};border:2px solid ${i < digits.length ? '#252624' : '#777970'};"></span>`).join("")}
               </div>
               <div class="pin-keypad" aria-label="PIN keypad">
                 ${["1","2","3","4","5","6","7","8","9","clear","0","back"].map((k) => `
@@ -7904,6 +8338,9 @@
   let demoPinLocks = {};
 
   function beginLiveSafetySession() {
+    livePickupRows = [];
+    livePickupRowsLoaded = false;
+    clearCubbySession();
     livePinByChild = {};
     state.releaseLogs = [];
     state.activityPulse = [];
@@ -7928,6 +8365,9 @@
   }
 
   function endLiveSafetySession() {
+    livePickupRows = [];
+    livePickupRowsLoaded = false;
+    clearCubbySession();
     safetySequence++;
     hydratePending = false;
     livePinByChild = {};
@@ -8194,7 +8634,12 @@
     const n = String(m.pinInput || "").length;
     const dots = root.querySelector("#pin-dots");
     if (dots) {
-      dots.querySelectorAll(".pin-dot").forEach((d, i) => d.classList.toggle("filled", i < n));
+      dots.querySelectorAll(".pin-dot").forEach((d, i) => {
+        const filled = i < n;
+        d.classList.toggle("filled", filled);
+        d.style.setProperty("background", filled ? "#252624" : "transparent", "important");
+        d.style.setProperty("border-color", filled ? "#252624" : "#777970", "important");
+      });
       dots.setAttribute("aria-label", n + " of 4 digits entered");
     }
     const locked = isCheckoutLocked(m);
@@ -8243,6 +8688,8 @@
   function render() {
     applyThemeAndBrand();
     const app = document.getElementById("app");
+    const scanFocus = document.activeElement && ["cubby-qr-input", "master-qr-input"].includes(document.activeElement.id)
+      ? { id: document.activeElement.id, start: document.activeElement.selectionStart, end: document.activeElement.selectionEnd } : null;
     if (!state.signedIn) {
       app.innerHTML = renderSignIn();
     } else {
@@ -8259,6 +8706,14 @@
     }
     renderSpotlightDrawer();
     renderModal();
+    scrubStaffPinDom();
+    if (scanFocus) {
+      const restored = document.getElementById(scanFocus.id);
+      if (restored) {
+        restored.focus({ preventScroll: true });
+        try { restored.setSelectionRange(scanFocus.start, scanFocus.end); } catch (_) {}
+      }
+    }
 
     const vk = currentViewKey();
     if (vk !== state.lastViewKey) {
@@ -8580,11 +9035,14 @@
     document.querySelectorAll("[data-floater-room]").forEach((b) => { b.onclick = () => { state.floaterRoomFilter = b.getAttribute("data-floater-room"); render(); }; });
 
     const runScanBtn = document.getElementById("btn-run-batch-scan");
-    if (runScanBtn) runScanBtn.onclick = () => { state.batchScanStage = "ready"; toast("2:30 PM Batch Tray scanned — 3 sheets ready for 1-tap verification"); render(); };
+    if (runScanBtn) runScanBtn.onclick = () => { state.batchScanStage = "ready"; const ready = visibleScanEntries().filter((sc) => !state.verifiedScanIds.includes(sc.id) && (getStudent(sc.childId) || state.students.some((s) => s.legacyCode === sc.childId))).length; toast("2:30 PM Batch Tray scanned — " + ready + " sheets ready for 1-tap verification"); render(); };
+    bindCubbyScanner();
 
     document.querySelectorAll("[data-verify-scan]").forEach((b) => {
       b.onclick = () => {
         const id = b.getAttribute("data-verify-scan");
+        const cubbyScan = D.pendingBatchScans.find((sc) => sc.id === id && sc.cubby);
+        if (cubbyScan) { verifyCubbyScan(cubbyScan); return; }
         if (!state.verifiedScanIds.includes(id)) {
           state.verifiedScanIds.push(id);
           state.researchObsCount += 1;
@@ -8910,8 +9368,14 @@
 
     document.querySelectorAll("[data-select-pickup]").forEach((b) => {
       b.onclick = () => {
-        if (state.modal && state.modal.type === "pickup-verify") {
-          state.modal.selectedPickupId = b.getAttribute("data-select-pickup");
+        if (state.modal && state.modal.type === "pickup-verify" && !state.modal.busy) {
+          const st = getStudent(state.modal.childId);
+          const chosen = b.getAttribute("data-select-pickup");
+          if (st && checkoutPickupsFor(st).some((p) => p.id === chosen)) {
+            state.modal.selectedPickupId = chosen;
+            state.modal.userSelectedPickup = true;
+            state.modal.error = "";
+          }
           render();
         }
       };
