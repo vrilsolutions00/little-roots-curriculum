@@ -747,6 +747,15 @@
 
   function familyKeyForStudent(st) {
     if (!st) return "fam-chen";
+    if (state.liveBackend && st.dbId && typeof liveFamilyKeyForStudent === "function") {
+      const liveKey = liveFamilyKeyForStudent(st);
+      if (liveKey) return liveKey;
+    }
+    return legacyFamilyKeyForStudent(st);
+  }
+
+  function legacyFamilyKeyForStudent(st) {
+    if (!st) return "fam-chen";
     const id = st.id || "";
     if (id === "s-maya" || id === "s-noah") return "fam-chen";
     if (id === "s-leo" || id === "s-elijah") return "fam-brooks";
@@ -1129,6 +1138,7 @@
   function saveDrills(list) {
     state.drills = list;
     try { localStorage.setItem(DRILLS_KEY, JSON.stringify(list)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("drills", list);
   }
   function getDrillOverdueStatus() {
     const today = todayIsoDate();
@@ -1166,6 +1176,7 @@
   function saveStaffCredentials(list) {
     state.staffCredentials = list;
     try { localStorage.setItem(STAFF_CREDS_KEY, JSON.stringify(list)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("staffCredentials", list);
   }
   function credentialStatus(expIso) {
     const days = daysBetweenIso(todayIsoDate(), expIso);
@@ -1197,6 +1208,7 @@
   function saveCenterLicense(obj) {
     state.centerLicense = obj;
     try { localStorage.setItem(CENTER_LICENSE_KEY, JSON.stringify(obj)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("centerLicense", obj);
   }
 
   // --- 1D. CACFP Meal Counts ---
@@ -1218,6 +1230,7 @@
   function saveMealCounts(obj) {
     state.mealCounts = obj;
     try { localStorage.setItem(MEALS_KEY, JSON.stringify(obj)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("mealCounts", obj);
   }
   function adjustMealCount(mealKey, delta) {
     const mc = loadMealCounts();
@@ -1275,6 +1288,7 @@
   function saveSubsidyProfiles(map) {
     state.subsidyProfiles = map;
     try { localStorage.setItem(SUBSIDY_KEY, JSON.stringify(map)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("subsidyProfiles", map);
   }
   function getSubsidyForStudent(studentId) {
     return (state.subsidyProfiles && state.subsidyProfiles[studentId]) || {
@@ -1377,6 +1391,12 @@
     if (changed) {
       map[childId] = list;
       saveMessageThreads(map);
+      if (liveOpsActive() && liveOpsHydrated) {
+        const ids = list
+          .filter((m) => window.LR_STORE.isUuid(m.id) && (viewerRole === "parent" ? (m.senderRole !== "parent" && m.readByParent) : (m.senderRole === "parent" && m.readByStaff)))
+          .map((m) => m.id);
+        if (ids.length) queueOpsWrite("read receipt", () => window.LR_STORE.markThreadMessagesRead(ids, viewerRole, stamp));
+      }
     }
   }
   function addOneDayAuthorizedPickup(childId, name, relation, phone) {
@@ -1397,6 +1417,13 @@
     };
     comp.authorizedPickups = (comp.authorizedPickups || []).concat([rec]);
     saveComplianceStore();
+    if (liveOpsActive() && st.dbId) {
+      const dbId = st.dbId;
+      queueOpsWrite("today-only pickup", async () => {
+        const row = await window.LR_STORE.addOneDayPickup(dbId, rec.name, rec.relation, rec.phone, today);
+        if (row && row.id) opsIdMap[rec.id] = row.id;
+      });
+    }
     return rec;
   }
   function sendTwoWayMessage(childId, opts) {
@@ -1431,6 +1458,15 @@
     if (st && opts.kind === "alt-pickup" && opts.meta && opts.meta.pickupName) {
       addOneDayAuthorizedPickup(childId, opts.meta.pickupName, opts.meta.relation, opts.meta.phone);
     }
+    if (liveOpsActive() && liveOpsHydrated && st && st.dbId) {
+      const dbId = st.dbId;
+      const room = st.classroomId || null;
+      const snap = Object.assign({}, msg, { meta: msg.meta ? Object.assign({}, msg.meta) : null });
+      queueOpsWrite("message", async () => {
+        const row = await window.LR_STORE.sendThreadMessage(dbId, room, snap);
+        if (row && row.id) opsIdMap[msg.id] = row.id;
+      });
+    }
     return msg;
   }
 
@@ -1455,6 +1491,7 @@
   function saveStaffTimecards(list) {
     state.staffTimecards = list;
     try { localStorage.setItem(STAFF_TIMECARDS_KEY, JSON.stringify(list)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("staffTimecards", list);
   }
   function toggleStaffClock(staffId) {
     const list = loadStaffTimecards().map((s) => Object.assign({}, s));
@@ -1523,6 +1560,7 @@
   function saveWeeklySchedule(sched) {
     state.weeklySchedule = sched;
     try { localStorage.setItem(WEEKLY_SCHEDULE_KEY, JSON.stringify(sched)); } catch (_) {}
+    if (typeof liveAfterSave === "function") liveAfterSave("weeklySchedule", sched);
   }
   function findScheduleShortages(sched) {
     const warnings = [];
@@ -1615,11 +1653,26 @@
       active: true,
       acknowledgements: Object.values(famMap)
     };
+    if (liveOpsActive() && liveOpsHydrated) {
+      alertObj.acknowledgements = buildLiveFamilies();
+      const families = opsClone(alertObj.acknowledgements);
+      const localId = alertObj.id;
+      queueOpsWrite("emergency alert", async () => {
+        const row = await window.LR_STORE.createEmergencyAlert(alertObj, families);
+        if (row && row.id) opsIdMap[localId] = row.id;
+      });
+    }
     const next = [alertObj].concat(loadEmergencyAlerts());
     saveEmergencyAlerts(next);
     return alertObj;
   }
   function acknowledgeEmergencyAlert(alertId, familyKey) {
+    if (liveOpsActive() && liveOpsHydrated) {
+      const dbAlert = resolveOpsId(alertId);
+      const stamp = nowTimeLabel();
+      // RLS limits a parent to their own family's acknowledgement row.
+      queueOpsWrite("acknowledgement", () => window.LR_STORE.acknowledgeEmergency(dbAlert, state.role === "parent" ? null : familyKey, stamp));
+    }
     const list = loadEmergencyAlerts().map((a) => {
       if (a.id !== alertId) return a;
       const copy = Object.assign({}, a);
@@ -1632,6 +1685,10 @@
     saveEmergencyAlerts(list);
   }
   function clearActiveEmergency(alertId) {
+    if (liveOpsActive() && liveOpsHydrated) {
+      const dbAlert = resolveOpsId(alertId);
+      queueOpsWrite("all-clear", () => window.LR_STORE.closeEmergencyAlert(dbAlert));
+    }
     const list = loadEmergencyAlerts().map((a) => a.id === alertId ? Object.assign({}, a, { active: false }) : a);
     saveEmergencyAlerts(list);
   }
@@ -3046,6 +3103,311 @@
     });
   }
 
+
+  // ==========================================================================
+  // FROST10 LIVE OPS SYNC — director ops, subsidy, messaging, one-day pickups,
+  // staff timeclock/schedule and emergency alerts persist in Supabase when a
+  // real account is signed in. localStorage stays the offline cache and the
+  // store for the explicit Demo Tour (state.liveBackend === false).
+  // ==========================================================================
+  const LIVE_OPS_KEYS = {
+    drills: DRILLS_KEY,
+    staffCredentials: STAFF_CREDS_KEY,
+    centerLicense: CENTER_LICENSE_KEY,
+    mealCounts: MEALS_KEY,
+    subsidyProfiles: SUBSIDY_KEY,
+    messageThreads: MESSAGES_KEY,
+    staffTimecards: STAFF_TIMECARDS_KEY,
+    weeklySchedule: WEEKLY_SCHEDULE_KEY,
+    emergencyAlerts: EMERGENCIES_KEY
+  };
+  let liveOpsHydrated = false;
+  let liveOpsBaseline = null;
+  let liveFamilyLinks = { links: [], guardians: [] };
+  let livePickupRows = [];
+  let opsWriteChain = Promise.resolve();
+  let opsWritesPending = 0;
+  let opsRefreshTimer = null;
+  let livePollTimer = null;
+  const opsIdMap = {}; // local temporary id -> database uuid
+
+  function liveOpsActive() {
+    return !!(state.liveBackend && window.LR_STORE);
+  }
+
+  function opsClone(v) {
+    return v == null ? v : JSON.parse(JSON.stringify(v));
+  }
+
+  function resolveOpsId(id) {
+    return opsIdMap[id] || id;
+  }
+
+  function queueOpsWrite(label, fn) {
+    if (!liveOpsActive()) return;
+    opsWritesPending++;
+    opsWriteChain = opsWriteChain
+      .then(() => fn())
+      .catch((err) => {
+        console.warn("Live sync (" + label + ") failed:", err && err.message ? err.message : err);
+        if (typeof toast === "function") toast("Couldn't save " + label + " to the live database. Check your connection and try again.");
+      })
+      .then(() => {
+        opsWritesPending--;
+        if (opsWritesPending === 0) scheduleOpsRefresh(150);
+      });
+  }
+
+  function scheduleOpsRefresh(delay) {
+    if (!liveOpsActive()) return;
+    clearTimeout(opsRefreshTimer);
+    opsRefreshTimer = setTimeout(() => { refreshLiveOps(true); }, delay == null ? 350 : delay);
+  }
+
+  function cacheOpsLocal(field) {
+    try { localStorage.setItem(LIVE_OPS_KEYS[field], JSON.stringify(state[field])); } catch (_) {}
+  }
+
+  function dbIdForStudent(sid) {
+    const st = getStudent(sid);
+    if (st && st.dbId) return st.dbId;
+    return window.LR_STORE && window.LR_STORE.isUuid(sid) ? sid : null;
+  }
+
+  function guardianIdForChild(childId) {
+    const link = (liveFamilyLinks.links || []).find((l) => l.child_id === childId);
+    return link ? link.guardian_id : null;
+  }
+
+  function liveFamilyKeyForStudent(st) {
+    if (!st) return "fam-unknown";
+    const gid = st.dbId ? guardianIdForChild(st.dbId) : null;
+    if (gid) return "g-" + gid;
+    return legacyFamilyKeyForStudent(st);
+  }
+
+  function buildLiveFamilies() {
+    const famMap = {};
+    enrolledStudents().forEach((s) => {
+      const fk = liveFamilyKeyForStudent(s);
+      const gid = s.dbId ? guardianIdForChild(s.dbId) : null;
+      const first = String(s.name || "").split(" ")[0];
+      if (!famMap[fk]) {
+        const last = String(s.name || "Family").split(" ").pop();
+        const g = gid ? (liveFamilyLinks.guardians || []).find((x) => x.id === gid) : null;
+        const parentName = (g && g.full_name) || s.parentName;
+        famMap[fk] = {
+          familyKey: fk,
+          guardianId: gid,
+          familyName: parentName ? (parentName + " (" + last + " Family)") : (last + " Family"),
+          childNames: [first],
+          acked: false,
+          ackedAt: ""
+        };
+      } else if (!famMap[fk].childNames.includes(first)) {
+        famMap[fk].childNames.push(first);
+      }
+    });
+    return Object.values(famMap);
+  }
+
+  function applyLivePickups() {
+    if (!liveOpsActive()) return;
+    const today = todayIsoDate();
+    (state.students || []).forEach((st) => {
+      if (!st.dbId) return;
+      const comp = ensureChildCompliance(st);
+      const rows = livePickupRows.filter((p) => p.child_id === st.dbId);
+      const permanent = rows.filter((p) => !p.one_day_only).map((p) => ({
+        id: p.id,
+        name: p.full_name,
+        relation: p.relationship || "Authorized Pickup",
+        phone: p.phone || "",
+        initials: initialsOf(p.full_name),
+        verifiedId: true
+      }));
+      const oneDay = rows
+        .filter((p) => p.one_day_only && (!p.expires_on || p.expires_on >= today))
+        .map((p) => ({
+          id: p.id,
+          name: p.full_name,
+          relation: p.relationship || "Alternate Pickup",
+          phone: p.phone || "",
+          initials: initialsOf(p.full_name),
+          verifiedId: false,
+          oneDayOnly: true,
+          expiresDate: p.expires_on || today,
+          approvedVia: p.approved_via || "Parent Message"
+        }));
+      // Keep any locally added permanent pickups that are not in the database yet.
+      const localExtra = (comp.authorizedPickups || []).filter((p) => !p.oneDayOnly && !window.LR_STORE.isUuid(p.id) &&
+        !permanent.some((q) => q.name.toLowerCase() === String(p.name || "").toLowerCase()));
+      comp.authorizedPickups = permanent.concat(localExtra, oneDay);
+      const gid = guardianIdForChild(st.dbId);
+      if (gid) comp.familyKey = "g-" + gid;
+    });
+  }
+
+  function opsSignature() {
+    try {
+      return JSON.stringify([state.drills, state.staffCredentials, state.centerLicense, state.mealCounts, state.subsidyProfiles,
+        state.messageThreads, state.staffTimecards, state.weeklySchedule, state.emergencyAlerts,
+        (state.students || []).map((s) => { const c = state.compliance && state.compliance.byChild[s.id]; return c ? c.authorizedPickups : null; })]);
+    } catch (_) { return String(Date.now()); }
+  }
+
+  function modalHasFocus() {
+    const ae = document.activeElement;
+    if (!ae) return false;
+    const tag = String(ae.tagName || "").toLowerCase();
+    return (tag === "input" || tag === "textarea" || tag === "select") && !!ae.closest("#modal-root");
+  }
+
+  let liveOpsInFlight = false;
+  async function refreshLiveOps(fromRealtime) {
+    if (!liveOpsActive() || liveOpsInFlight) return;
+    if (opsWritesPending > 0 && fromRealtime) { scheduleOpsRefresh(400); return; }
+    liveOpsInFlight = true;
+    const S = window.LR_STORE;
+    const before = opsSignature();
+    try {
+      const safe = (p, fallback) => p.then((v) => v, () => fallback);
+      const [drills, creds, lic, meals, subsidy, threads, cards, sched, alerts, pickups, fam] = await Promise.all([
+        safe(S.loadOpsDrills(), null),
+        safe(S.loadCredentialProfiles(), null),
+        safe(S.loadCenterLicenseRow(), null),
+        safe(S.loadCenterMealCounts(todayIsoDate()), null),
+        safe(S.loadSubsidyData(), null),
+        safe(S.loadThreadMessages(), null),
+        safe(S.loadTimecards(), null),
+        safe(S.loadScheduleCells(), null),
+        safe(S.loadEmergencyData(), null),
+        safe(S.loadPickupRecords(), null),
+        safe(S.loadFamilyLinks(), null)
+      ]);
+      if (!liveOpsActive()) return;
+      if (fam) liveFamilyLinks = fam;
+      if (drills) state.drills = drills;
+      if (creds && creds.length) state.staffCredentials = creds;
+      if (lic) state.centerLicense = Object.assign(defaultCenterLicense(), lic);
+      if (meals) state.mealCounts = Object.assign(defaultMealCounts(), meals, { today: Object.assign(defaultMealCounts().today, meals.today), monthToDate: Object.assign(defaultMealCounts().monthToDate, meals.monthToDate) });
+      if (subsidy) {
+        // Live subsidy map is keyed by database child id; demo defaults keyed by legacy codes are not shown as live data.
+        const map = {};
+        Object.keys(subsidy).forEach((cid) => {
+          map[cid] = subsidy[cid];
+          const st = (state.students || []).find((s) => s.dbId === cid);
+          if (st && st.legacyCode) map[st.legacyCode] = subsidy[cid];
+        });
+        state.subsidyProfiles = map;
+      }
+      if (threads) state.messageThreads = threads;
+      if (cards && cards.length) state.staffTimecards = cards;
+      if (sched) state.weeklySchedule = sched;
+      if (alerts) {
+        state.emergencyAlerts = alerts.map((a) => Object.assign({}, a, { id: a.id }));
+      }
+      if (pickups) livePickupRows = pickups;
+      if (state.role === "parent" && state.currentUser && state.currentUser.guardianId) {
+        // Parent sees only their own acknowledgement row; key it to their guardian.
+      }
+      applyLivePickups();
+      Object.keys(LIVE_OPS_KEYS).forEach(cacheOpsLocal);
+      liveOpsHydrated = true;
+      liveOpsBaseline = opsClone({
+        drills: state.drills, staffCredentials: state.staffCredentials, centerLicense: state.centerLicense,
+        mealCounts: state.mealCounts, subsidyProfiles: state.subsidyProfiles, messageThreads: state.messageThreads,
+        staffTimecards: state.staffTimecards, weeklySchedule: state.weeklySchedule, emergencyAlerts: state.emergencyAlerts
+      });
+      const after = opsSignature();
+      if (!fromRealtime || (before !== after && !modalHasFocus())) render();
+    } catch (err) {
+      console.warn("Live ops refresh failed:", err);
+    } finally {
+      liveOpsInFlight = false;
+    }
+  }
+
+  function startLiveOpsPolling() {
+    if (livePollTimer) return;
+    livePollTimer = setInterval(() => {
+      if (!liveOpsActive() || document.hidden) return;
+      hydrateFromSupabase();
+    }, 12000);
+  }
+
+  function stopLiveOpsPolling() {
+    if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+  }
+
+  // ---- save hooks: called by the existing saveX helpers after the local cache write ----
+  function liveAfterSave(field, value) {
+    if (!liveOpsActive() || !liveOpsHydrated) return;
+    const base = liveOpsBaseline || {};
+    const S = window.LR_STORE;
+    if (field === "drills") {
+      (value || []).forEach((d) => {
+        if (S.isUuid(d.id) || opsIdMap[d.id] || d._queued) return;
+        d._queued = true;
+        const localId = d.id;
+        queueOpsWrite("drill log", async () => {
+          const row = await S.insertOpsDrill(d);
+          if (row && row.id) opsIdMap[localId] = row.id;
+        });
+      });
+    } else if (field === "staffCredentials") {
+      const prev = base.staffCredentials || [];
+      (value || []).forEach((c) => {
+        const p = prev.find((x) => x.id === c.id);
+        if (!p || JSON.stringify(p) !== JSON.stringify(c)) queueOpsWrite("staff credential", () => S.saveCredentialProfile(c));
+      });
+    } else if (field === "centerLicense") {
+      queueOpsWrite("center license", () => S.saveCenterLicenseRow(value));
+    } else if (field === "mealCounts") {
+      const snap = opsClone(value);
+      snap.date = todayIsoDate();
+      queueOpsWrite("meal counts", () => S.saveCenterMealCounts(snap));
+    } else if (field === "subsidyProfiles") {
+      const prev = base.subsidyProfiles || {};
+      Object.keys(value || {}).forEach((sid) => {
+        const cur = value[sid];
+        const old = prev[sid];
+        if (old && JSON.stringify(old) === JSON.stringify(cur)) return;
+        const cid = dbIdForStudent(sid) || (S.isUuid(sid) ? sid : null);
+        if (!cid) return;
+        const profileChanged = !old || old.funded !== cur.funded || old.certificateId !== cur.certificateId ||
+          Number(old.authorizedWeeklyHrs) !== Number(cur.authorizedWeeklyHrs) || old.programLabel !== cur.programLabel;
+        if (profileChanged) queueOpsWrite("subsidy profile", () => S.saveSubsidyProfileRow(cid, cur));
+        const oldLogs = (old && old.logs) || [];
+        const newLogs = (cur.logs || []).filter((l) => !l.id && !oldLogs.some((o) => JSON.stringify(o) === JSON.stringify(l)));
+        // Logs appended by the UI have no id; match by position against the previous list as well.
+        const appended = (cur.logs || []).slice(oldLogs.length).filter((l) => !l.id);
+        const toInsert = appended.length ? appended : newLogs;
+        toInsert.forEach((l) => { l.id = "pending"; queueOpsWrite("subsidy hours", () => S.insertSubsidyHourLog(cid, l)); });
+      });
+    } else if (field === "staffTimecards") {
+      const prev = base.staffTimecards || [];
+      (value || []).forEach((t) => {
+        const p = prev.find((x) => x.id === t.id);
+        if (!p || JSON.stringify(p) !== JSON.stringify(t)) queueOpsWrite("staff timecard", () => S.saveTimecard(t));
+      });
+    } else if (field === "weeklySchedule") {
+      const prev = base.weeklySchedule || {};
+      Object.keys(value || {}).forEach((day) => {
+        Object.keys(value[day] || {}).forEach((rid) => {
+          (value[day][rid] || []).forEach((cell, idx) => {
+            const p = prev[day] && prev[day][rid] && prev[day][rid][idx];
+            if (!p || JSON.stringify(p) !== JSON.stringify(cell)) {
+              const snap = opsClone(cell);
+              queueOpsWrite("weekly schedule", () => S.saveScheduleCell(day, rid, idx, snap));
+            }
+          });
+        });
+      });
+    }
+    if (liveOpsBaseline) liveOpsBaseline[field] = opsClone(value);
+  }
+
   let hydrateInFlight = false;
   async function hydrateFromSupabase() {
     if (!window.LR_STORE || !state.liveBackend || hydrateInFlight) return;
@@ -3141,6 +3503,7 @@
       }
 
       render();
+      await refreshLiveOps(true);
     } catch (err) {
       console.error("Supabase hydrate error:", err);
     } finally {
@@ -3181,9 +3544,11 @@
       state.loginBusy = false;
       state.loginError = "";
       await hydrateFromSupabase();
-      window.LR_STORE.subscribeLive(() => {
+      window.LR_STORE.subscribeLive((table) => {
+        if (["messages", "authorized_pickups", "emergency_alerts", "emergency_acknowledgements"].includes(table)) scheduleOpsRefresh(250);
         hydrateFromSupabase();
       });
+      startLiveOpsPolling();
       toast("Signed in live as " + profile.full_name);
     } catch (err) {
       const demoAcct = allAccounts().find((a) => a.email.toLowerCase() === String(email || "").toLowerCase() && a.pass === password);
@@ -3225,9 +3590,11 @@
         state.teacherRoomId = state.currentUser.classroomId;
       }
       await hydrateFromSupabase();
-      window.LR_STORE.subscribeLive(() => {
+      window.LR_STORE.subscribeLive((table) => {
+        if (["messages", "authorized_pickups", "emergency_alerts", "emergency_acknowledgements"].includes(table)) scheduleOpsRefresh(250);
         hydrateFromSupabase();
       });
+      startLiveOpsPolling();
     } catch (_) {}
   })();
 
@@ -7148,6 +7515,8 @@
         try { await window.LR_STORE.signOut(); } catch (_) {}
       }
       state.liveBackend = false;
+      liveOpsHydrated = false;
+      stopLiveOpsPolling();
       state.signedIn = false;
       state.currentUser = null;
       state.spotlightChildId = null;

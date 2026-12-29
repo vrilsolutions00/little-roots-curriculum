@@ -775,8 +775,522 @@
     return data;
   }
 
+
+  // ==========================================================================
+  // FROST10: Director ops, subsidy, messaging, one-day pickups, staff, emergency
+  // All calls run as the signed-in user; Postgres RLS enforces role access.
+  // ==========================================================================
+  async function currentUserId() {
+    const sb = await requireClient();
+    const { data } = await sb.auth.getUser();
+    return data && data.user ? data.user.id : null;
+  }
+
+  function isUuid(v) {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ""));
+  }
+
+  function chicagoToday() {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (_) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  function parseDurationLabel(label) {
+    const s = String(label || "");
+    const m = s.match(/(\d+)\s*m/i);
+    const sec = s.match(/(\d+)\s*s/i);
+    if (!m && !sec) return null;
+    return (m ? Number(m[1]) * 60 : 0) + (sec ? Number(sec[1]) : 0);
+  }
+
+  function formatDuration(seconds) {
+    const n = Number(seconds);
+    if (!isFinite(n) || n <= 0) return "";
+    return Math.floor(n / 60) + "m " + String(n % 60).padStart(2, "0") + "s";
+  }
+
+  const DRILL_TYPE_LABEL = { fire: "Fire", tornado: "Tornado", lockdown: "Lockdown", earthquake: "Earthquake" };
+
+  async function loadOpsDrills() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("drills").select("*").order("drill_date", { ascending: false }).order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data || []).map((d) => ({
+      id: d.id,
+      type: DRILL_TYPE_LABEL[d.drill_type] || d.drill_type,
+      date: d.drill_date,
+      time: d.drill_time || "",
+      durationSec: d.duration_seconds || 0,
+      durationLabel: d.duration_label || formatDuration(d.duration_seconds),
+      staffCount: d.headcount_staff == null ? 0 : d.headcount_staff,
+      childrenCount: d.headcount_children == null ? 0 : d.headcount_children,
+      notes: d.notes || "",
+    }));
+  }
+
+  async function insertOpsDrill(rec) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const type = String(rec.type || "fire").toLowerCase();
+    const { data, error } = await sb
+      .from("drills")
+      .insert({
+        drill_type: ["fire", "tornado", "lockdown", "earthquake"].includes(type) ? type : "fire",
+        drill_date: rec.date,
+        drill_time: rec.time || null,
+        duration_seconds: rec.durationSec || parseDurationLabel(rec.durationLabel),
+        duration_label: rec.durationLabel || null,
+        headcount_staff: rec.staffCount == null ? null : rec.staffCount,
+        headcount_children: rec.childrenCount == null ? null : rec.childrenCount,
+        notes: rec.notes || "",
+        logged_by: uid,
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadCredentialProfiles() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("staff_credential_profiles").select("*").order("ui_key");
+    if (error) throw error;
+    return (data || []).map((c) => ({
+      id: c.ui_key,
+      name: c.staff_name,
+      role: c.role_label,
+      bgCheckExp: c.bg_check_exp,
+      cprExp: c.cpr_exp,
+      trainingHours: c.training_hours,
+      trainingGoal: c.training_goal,
+    }));
+  }
+
+  async function saveCredentialProfile(c) {
+    const sb = await requireClient();
+    const { data, error } = await sb
+      .from("staff_credential_profiles")
+      .update({
+        bg_check_exp: c.bgCheckExp || null,
+        cpr_exp: c.cprExp || null,
+        training_hours: Number(c.trainingHours) || 0,
+        training_goal: Number(c.trainingGoal) || 18,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("ui_key", c.id)
+      .select("ui_key");
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadCenterLicenseRow() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("center_license").select("*").eq("id", "main").maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      licenseNumber: data.license_number,
+      agency: data.agency,
+      capacity: data.capacity,
+      issuedDate: data.issued_date,
+      expirationDate: data.expiration_date,
+      renewalStatus: data.renewal_status,
+      fireMarshalInspection: data.fire_marshal_inspection,
+      healthInspection: data.health_inspection,
+    };
+  }
+
+  async function saveCenterLicenseRow(lic) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const { error } = await sb.from("center_license").upsert(
+      {
+        id: "main",
+        license_number: lic.licenseNumber || "",
+        agency: lic.agency || "Tennessee Department of Human Services",
+        capacity: Number(lic.capacity) || 0,
+        issued_date: lic.issuedDate || null,
+        expiration_date: lic.expirationDate || null,
+        renewal_status: lic.renewalStatus || "",
+        fire_marshal_inspection: lic.fireMarshalInspection || "",
+        health_inspection: lic.healthInspection || "",
+        updated_by: uid,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+    if (error) throw error;
+    return true;
+  }
+
+  const MEAL_KEYS = ["breakfast", "amSnack", "lunch", "pmSnack"];
+
+  async function loadCenterMealCounts(dateStr) {
+    const sb = await requireClient();
+    const day = dateStr || chicagoToday();
+    const { data, error } = await sb.from("center_meal_counts").select("*").eq("meal_date", day);
+    if (error) throw error;
+    if (!data || !data.length) {
+      // No row for today yet: carry the latest saved counts forward as the baseline.
+      const { data: prev, error: pErr } = await sb.from("center_meal_counts").select("*").lt("meal_date", day).order("meal_date", { ascending: false }).limit(4);
+      if (pErr) throw pErr;
+      if (!prev || !prev.length) return null;
+      const out = { date: day, monthLabel: prev[0].month_label || "", today: {}, monthToDate: {} };
+      prev.forEach((r) => {
+        out.today[r.meal_type] = r.children_served;
+        out.monthToDate[r.meal_type] = r.month_to_date;
+      });
+      return out;
+    }
+    const out = { date: day, monthLabel: data[0].month_label || "", today: {}, monthToDate: {} };
+    data.forEach((r) => {
+      out.today[r.meal_type] = r.children_served;
+      out.monthToDate[r.meal_type] = r.month_to_date;
+    });
+    return out;
+  }
+
+  async function saveCenterMealCounts(mc) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const day = mc.date || chicagoToday();
+    const rows = MEAL_KEYS.map((k) => ({
+      meal_date: day,
+      meal_type: k,
+      children_served: Math.max(0, Number(mc.today && mc.today[k]) || 0),
+      month_to_date: Math.max(0, Number(mc.monthToDate && mc.monthToDate[k]) || 0),
+      month_label: mc.monthLabel || "",
+      logged_by: uid,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error } = await sb.from("center_meal_counts").upsert(rows, { onConflict: "meal_date,meal_type" });
+    if (error) throw error;
+    return true;
+  }
+
+  async function loadSubsidyData() {
+    const sb = await requireClient();
+    const [profiles, logs] = await Promise.all([
+      sb.from("subsidy_profiles").select("*"),
+      sb.from("subsidy_hour_logs").select("*").order("log_date").order("created_at"),
+    ]);
+    if (profiles.error) throw profiles.error;
+    if (logs.error) throw logs.error;
+    const map = {};
+    (profiles.data || []).forEach((p) => {
+      map[p.child_id] = {
+        funded: !!p.funded,
+        programLabel: p.program_label || "TN Child Care Certificate",
+        certificateId: p.certificate_id || "",
+        authorizedWeeklyHrs: Number(p.authorized_weekly_hrs) || 40,
+        logs: [],
+      };
+    });
+    (logs.data || []).forEach((l) => {
+      if (!map[l.child_id]) {
+        map[l.child_id] = { funded: true, programLabel: "TN Child Care Certificate", certificateId: "", authorizedWeeklyHrs: 40, logs: [] };
+      }
+      map[l.child_id].logs.push({ id: l.id, date: l.log_date, checkIn: l.check_in, checkOut: l.check_out, hours: Number(l.hours) || 0 });
+    });
+    return map;
+  }
+
+  async function saveSubsidyProfileRow(childId, p) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const { error } = await sb.from("subsidy_profiles").upsert(
+      {
+        child_id: childId,
+        funded: !!p.funded,
+        program_label: p.programLabel || "TN Child Care Certificate",
+        certificate_id: p.certificateId || "",
+        authorized_weekly_hrs: Number(p.authorizedWeeklyHrs) || 40,
+        updated_by: uid,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "child_id" }
+    );
+    if (error) throw error;
+    return true;
+  }
+
+  async function insertSubsidyHourLog(childId, log) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const { data, error } = await sb
+      .from("subsidy_hour_logs")
+      .insert({
+        child_id: childId,
+        log_date: log.date || chicagoToday(),
+        check_in: log.checkIn || "",
+        check_out: log.checkOut || "",
+        hours: Number(log.hours) || 0,
+        logged_by: uid,
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  function timeLabelFromIso(iso) {
+    if (!iso) return "";
+    try {
+      return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+    } catch (_) {
+      return "";
+    }
+  }
+
+  async function loadThreadMessages() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("messages").select("*").not("child_id", "is", null).order("created_at", { ascending: true });
+    if (error) throw error;
+    const map = {};
+    (data || []).forEach((m) => {
+      if (!map[m.child_id]) map[m.child_id] = [];
+      map[m.child_id].push({
+        id: m.id,
+        senderRole: m.sender_role,
+        senderName: m.sender_name,
+        text: m.body,
+        time: timeLabelFromIso(m.created_at),
+        iso: m.created_at,
+        kind: m.kind || "note",
+        meta: m.meta || null,
+        readByParent: !!m.read_by_parent,
+        readByStaff: !!m.read_by_staff,
+        readAt: m.read_label || (m.read_at ? timeLabelFromIso(m.read_at) : ""),
+      });
+    });
+    return map;
+  }
+
+  async function sendThreadMessage(childId, classroomId, msg) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const category = msg.kind === "absence" ? "sick_day" : msg.kind === "alt-pickup" ? "pickup_change" : "general";
+    const { data, error } = await sb
+      .from("messages")
+      .insert({
+        child_id: childId,
+        classroom_id: classroomId || null,
+        sender_id: uid,
+        sender_name: msg.senderName || "User",
+        sender_role: msg.senderRole,
+        recipient_role: msg.senderRole === "parent" ? "teacher" : "parent",
+        category,
+        body: msg.text,
+        kind: msg.kind || "note",
+        meta: msg.meta || null,
+        read_by_parent: !!msg.readByParent,
+        read_by_staff: !!msg.readByStaff,
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function markThreadMessagesRead(messageIds, viewerRole, stamp) {
+    if (!messageIds || !messageIds.length) return [];
+    const sb = await requireClient();
+    const patch = viewerRole === "parent" ? { read_by_parent: true } : { read_by_staff: true };
+    patch.read_at = new Date().toISOString();
+    patch.read_label = stamp || "";
+    const { data, error } = await sb.from("messages").update(patch).in("id", messageIds).select("id");
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function loadPickupRecords() {
+    const sb = await requireClient();
+    const { data, error } = await sb
+      .from("authorized_pickups")
+      .select("id, child_id, full_name, relationship, phone, is_active, one_day_only, expires_on, approved_via, created_at")
+      .eq("is_active", true)
+      .order("created_at");
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function addOneDayPickup(childId, fullName, relationship, phone, expiresOn) {
+    const sb = await requireClient();
+    const { data, error } = await sb.rpc("add_one_day_pickup", {
+      p_child_id: childId,
+      p_full_name: fullName,
+      p_relationship: relationship || "Alternate Pickup",
+      p_phone: phone || "",
+      p_expires_on: expiresOn || chicagoToday(),
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadTimecards() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("staff_timecards").select("*").order("sort_order");
+    if (error) throw error;
+    return (data || []).map((t) => ({
+      id: t.ui_key,
+      name: t.staff_name,
+      role: t.role_label,
+      homeRoom: t.home_room,
+      status: t.status,
+      clockInTime: t.clock_in_time || "",
+      clockOutTime: t.clock_out_time || "",
+      hoursToday: Number(t.hours_today) || 0,
+    }));
+  }
+
+  async function saveTimecard(t) {
+    const sb = await requireClient();
+    const { data, error } = await sb
+      .from("staff_timecards")
+      .update({
+        status: t.status === "in" ? "in" : "out",
+        clock_in_time: t.clockInTime || "",
+        clock_out_time: t.clockOutTime || "",
+        hours_today: Number(t.hoursToday) || 0,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("ui_key", t.id)
+      .select("ui_key");
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadScheduleCells() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("weekly_schedule_cells").select("*").order("day").order("classroom_id").order("slot_idx");
+    if (error) throw error;
+    if (!data || !data.length) return null;
+    const sched = {};
+    data.forEach((c) => {
+      if (!sched[c.day]) sched[c.day] = {};
+      if (!sched[c.day][c.classroom_id]) sched[c.day][c.classroom_id] = [];
+      sched[c.day][c.classroom_id][c.slot_idx] = { slot: c.slot, expectedKids: c.expected_kids, staff: c.staff_names || [] };
+    });
+    return sched;
+  }
+
+  async function saveScheduleCell(day, roomId, slotIdx, cell) {
+    const sb = await requireClient();
+    const { error } = await sb.from("weekly_schedule_cells").upsert(
+      {
+        day,
+        classroom_id: roomId,
+        slot_idx: slotIdx,
+        slot: cell.slot,
+        expected_kids: Number(cell.expectedKids) || 0,
+        staff_names: cell.staff || [],
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "day,classroom_id,slot_idx" }
+    );
+    if (error) throw error;
+    return true;
+  }
+
+  async function loadEmergencyData() {
+    const sb = await requireClient();
+    const [alerts, acks] = await Promise.all([
+      sb.from("emergency_alerts").select("*").order("sent_at", { ascending: false }),
+      sb.from("emergency_acknowledgements").select("*").order("created_at"),
+    ]);
+    if (alerts.error) throw alerts.error;
+    if (acks.error) throw acks.error;
+    return (alerts.data || []).map((a) => ({
+      id: a.id,
+      type: a.alert_type,
+      label: a.label,
+      title: a.title,
+      message: a.message,
+      sentAt: a.sent_label || timeLabelFromIso(a.sent_at),
+      sentBy: a.sent_by,
+      active: !!a.active,
+      acknowledgements: (acks.data || [])
+        .filter((k) => k.alert_id === a.id)
+        .map((k) => ({
+          id: k.id,
+          guardianId: k.guardian_id,
+          familyKey: k.family_key,
+          familyName: k.family_name,
+          childNames: k.child_names || [],
+          acked: !!k.acked,
+          ackedAt: k.acked_label || (k.acked_at ? timeLabelFromIso(k.acked_at) : ""),
+        })),
+    }));
+  }
+
+  async function createEmergencyAlert(alertObj, families) {
+    const sb = await requireClient();
+    const uid = await currentUserId();
+    const { data: alert, error } = await sb
+      .from("emergency_alerts")
+      .insert({
+        alert_type: alertObj.type || "weather",
+        label: alertObj.label || "Emergency Alert",
+        title: alertObj.title || "Emergency Notice",
+        message: alertObj.message || "",
+        sent_label: alertObj.sentAt || "",
+        sent_by: alertObj.sentBy || "",
+        sent_by_user: uid,
+        active: true,
+      })
+      .select("*")
+      .single();
+    if (error) throw error;
+    if (families && families.length) {
+      const { error: aErr } = await sb.from("emergency_acknowledgements").insert(
+        families.map((f) => ({
+          alert_id: alert.id,
+          guardian_id: f.guardianId || null,
+          family_key: f.familyKey,
+          family_name: f.familyName,
+          child_names: f.childNames || [],
+        }))
+      );
+      if (aErr) throw aErr;
+    }
+    return alert;
+  }
+
+  async function acknowledgeEmergency(alertId, familyKey, stamp) {
+    const sb = await requireClient();
+    let q = sb
+      .from("emergency_acknowledgements")
+      .update({ acked: true, acked_at: new Date().toISOString(), acked_label: stamp || "" })
+      .eq("alert_id", alertId);
+    if (familyKey) q = q.eq("family_key", familyKey);
+    const { data, error } = await q.select("id");
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function closeEmergencyAlert(alertId) {
+    const sb = await requireClient();
+    const { error } = await sb.from("emergency_alerts").update({ active: false }).eq("id", alertId);
+    if (error) throw error;
+    return true;
+  }
+
+  async function loadFamilyLinks() {
+    const sb = await requireClient();
+    const [links, guardians] = await Promise.all([
+      sb.from("child_guardians").select("child_id, guardian_id"),
+      sb.from("guardians").select("id, full_name"),
+    ]);
+    if (links.error) throw links.error;
+    if (guardians.error) throw guardians.error;
+    return { links: links.data || [], guardians: guardians.data || [] };
+  }
+
   // ---- Realtime Live Sync ----
-  function subscribeLive(onChange) {
+  function subscribeLive(onChange, onStatus) {
     const sb = getClient();
     if (!sb) return null;
     if (realtimeChannel) {
@@ -791,7 +1305,12 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "medications" }, (p) => onChange("medications", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, (p) => onChange("photos", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (p) => onChange("messages", p))
-      .subscribe();
+      .on("postgres_changes", { event: "*", schema: "public", table: "authorized_pickups" }, (p) => onChange("authorized_pickups", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "emergency_alerts" }, (p) => onChange("emergency_alerts", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "emergency_acknowledgements" }, (p) => onChange("emergency_acknowledgements", p))
+      .subscribe((status) => {
+        if (typeof onStatus === "function") onStatus(status);
+      });
     return realtimeChannel;
   }
 
@@ -837,6 +1356,33 @@
     loadBilling,
     saveBilling,
     subscribeLive,
+    isUuid,
+    chicagoToday,
+    loadOpsDrills,
+    insertOpsDrill,
+    loadCredentialProfiles,
+    saveCredentialProfile,
+    loadCenterLicenseRow,
+    saveCenterLicenseRow,
+    loadCenterMealCounts,
+    saveCenterMealCounts,
+    loadSubsidyData,
+    saveSubsidyProfileRow,
+    insertSubsidyHourLog,
+    loadThreadMessages,
+    sendThreadMessage,
+    markThreadMessagesRead,
+    loadPickupRecords,
+    addOneDayPickup,
+    loadTimecards,
+    saveTimecard,
+    loadScheduleCells,
+    saveScheduleCell,
+    loadEmergencyData,
+    createEmergencyAlert,
+    acknowledgeEmergency,
+    closeEmergencyAlert,
+    loadFamilyLinks,
     readCache,
     writeCache,
     clearCache,
