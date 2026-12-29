@@ -1,0 +1,221 @@
+:root {
+  --cream: #FFF7E8;
+  --gold: #F5C04E;
+  --teal: #0F766E;
+  --soil: #3D2A1F;
+  --coral: #EF7458;
+  --ink: #2A241C;
+  --muted: #6B6258;
+  --card: #FFFFFF;
+  --line: rgba(61, 42, 31, 0.12);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: Inter, Nunito, ui-sans-serif, system-ui, sans-serif;
+}
+body { min-height: 100dvh; }
+
+.kiosk-app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 28px;
+}
+
+.kiosk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.kiosk-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kiosk-brand img {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+}
+.kiosk-brand h1 {
+  margin: 0;
+  font-family: Poppins, Nunito, sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.kiosk-brand p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.kiosk-clock {
+  font-family: Poppins, Nunito, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.kiosk-hint {
+  margin: 0 0 16px;
+  font-size: 18px;
+  color: var(--soil);
+}
+
+.kiosk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 14px;
+}
+
+.kid-card {
+  appearance: none;
+  border: 2px solid var(--line);
+  background: var(--card);
+  border-radius: 22px;
+  padding: 16px 10px 14px;
+  min-height: 168px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+.kid-card:active { transform: scale(0.98); }
+.kid-card img {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #F4E6C4;
+}
+.kid-card strong {
+  font-family: Poppins, Nunito, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+.kid-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.kid-status.is-out { color: var(--muted); }
+
+.pin-screen, .confirm-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+}
+.pin-child {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.pin-child img {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.pin-child h2, .confirm-screen h2 {
+  margin: 0;
+  font-family: Poppins, Nunito, sans-serif;
+  font-size: 32px;
+}
+.pin-dots {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 4px;
+}
+.pin-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--teal);
+  background: transparent;
+}
+.pin-dot.filled { background: var(--teal); }
+.pin-error {
+  min-height: 24px;
+  color: #9A3412;
+  font-weight: 600;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 88px);
+  gap: 12px;
+}
+.keypad button, .ghost-btn, .action-btn {
+  min-height: 72px;
+  border-radius: 18px;
+  border: 0;
+  font-size: 28px;
+  font-weight: 700;
+  font-family: Poppins, Nunito, sans-serif;
+  cursor: pointer;
+}
+.keypad button {
+  background: #fff;
+  color: var(--soil);
+  box-shadow: 0 1px 0 var(--line);
+}
+.ghost-btn {
+  background: transparent;
+  color: var(--teal);
+  font-size: 16px;
+  min-height: 48px;
+  padding: 0 16px;
+}
+.action-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.action-btn {
+  min-width: 180px;
+  padding: 0 22px;
+  font-size: 20px;
+  color: #fff;
+  background: var(--teal);
+}
+.action-btn.secondary {
+  background: var(--soil);
+}
+.confirm-mark {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--teal);
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  font-weight: 700;
+}
+.confirm-screen p {
+  margin: 0;
+  font-size: 20px;
+  color: var(--soil);
+}
+
+@media (max-width: 820px) {
+  .kiosk-brand h1 { font-size: 24px; }
+  .kiosk-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .keypad { grid-template-columns: repeat(3, 78px); }
+}

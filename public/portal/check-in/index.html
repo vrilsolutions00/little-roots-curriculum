@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F5C04E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="LR Check-In" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="/little-roots-curriculum/portal/check-in/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/little-roots-curriculum/portal/icons/checkin-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/little-roots-curriculum/portal/icons/checkin-192.png" />
+  <base href="../" />
+  <title>LR Check-In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./check-in/kiosk.css" />
+</head>
+<body>
+  <div class="kiosk-app">
+    <header class="kiosk-top">
+      <div class="kiosk-brand">
+        <img src="./icons/checkin-192.png" alt="" />
+        <div>
+          <h1>LR Check-In</h1>
+          <p>Little Roots Academy lobby</p>
+        </div>
+      </div>
+      <div class="kiosk-clock" id="kiosk-clock"></div>
+    </header>
+    <main id="kiosk-root"></main>
+  </div>
+  <script src="./data.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="./data-store.js"></script>
+  <script src="./check-in/kiosk.js"></script>
+</body>
+</html>

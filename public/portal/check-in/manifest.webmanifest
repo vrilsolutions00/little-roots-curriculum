@@ -1,0 +1,18 @@
+{
+  "id": "/little-roots-curriculum/portal/check-in/",
+  "name": "LR Check-In",
+  "short_name": "LR Check-In",
+  "description": "Little Roots Academy lobby check-in and check-out.",
+  "start_url": "/little-roots-curriculum/portal/check-in/",
+  "scope": "/little-roots-curriculum/portal/check-in/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF7E8",
+  "theme_color": "#F5C04E",
+  "icons": [
+    { "src": "/little-roots-curriculum/portal/icons/checkin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/little-roots-curriculum/portal/icons/checkin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/little-roots-curriculum/portal/icons/checkin-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/little-roots-curriculum/portal/icons/checkin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

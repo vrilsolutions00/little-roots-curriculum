@@ -4,6 +4,11 @@ Standalone GitHub Pages site for the Little Roots Ages 2–6 curriculum and pape
 
 Live site (after Pages is enabled and `main` is deployed): [https://vrilsolutions00.github.io/little-roots-curriculum/](https://vrilsolutions00.github.io/little-roots-curriculum/)
 
+The working academy portal is at [https://vrilsolutions00.github.io/little-roots-curriculum/portal/](https://vrilsolutions00.github.io/little-roots-curriculum/portal/). Two installable Android home-screen apps share that site:
+
+- [LR Check-In](https://vrilsolutions00.github.io/little-roots-curriculum/portal/check-in/) — lobby kiosk
+- [LR Staff](https://vrilsolutions00.github.io/little-roots-curriculum/portal/staff/) — staff sign-in
+
 ## Two separate portals
 
 Hash routing keeps GitHub Pages happy and keeps the portals apart:

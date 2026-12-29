@@ -5,9 +5,9 @@
    ========================================================================== */
 
 :root {
-  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Poppins', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Poppins', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', 'Nunito', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-xs: 6px;
@@ -36,13 +36,10 @@
   --aurora-2: #06B6D4;
   --aurora-3: #8B5CF6;
   --aurora-4: #F59E0B;
-  --grad-primary: linear-gradient(135deg, var(--aurora-1) 0%, var(--aurora-2) 55%, var(--aurora-3) 100%);
-  --grad-subtle: linear-gradient(135deg, rgba(16, 245, 160, 0.14) 0%, rgba(6, 182, 212, 0.10) 55%, rgba(139, 92, 246, 0.14) 100%);
-  --grad-border: linear-gradient(135deg, rgba(16, 245, 160, 0.45), rgba(6, 182, 212, 0.35), rgba(139, 92, 246, 0.45));
-  --mesh-bg:
-    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(16, 245, 160, 0.11), transparent 60%),
-    radial-gradient(ellipse 55% 45% at 88% 5%, rgba(139, 92, 246, 0.12), transparent 60%),
-    radial-gradient(ellipse 45% 40% at 50% 105%, rgba(6, 182, 212, 0.08), transparent 60%);
+  --grad-primary: #0F766E;
+  --grad-subtle: rgba(15, 118, 110, 0.10);
+  --grad-border: rgba(15, 118, 110, 0.28);
+  --mesh-bg: none;
 
   --accent: #10F5A0;
   --accent-hover: #05D88B;
@@ -69,8 +66,8 @@
 
 /* Default Light Theme: Warm Botanical Frost (Porcelain Glass + Emerald · Sunlit Teal · Honey-Gold) */
 [data-theme="frost"] {
-  --bg: #FAF9F6;
-  --bg-subtle: #F3F1EC;
+  --bg: #FFF7E8;
+  --bg-subtle: #F8EFD9;
   --surface: rgba(255, 255, 255, 0.92);
   --surface-solid: #FFFFFF;
   --surface-elevated: #FFFFFF;
@@ -86,19 +83,16 @@
   --aurora-2: #8CD149;
   --aurora-3: #EE7356;
   --aurora-4: #F29A52;
-  --grad-primary: linear-gradient(135deg, #79BC3A 0%, #8CD149 48%, #EE7356 100%);
-  --grad-subtle: linear-gradient(135deg, rgba(121, 188, 58, 0.11) 0%, rgba(140, 209, 73, 0.08) 52%, rgba(238, 115, 86, 0.11) 100%);
-  --grad-border: linear-gradient(135deg, rgba(121, 188, 58, 0.44), rgba(140, 209, 73, 0.34), rgba(238, 115, 86, 0.44));
-  --mesh-bg:
-    radial-gradient(ellipse 65% 45% at 10% 0%, rgba(121, 188, 58, 0.09), transparent 62%),
-    radial-gradient(ellipse 55% 45% at 92% 4%, rgba(238, 115, 86, 0.08), transparent 60%),
-    radial-gradient(ellipse 48% 40% at 50% 100%, rgba(140, 209, 73, 0.06), transparent 60%);
+  --grad-primary: #0F766E;
+  --grad-subtle: rgba(15, 118, 110, 0.08);
+  --grad-border: rgba(15, 118, 110, 0.28);
+  --mesh-bg: none;
 
-  --accent: #79BC3A;
-  --accent-hover: #65A32E;
+  --accent: #0F766E;
+  --accent-hover: #0C5F59;
   --accent-fg: #FFFFFF;
-  --accent-soft: rgba(121, 188, 58, 0.12);
-  --accent-text: #477A19;
+  --accent-soft: rgba(15, 118, 110, 0.12);
+  --accent-text: #0F766E;
   --accent-2: #EE7356;
   --accent-2-soft: rgba(238, 115, 86, 0.13);
 
@@ -136,12 +130,10 @@
   --aurora-2: #2DD4BF;
   --aurora-3: #38BDF8;
   --aurora-4: #FBBF24;
-  --grad-primary: linear-gradient(135deg, #10F5A0 0%, #2DD4BF 55%, #38BDF8 100%);
-  --grad-subtle: linear-gradient(135deg, rgba(16, 245, 160, 0.14) 0%, rgba(45, 212, 191, 0.10) 60%, rgba(56, 189, 248, 0.10) 100%);
-  --grad-border: linear-gradient(135deg, rgba(16, 245, 160, 0.5), rgba(45, 212, 191, 0.35), rgba(56, 189, 248, 0.4));
-  --mesh-bg:
-    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(16, 245, 160, 0.14), transparent 60%),
-    radial-gradient(ellipse 50% 45% at 88% 10%, rgba(45, 212, 191, 0.11), transparent 60%);
+  --grad-primary: #0F766E;
+  --grad-subtle: rgba(15, 118, 110, 0.12);
+  --grad-border: rgba(15, 118, 110, 0.32);
+  --mesh-bg: none;
 
   --accent: #10F5A0;
   --accent-hover: #05D88B;
@@ -202,10 +194,9 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .grad-text {
-  background: var(--grad-primary);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: none;
+  color: #0F766E;
+  -webkit-text-fill-color: #0F766E;
 }
 
 /* ==========================================================================
@@ -1344,10 +1335,10 @@ button, input, select, textarea { font-family: inherit; }
 .hist-hint { font-size: 11px; color: var(--text-muted); margin-top: -4px; }
 .hist-filters { flex-wrap: wrap; }
 .hist-scroll { max-height: 420px; overflow-y: auto; padding-right: 4px; }
-.hist-list { list-style: none; margin: 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid transparent; border-image: linear-gradient(180deg, var(--aurora-1, #79BC3A), var(--aurora-3, #D97706)) 1; }
+.hist-list { list-style: none; margin: 0; padding: 0 0 0 14px; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid transparent; border-left-color: #0F766E; }
 .hist-item { position: relative; padding: 10px 12px; border-radius: 12px; background: var(--surface-solid, #fff); border: 1px solid var(--border); }
 .hist-item::before { content: ""; position: absolute; left: -20px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface-solid, #fff); border: 2px solid var(--text-muted); }
-.hist-item.is-latest::before { background: linear-gradient(135deg, #10F5A0, #06B6D4); border-color: transparent; box-shadow: 0 0 0 4px rgba(16,245,160,0.18); }
+.hist-item.is-latest::before { background: #0F766E; border-color: transparent; box-shadow: 0 0 0 4px rgba(16,245,160,0.18); }
 .hist-item.is-latest { border-color: rgba(16,245,160,0.38); }
 .hist-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
 .hist-stamp { font-size: 11px; color: var(--text-muted); }
@@ -1376,7 +1367,7 @@ button, input, select, textarea { font-family: inherit; }
 
 /* === V5 WARM BOTANICAL FROST + TEACHER WORKSHEET HUB === */
 
-/* Typography Bridge: Fraunces editorial serif for brand & hero titles, Space Grotesk + Inter for sharp SaaS telemetry */
+/* Typography Bridge: Poppins headings, Inter body */
 .brand-name,
 .signin-h1,
 .topbar-title,
@@ -1394,11 +1385,7 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Warm Botanical Frost hero & surface overrides (zero cool purple bleed) */
 [data-theme="frost"] .signin-hero {
-  background:
-    radial-gradient(ellipse 70% 55% at 15% 12%, rgba(121, 188, 58, 0.14), transparent 60%),
-    radial-gradient(ellipse 65% 55% at 88% 78%, rgba(238, 115, 86, 0.15), transparent 60%),
-    radial-gradient(ellipse 50% 45% at 55% 42%, rgba(13, 148, 136, 0.10), transparent 60%),
-    #FAF9F6;
+  background: #FFF7E8;
 }
 [data-theme="frost"] .signin-hero-grid {
   background-image:
@@ -1406,10 +1393,7 @@ button, input, select, textarea { font-family: inherit; }
     linear-gradient(90deg, rgba(15, 36, 29, 0.045) 1px, transparent 1px);
 }
 [data-theme="frost"] .parent-hero {
-  background:
-    radial-gradient(ellipse 60% 90% at 8% 50%, rgba(121, 188, 58, 0.11), transparent 65%),
-    radial-gradient(ellipse 50% 80% at 92% 20%, rgba(238, 115, 86, 0.12), transparent 65%),
-    var(--surface);
+  background: #FFF7E8;
   border-color: rgba(121, 188, 58, 0.24);
 }
 [data-theme="frost"] .mini-showcase-strip {
@@ -1417,32 +1401,32 @@ button, input, select, textarea { font-family: inherit; }
   background: rgba(255, 255, 255, 0.88);
 }
 [data-theme="frost"] .brand-mark {
-  background: linear-gradient(135deg, #79BC3A 0%, #8CD149 48%, #EE7356 100%);
+  background: #0F766E;
   color: #FAF9F6;
   font-family: var(--font-serif);
 }
 [data-theme="frost"] .badge-aurora {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(238, 115, 86, 0.13));
+  background: rgba(15, 118, 110, 0.10);
   border-color: rgba(121, 188, 58, 0.28);
   color: #477A19;
 }
 [data-theme="frost"] .btn-primary {
-  background: linear-gradient(135deg, #79BC3A 0%, #65A32E 100%);
+  background: #0F766E;
   color: #FFFFFF;
   border-color: transparent;
   box-shadow: 0 4px 14px rgba(121, 188, 58, 0.24);
 }
 [data-theme="frost"] .btn-primary:hover {
-  background: linear-gradient(135deg, #65A32E 0%, #558C24 100%);
+  background: #0C5F59;
   transform: translateY(-1px);
 }
 [data-theme="frost"] .nav-item.active {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(238, 115, 86, 0.08));
+  background: rgba(15, 118, 110, 0.10);
   border-color: rgba(121, 188, 58, 0.26);
   color: #252624;
 }
 [data-theme="frost"] .nav-item.active .nav-dot {
-  background: linear-gradient(135deg, #79BC3A, #EE7356);
+  background: #0F766E;
   box-shadow: 0 0 0 3px rgba(121, 188, 58, 0.16);
 }
 [data-theme="frost"] .room-chip.active {
@@ -1483,7 +1467,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .role-card.role-teacher {
   border-color: rgba(121, 188, 58, 0.36);
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.06), rgba(238, 115, 86, 0.05)), var(--surface-solid);
+  background: #FFF7E8;
 }
 .role-card-top {
   display: flex;
@@ -2243,7 +2227,7 @@ img, svg, video { max-width: 100%; }
   gap: 12px;
   padding: 14px 16px;
   border-radius: 14px;
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(238, 115, 86, 0.10));
+  background: #FFF7E8;
   border: 1.5px solid rgba(121, 188, 58, 0.36);
   flex-wrap: wrap;
 }
@@ -2405,7 +2389,7 @@ img, svg, video { max-width: 100%; }
 /* Admin Pending Enrollments Panel */
 .pending-panel {
   border: 1.5px solid rgba(238, 115, 86, 0.42);
-  background: linear-gradient(135deg, rgba(238, 115, 86, 0.06), rgba(121, 188, 58, 0.05));
+  background: #FFF7E8;
 }
 .badge-coral {
   background: rgba(238, 115, 86, 0.16);
@@ -2556,11 +2540,11 @@ img, svg, video { max-width: 100%; }
   flex-wrap: wrap;
 }
 .parent-status-banner.status-pending {
-  background: linear-gradient(135deg, rgba(238, 115, 86, 0.12), rgba(250, 249, 246, 0.95));
+  background: #FFF7E8;
   border: 1.5px solid rgba(238, 115, 86, 0.42);
 }
 .parent-status-banner.status-checked-in {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.15), rgba(250, 249, 246, 0.95));
+  background: #F4E6C4;
   border: 1.5px solid rgba(121, 188, 58, 0.45);
 }
 .parent-status-banner.status-awaiting {
@@ -2789,14 +2773,14 @@ img, svg, video { max-width: 100%; }
 .rn-action-card {
   border-radius: 16px;
   padding: 16px 20px;
-  background: linear-gradient(135deg, rgba(238, 115, 86, 0.12), rgba(250, 249, 246, 0.98));
+  background: #FFF7E8;
   border: 1.8px solid rgba(238, 115, 86, 0.55);
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 .rn-action-card.is-signed {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(250, 249, 246, 0.98));
+  background: #F4E6C4;
   border-color: rgba(121, 188, 58, 0.5);
 }
 
@@ -2985,12 +2969,12 @@ img, svg, video { max-width: 100%; }
   flex-wrap: wrap;
   padding: 13px 16px;
   border-radius: 14px;
-  background: linear-gradient(135deg, rgba(238, 115, 86, 0.14), rgba(250, 249, 246, 0.96));
+  background: #FFF7E8;
   border: 1.5px solid rgba(238, 115, 86, 0.48);
   margin-bottom: 14px;
 }
 .overdue-banner.ok {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(250, 249, 246, 0.96));
+  background: #F4E6C4;
   border-color: rgba(121, 188, 58, 0.4);
 }
 .license-hero-strip {
@@ -3001,7 +2985,7 @@ img, svg, video { max-width: 100%; }
   flex-wrap: wrap;
   padding: 16px 20px;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.09), rgba(238, 115, 86, 0.06), #FFFFFF);
+  background: #FFF7E8;
   border: 1px solid rgba(121, 188, 58, 0.28);
   margin-bottom: 16px;
 }
@@ -3085,7 +3069,7 @@ img, svg, video { max-width: 100%; }
   border-color: rgba(121, 188, 58, 0.45);
 }
 .msg-thread-item.active {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.11), rgba(250, 249, 246, 0.96));
+  background: #F4E6C4;
   border-color: rgba(121, 188, 58, 0.55);
 }
 .msg-bubble-list {
@@ -3106,11 +3090,11 @@ img, svg, video { max-width: 100%; }
 }
 .msg-bubble.mine {
   align-self: flex-end;
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.15), rgba(140, 209, 73, 0.10));
+  background: rgba(15, 118, 110, 0.12);
   border-color: rgba(121, 188, 58, 0.34);
 }
 .msg-bubble.alert-kind {
-  background: linear-gradient(135deg, rgba(238, 115, 86, 0.13), rgba(250, 249, 246, 0.96));
+  background: #FFF7E8;
   border-color: rgba(238, 115, 86, 0.42);
 }
 .msg-receipt {
@@ -3132,7 +3116,7 @@ img, svg, video { max-width: 100%; }
   margin-bottom: 12px;
 }
 .btn-coral {
-  background: linear-gradient(135deg, #EE7356 0%, #DC5B3E 100%);
+  background: #EF7458;
   color: #FFFFFF;
   border: 1px solid transparent;
   border-radius: 11px;
@@ -3220,7 +3204,7 @@ img, svg, video { max-width: 100%; }
 .emergency-live-banner {
   border-radius: 16px;
   padding: 15px 18px;
-  background: linear-gradient(135deg, rgba(238, 115, 86, 0.18), rgba(250, 249, 246, 0.98));
+  background: #FFF7E8;
   border: 2px solid #EE7356;
   margin-bottom: 16px;
   display: flex;
@@ -3230,7 +3214,7 @@ img, svg, video { max-width: 100%; }
   flex-wrap: wrap;
 }
 .emergency-live-banner.acked {
-  background: linear-gradient(135deg, rgba(121, 188, 58, 0.12), rgba(250, 249, 246, 0.98));
+  background: #F4E6C4;
   border-color: rgba(121, 188, 58, 0.55);
 }
 
@@ -3391,7 +3375,7 @@ img, svg, video { max-width: 100%; }
   margin: 0 0 16px;
   padding: 14px 4px 14px 16px;
   border-left: 3px solid #EE7356;
-  background: linear-gradient(90deg, rgba(238,115,86,.13), rgba(238,115,86,0));
+  background: rgba(238,115,86,.10);
   border-radius: 4px 18px 18px 4px;
 }
 .safety-notice-copy { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 220px; color: #252624; }
@@ -3409,7 +3393,7 @@ img, svg, video { max-width: 100%; }
 .safety-history > .safety-flow { margin: 0; }
 .safety-flow-head { margin-bottom: 10px; }
 .safety-flow-head h2 {
-  font-family: var(--font-serif, Fraunces, Georgia, serif);
+  font-family: var(--font-display, Poppins, Nunito, sans-serif);
   font-size: 23px; line-height: 1.2; margin: 4px 0 0;
   color: var(--text, #252624); font-weight: 500;
 }
@@ -3460,7 +3444,7 @@ img, svg, video { max-width: 100%; }
  border: 0;
  border-left: 3px solid #EE7356;
  border-radius: 6px 16px 16px 6px;
- background: linear-gradient(90deg, rgba(238,115,86,.15), rgba(238,115,86,.04));
+ background: rgba(238,115,86,.10);
  color: #8f3c27;
 }
 .checkout-modal .custody-alert-badge { background: #b94f36; border-radius: 999px; }
@@ -3468,3 +3452,70 @@ img, svg, video { max-width: 100%; }
  .pin-key { height: 58px; width: 72px; }
  .pin-keypad { grid-template-columns: repeat(3,72px); }
 }
+
+.staff-app-signin {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background: #FFF7E8;
+}
+.staff-app-card {
+  width: min(440px, 100%);
+  background: #fff;
+  border: 1px solid rgba(61, 42, 31, 0.12);
+  border-radius: 24px;
+  padding: 28px 24px;
+  text-align: center;
+}
+.staff-app-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  margin-bottom: 12px;
+}
+.staff-app-card h1 {
+  margin: 6px 0 8px;
+  font-family: var(--font-display);
+  font-size: 32px;
+}
+.staff-app-card p {
+  margin: 0 0 18px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.staff-app-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+.staff-app-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.staff-app-form .btn { min-height: 48px; }
+.staff-app-error {
+  color: #9A3412;
+  font-weight: 600;
+  font-size: 13px;
+}
+.staff-app-demo {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+#btn-sign-out {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.topbar-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
