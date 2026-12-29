@@ -944,7 +944,18 @@
 
   function saveComplianceStore() {
     try {
-      localStorage.setItem(COMPLIANCE_KEY, JSON.stringify(state.compliance));
+      let data = state.compliance;
+      if (state.liveBackend && data) {
+        const byChild = {};
+        Object.keys(data.byChild || {}).forEach((id) => {
+          byChild[id] = Object.assign({}, data.byChild[id], {
+            kioskPin: "",
+            custodyAlert: { active: false, note: "" }
+          });
+        });
+        data = Object.assign({}, data, { byChild });
+      }
+      localStorage.setItem(COMPLIANCE_KEY, JSON.stringify(data));
     } catch (_) {}
   }
 
@@ -1036,8 +1047,26 @@
     const comp = ensureChildCompliance(st);
     const pk = (comp.authorizedPickups || []).find((p) => p.id === modalObj.selectedPickupId) || comp.authorizedPickups[0];
     const enteredPin = String(modalObj.pinInput || "").trim();
+    const nowMs = Date.now();
+    if ((demoPinLocks[st.id] || 0) > nowMs) {
+      modalObj.lockedUntil = demoPinLocks[st.id];
+      modalObj.error = "Check-out is locked after 5 incorrect attempts. Contact the director.";
+      modalObj.pinInput = "";
+      render();
+      return;
+    }
     if (enteredPin !== String(comp.kioskPin)) {
-      modalObj.error = "4-digit Kiosk PIN does not match (expected " + comp.kioskPin + " for this family).";
+      demoPinFails[st.id] = (demoPinFails[st.id] || []).filter((t) => nowMs - t < 600000);
+      demoPinFails[st.id].push(nowMs);
+      const remaining = 5 - demoPinFails[st.id].length;
+      modalObj.error = "4-digit Kiosk PIN does not match. " + Math.max(0, remaining) + " attempt" + (remaining === 1 ? "" : "s") + " remaining.";
+      if (remaining <= 0) {
+        demoPinLocks[st.id] = nowMs + 600000;
+        demoPinFails[st.id] = [];
+        modalObj.lockedUntil = demoPinLocks[st.id];
+        modalObj.error = "Check-out is locked for 10 minutes after 5 incorrect attempts. The director would be alerted.";
+      }
+      modalObj.pinInput = "";
       render();
       return;
     }
@@ -1053,7 +1082,7 @@
       checkOutTime: stamp,
       lastCare: "Checked Out · " + stamp + (isLate ? " (Late +12m)" : ""),
       timelineType: isLate ? "Late Pickup Check-Out" : "Verified Check-Out",
-      timelineNote: "Released to " + pkLabel + " · PIN Verified (" + comp.kioskPin + ") · Released by " + by + lateNote
+      timelineNote: "Released to " + pkLabel + " · PIN Verified · Released by " + by + lateNote
     });
 
     state.releaseLogs.unshift({
@@ -1720,12 +1749,12 @@
 
     pushRow([]);
     pushRow(["SECTION 2: DAILY SIGN-IN / SIGN-OUT & AUTHORIZED PICKUP LOG"]);
-    pushRow(["Student", "Room", "Attendance Status", "Check-In", "Check-Out", "Kiosk PIN", "Authorized Pickups", "Custody Alert"]);
+    pushRow(["Student", "Room", "Attendance Status", "Check-In", "Check-Out", "PIN Verification", "Authorized Pickups", "Custody Alert"]);
     enrolledStudents().forEach((s) => {
       const comp = ensureChildCompliance(s);
       const status = s.checkedIn && !s.checkedOut ? "Checked In" : s.checkedOut ? "Checked Out" : "Not Arrived";
       const pkList = (comp.authorizedPickups || []).map((p) => p.name + " (" + p.relation + ")").join("; ");
-      pushRow([s.name, s.classroomId, status, s.checkInTime || "-", s.checkOutTime || "-", comp.kioskPin, pkList, comp.custodyAlert.active ? "ACTIVE: " + comp.custodyAlert.note : "None"]);
+      pushRow([s.name, s.classroomId, status, s.checkInTime || "-", s.checkOutTime || "-", s.checkedOut ? "PIN keypad check-out" : "-", pkList, comp.custodyAlert.active ? "ACTIVE: " + comp.custodyAlert.note : "None"]);
     });
 
     pushRow([]);
@@ -1866,6 +1895,7 @@
     rep.signed = true;
     rep.signedBy = signer;
     rep.signedAt = stamp;
+    rememberSignedRn(rep);
     saveComplianceStore();
     state.activityPulse.unshift({
       time: nowTimeLabel(),
@@ -1920,9 +1950,13 @@
 
   function renderParentRnBanner(child) {
     const childLogs = (state.compliance.rnLogs || []).filter((r) => r.childId === child.id);
-    if (!childLogs.length) return "";
-    const pending = childLogs.filter((r) => !r.signed);
-    const itemsToShow = pending.length ? pending : childLogs.slice(0, 1);
+    const recent = (state.recentlySignedRn || []).filter((r) => r.childId === child.id).map((r) => {
+      const current = childLogs.find((x) => x.id === r.id);
+      return current && current.signed ? current : r;
+    });
+    if (!childLogs.length && !recent.length) return "";
+    const pending = childLogs.filter((r) => !r.signed && !recent.some((x) => x.id === r.id));
+    const itemsToShow = recent.length ? recent.concat(pending) : (pending.length ? pending : childLogs.slice(0, 1));
     return itemsToShow.map((r) => `
       <section class="rn-action-card ${r.signed ? 'is-signed' : ''}" style="margin-top:14px" data-rn-card="${r.id}">
         <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
@@ -1942,7 +1976,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
             ${r.signed
-              ? '<div style="text-align:right"><div style="font-weight:700;font-size:12.5px;color:#2E5A10">Signed by ' + esc(r.signedBy) + '</div><div class="mono" style="font-size:11px;color:var(--text-muted)">' + esc(r.signedAt) + '</div></div>'
+              ? '<div class="rn-signature-confirmation" role="status">✓ Signed by ' + esc(r.signedBy) + ' · ' + esc(r.signedAt || '') + '</div>'
               : '<button type="button" class="btn-sprout" data-sign-rn="' + r.id + '" style="min-height:46px;padding:10px 18px">✓ Acknowledge &amp; Sign</button>'}
           </div>
         </div>
@@ -2101,6 +2135,8 @@
           </section>
         </div>
       ` : ""}
+
+      ${sub === "compliance" ? renderDirectorCustody() : ""}
 
       ${sub === "drills" ? `
         <section class="panel">
@@ -3423,8 +3459,10 @@
 
   let hydrateInFlight = false;
   async function hydrateFromSupabase() {
-    if (!window.LR_STORE || !state.liveBackend || hydrateInFlight) return;
+    if (!window.LR_STORE || !state.liveBackend) return;
+    if (hydrateInFlight) { hydratePending = true; return; }
     hydrateInFlight = true;
+    const hydrateUser = state.currentUser && state.currentUser.id;
     try {
       const [children, enrollments, attendance, custodyAlerts, incidents, medications, photos] = await Promise.all([
         window.LR_STORE.loadChildren(),
@@ -3461,13 +3499,13 @@
         }
       }
 
+      if (!state.liveBackend || (state.currentUser && state.currentUser.id) !== hydrateUser) return;
       // Map custody alerts, incidents, medications into state.compliance
       if (!state.compliance) state.compliance = { byChild: {}, incidentLogs: [], medLogs: [], billing: {} };
-      for (const st of state.students) {
-        const comp = ensureChildCompliance(st);
-        const ca = custodyAlerts.find((x) => x.child_id === st.id);
-        if (ca) comp.custodyAlert = { active: !!ca.active, note: ca.note };
-      }
+      applyLiveSafetyCustody(custodyAlerts);
+      applyLivePins();
+      await refreshLiveSafety(false);
+      if (!state.liveBackend || (state.currentUser && state.currentUser.id) !== hydrateUser) return;
       state.compliance.incidentLogs = incidents.map((i) => ({
         id: i.id,
         studentId: i.child_id,
@@ -3522,6 +3560,10 @@
       console.error("Supabase hydrate error:", err);
     } finally {
       hydrateInFlight = false;
+      if (hydratePending && state.liveBackend) {
+        hydratePending = false;
+        setTimeout(() => hydrateFromSupabase(), 0);
+      }
     }
   }
 
@@ -3555,11 +3597,16 @@
       if (profile.role === "teacher" && state.currentUser.classroomId) {
         state.teacherRoomId = state.currentUser.classroomId;
       }
+      beginLiveSafetySession();
       state.loginBusy = false;
       state.loginError = "";
       await hydrateFromSupabase();
       window.LR_STORE.subscribeLive((table) => {
         if (["messages", "authorized_pickups", "emergency_alerts", "emergency_acknowledgements"].includes(table)) scheduleOpsRefresh(250);
+        if (["custody_alerts", "release_logs", "activity_feed", "pin_lockouts"].includes(table)) {
+          refreshLiveSafety(true);
+          return;
+        }
         hydrateFromSupabase();
       });
       startLiveOpsPolling();
@@ -3597,11 +3644,14 @@
   }
 
   function applyLivePins() {
-    if (!liveOpsActive()) return;
+    if (!liveOpsActive() || !state.compliance) return;
+    Object.keys(state.compliance.byChild || {}).forEach((id) => {
+      state.compliance.byChild[id].kioskPin = "";
+    });
     (state.students || []).forEach((st) => {
       if (!st.dbId) return;
       const comp = ensureChildCompliance(st);
-      comp.kioskPin = livePinByChild[st.dbId] || "Not set";
+      comp.kioskPin = state.role === "parent" ? (livePinByChild[st.dbId] || "Not set") : "";
     });
   }
 
@@ -3757,7 +3807,7 @@
     const safe = (p, fallback) => p.then((v) => v, () => fallback);
     try {
       const [pins, billing, comments, incidents, meds, photos] = await Promise.all([
-        safe(S.listFamilyKioskPins(), null),
+        state.role === "parent" ? safe(S.listFamilyKioskPins(), null) : Promise.resolve([]),
         safe(S.loadBillingRows(), null),
         safe(S.loadTeacherComments(), null),
         safe(S.loadIncidents(), null),
@@ -3767,7 +3817,7 @@
       if (!liveOpsActive()) return;
       if (pins) {
         livePinByChild = {};
-        pins.forEach((r) => { livePinByChild[r.child_id] = r.pin_display; });
+        if (state.role === "parent") pins.forEach((r) => { livePinByChild[r.child_id] = r.pin_display; });
         applyLivePins();
       }
       if (!state.compliance) state.compliance = loadComplianceStore();
@@ -3788,7 +3838,7 @@
 
   async function completeVerifiedCheckOutLive(modalObj) {
     const st = getStudent(modalObj.childId);
-    if (!st || !st.dbId) return;
+    if (!st || !st.dbId || modalObj.busy || isCheckoutLocked(modalObj)) return;
     const comp = ensureChildCompliance(st);
     const pk = (comp.authorizedPickups || []).find((p) => p.id === modalObj.selectedPickupId) || comp.authorizedPickups[0];
     const enteredPin = String(modalObj.pinInput || "").trim();
@@ -3800,24 +3850,36 @@
     const pkLabel = pk ? (pk.name + " (" + pk.relation + ")") : "Authorized Guardian";
     const isLate = !!modalObj.simulateLate;
     let res;
+    modalObj.busy = true;
+    updateKeypadDisplay(modalObj);
     try {
       res = await window.LR_STORE.checkoutWithKioskPin(st.dbId, enteredPin, pkLabel, isLate);
     } catch (err) {
+      modalObj.busy = false;
       modalObj.error = "Check-out could not be saved: " + (err.message || err);
       render();
       return;
     }
+    modalObj.busy = false;
+    modalObj.pinInput = "";
     if (!res || !res.verified) {
-      modalObj.error = "4-digit Kiosk PIN does not match the family PIN on file.";
-      modalObj.pinInput = "";
+      if (res && res.locked) {
+        modalObj.lockedUntil = res.locked_until ? new Date(res.locked_until).getTime() : Date.now() + 600000;
+        modalObj.error = "Check-out is locked after 5 incorrect PIN attempts. The director has been alerted. Try again after " +
+          (formatShortTime(new Date(modalObj.lockedUntil).toISOString()) || "10 minutes") + ".";
+      } else {
+        const remaining = res && typeof res.remaining === "number" ? res.remaining : null;
+        modalObj.error = "4-digit Kiosk PIN does not match." + (remaining !== null ? " " + remaining + " attempt" + (remaining === 1 ? "" : "s") + " remaining." : "");
+      }
       render();
       return;
     }
-    state.modal = null;
+    if (state.modal === modalObj) state.modal = null;
     const stamp = formatShortTime(res.check_out_at) || nowTimeLabel();
     state.releaseLogs.unshift({
       time: stamp,
       child: st.name + " (" + st.classroomId + ")",
+      childId: st.id,
       pickedUpBy: pkLabel + " · PIN ✓",
       releasedBy: authorName(),
       status: isLate ? "Late (+12m · $12)" : "Authorized"
@@ -3874,8 +3936,18 @@
       toast("Could not save signature: " + (err.message || err));
       return;
     }
+    rep.signed = true;
+    rep.signedBy = signer;
+    rep.signedAt = chicagoStamp(new Date().toISOString());
+    rememberSignedRn(rep);
+    render();
     toast("Signed & acknowledged by " + signer);
     await hydrateFromSupabase();
+  }
+
+  function rememberSignedRn(rep) {
+    if (!Array.isArray(state.recentlySignedRn)) state.recentlySignedRn = [];
+    state.recentlySignedRn = [Object.assign({}, rep)].concat(state.recentlySignedRn.filter((r) => r.id !== rep.id));
   }
 
   async function resetKioskPinLive(childId) {
@@ -3887,6 +3959,17 @@
     if (!/^[0-9]{4}$/.test(pin)) { toast("PIN must be exactly 4 digits."); return; }
     try {
       await window.LR_STORE.setFamilyKioskPin(st.dbId, pin);
+      if (state.role === "parent") {
+        const comp = ensureChildCompliance(st);
+        (state.students || []).forEach((other) => {
+          const c = ensureChildCompliance(other);
+          if (other.id === st.id || c.familyKey === comp.familyKey) {
+            livePinByChild[other.dbId] = pin;
+            c.kioskPin = pin;
+          }
+        });
+        render();
+      }
       toast("Kiosk PIN updated for your family");
       await refreshLiveRecords();
     } catch (err) {
@@ -3959,9 +4042,14 @@
       if (profile.role === "teacher" && state.currentUser.classroomId) {
         state.teacherRoomId = state.currentUser.classroomId;
       }
+      beginLiveSafetySession();
       await hydrateFromSupabase();
       window.LR_STORE.subscribeLive((table) => {
         if (["messages", "authorized_pickups", "emergency_alerts", "emergency_acknowledgements"].includes(table)) scheduleOpsRefresh(250);
+        if (["custody_alerts", "release_logs", "activity_feed", "pin_lockouts"].includes(table)) {
+          refreshLiveSafety(true);
+          return;
+        }
         hydrateFromSupabase();
       });
       startLiveOpsPolling();
@@ -5216,6 +5304,7 @@
         </div>
       </div>
 
+      ${renderSafetyHistory(null)}
       ${renderTelemetryTable(activeStudents, true)}
     `;
   }
@@ -5844,7 +5933,8 @@
 
           <div class="grid-3">
             ${D.pendingBatchScans.map((sc) => {
-              const st = getStudent(sc.childId);
+              const st = getStudent(sc.childId) || (state.students || []).find((x) => x.legacyCode === sc.childId);
+              if (!st) return "";
               const verified = state.verifiedScanIds.includes(sc.id);
               return `
                 <div class="roster-card" style="${verified ? 'border-color:rgba(16,245,160,0.45);background:var(--ok-soft)' : ''}">
@@ -5975,7 +6065,7 @@
           </div>
         </div>
       </div>
-    ` + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
+    ` + renderSafetyHistory(null) + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
   }
 
   // ==========================================================================
@@ -6312,7 +6402,7 @@
               <div class="panel-sub">Share your 4-digit PIN only with approved pickup adults</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ${esc(comp.kioskPin)}</span>
+              ${state.role === "parent" ? '<span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ' + esc(comp.kioskPin) + '</span>' : ''}
               ${liveOpsActive() && child.dbId ? '<button type="button" class="btn btn-secondary btn-xs" data-reset-kiosk-pin="' + esc(child.id) + '" style="min-height:38px">Reset PIN</button>' : ''}
             </div>
           </div>
@@ -6434,6 +6524,7 @@
           </div>
         </div>
 
+        ${renderSafetyHistory(child)}
         ${renderParentHistoryPanel(child, false)}
       `;
     }
@@ -6830,74 +6921,106 @@
       const st = getStudent(m.childId);
       const comp = ensureChildCompliance(st);
       const pkList = comp.authorizedPickups || [];
+      const locked = isCheckoutLocked(m);
+      const digits = String(m.pinInput || "");
       body = `
-        <div class="modal" role="dialog" aria-modal="true" aria-label="Authorized Pickup Verification">
-          <div class="panel-head">
-            <div style="display:flex;align-items:center;gap:11px">
+        <div class="modal checkout-modal" id="checkout-modal" role="dialog" aria-modal="true" aria-label="Authorized Pickup Verification">
+          <div class="panel-head checkout-head">
+            <div style="display:flex;align-items:center;gap:12px">
               ${miniAvatar(st.avatar, st.name, "sz-44")}
               <div>
                 <div class="panel-title">Pickup Verification · ${esc(st.name)}</div>
-                <div class="panel-sub">${esc(st.classroomId)} · Select authorized adult &amp; verify 4-digit Kiosk PIN</div>
+                <div class="panel-sub">${esc(st.classroomId)} · Choose the pickup adult, then hand them the tablet</div>
               </div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:44px;min-width:44px">✕</button>
           </div>
 
-          ${comp.custodyAlert && comp.custodyAlert.active ? `
+          ${state.role !== "parent" && comp.custodyAlert && comp.custodyAlert.active ? `
             <div class="custody-alert-banner" role="alert">
               <span class="custody-alert-badge">CUSTODY ALERT</span>
               <div style="font-size:12.5px;line-height:1.45;font-weight:600">${esc(comp.custodyAlert.note)}</div>
             </div>
           ` : ""}
 
-          <div style="display:flex;flex-direction:column;gap:8px">
-            ${pkList.map((pk) => `
-              <button type="button" class="pickup-card ${m.selectedPickupId === pk.id ? 'selected' : ''}" data-select-pickup="${esc(pk.id)}">
-                <div style="display:flex;align-items:center;gap:11px;min-width:0">
-                  <div class="pickup-avatar">${esc(pk.initials)}</div>
-                  <div style="min-width:0">
-                    <div style="font-weight:700;font-size:13.5px;color:var(--text)">${esc(pk.name)}</div>
-                    <div style="font-size:11.5px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
-                  </div>
-                </div>
-                <span class="badge ${pk.oneDayOnly ? 'badge-coral' : 'badge-sprout'}">${pk.oneDayOnly ? 'Today Only · Parent Approved' : (pk.verifiedId ? 'ID Verified ✓' : 'Check ID')}</span>
-              </button>
-            `).join("")}
-          </div>
-
-          <div class="pin-verify-box">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <strong style="font-size:13px">4-Digit Family Kiosk PIN</strong>
-              <span class="mono" style="font-size:11.5px;color:var(--text-muted)">Family PIN on file: ${esc(comp.kioskPin)}</span>
-            </div>
-            <div class="pin-input-row">
-              <input id="pickup-pin-input" class="pin-input" type="text" inputmode="numeric" maxlength="4" value="${esc(m.pinInput || '')}" placeholder="••••" aria-label="4-digit Family Kiosk PIN" />
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-tap-verify-pin" data-fill-pin="${esc(comp.kioskPin)}" style="min-height:46px">1-Tap Verify PIN (${esc(comp.kioskPin)})</button>
-            </div>
-            ${m.error ? '<div style="font-size:12px;font-weight:700;color:#DC2626">' + esc(m.error) + '</div>' : ''}
-
-            <label class="late-pickup-toggle">
-              <div>
-                <div style="font-weight:700;font-size:13px;color:#A8381E">Simulate Late Pickup (6:12 PM)</div>
-                <div style="font-size:11.5px;color:var(--text-secondary)">Default cutoff 6:00 PM · Auto-logs 12 min · $12 late fee to Tuition Ledger</div>
+          <div class="checkout-layout">
+            <div class="checkout-people">
+              <div class="checkout-label">Who is picking up?</div>
+              <div class="checkout-pickup-list">
+                ${pkList.map((pk) => `
+                  <button type="button" class="pickup-card ${m.selectedPickupId === pk.id ? 'selected' : ''}" data-select-pickup="${esc(pk.id)}" aria-pressed="${m.selectedPickupId === pk.id}">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                      <div class="pickup-avatar">${esc(pk.initials)}</div>
+                      <div style="min-width:0">
+                        <div style="font-weight:700;font-size:13.5px;color:var(--text)">${esc(pk.name)}</div>
+                        <div class="checkout-person-detail">${esc(pk.relation)}${pk.phone ? ' · ' + esc(pk.phone) : ''}</div>
+                        <div class="checkout-person-status ${pk.oneDayOnly ? 'today' : ''}">${pk.oneDayOnly ? 'Today Only · Parent Approved' : (pk.verifiedId ? 'ID Verified ✓' : 'Check ID')}</div>
+                      </div>
+                    </div>
+                  </button>
+                `).join("")}
               </div>
-              <input type="checkbox" id="chk-simulate-late" ${m.simulateLate ? 'checked' : ''} />
-            </label>
+              <label class="late-pickup-toggle checkout-late">
+                <div>
+                  <div style="font-weight:700;font-size:13px;color:#A8381E">Simulate Late Pickup (6:12 PM)</div>
+                  <div style="font-size:11.5px;color:var(--text-secondary)">Adds a 12-minute, $12 late fee</div>
+                </div>
+                <input type="checkbox" id="chk-simulate-late" ${m.simulateLate ? 'checked' : ''} />
+              </label>
+            </div>
+
+            <div class="pin-keypad-area">
+              <div class="checkout-label">Enter 4-digit family PIN</div>
+              <div class="pin-dots" id="pin-dots" role="status" aria-label="${digits.length} of 4 digits entered">
+                ${[0,1,2,3].map((i) => `<span class="pin-dot ${i < digits.length ? 'filled' : ''}"></span>`).join("")}
+              </div>
+              <div class="pin-keypad" aria-label="PIN keypad">
+                ${["1","2","3","4","5","6","7","8","9","clear","0","back"].map((k) => `
+                  <button type="button" class="pin-key ${k.length > 1 ? 'pin-key-action' : ''}" data-pin-key="${k}"
+                    aria-label="${k === 'clear' ? 'Clear PIN' : k === 'back' ? 'Delete last digit' : 'Digit ' + k}"
+                    ${locked || m.busy ? 'disabled' : ''}>${k === 'clear' ? 'Clear' : k === 'back' ? '⌫' : k}</button>
+                `).join("")}
+              </div>
+              ${m.error ? '<div class="pin-error" role="alert">' + esc(m.error) + '</div>' : '<div class="pin-privacy-note">The pickup adult enters this privately.</div>'}
+              ${!state.liveBackend ? '<div class="pin-demo-hint" id="pin-demo-hint">Demo Tour PIN: ' + esc(comp.kioskPin) + '</div>' : ''}
+            </div>
           </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap">
+          <div class="checkout-footer">
             ${state.role === "admin" ? `
-              <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-custody-demo" data-toggle-custody="${st.id}" style="min-height:44px">
-                ${comp.custodyAlert && comp.custodyAlert.active ? 'Clear Custody Alert' : '⚠ Add Demo Custody Alert'}
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-custody-demo" data-toggle-custody="${esc(st.id)}" style="min-height:44px">
+                ${comp.custodyAlert && comp.custodyAlert.active ? 'Clear Custody Alert' : (state.liveBackend ? 'Add Custody Alert' : 'Add Demo Custody Alert')}
               </button>
             ` : '<span></span>'}
             <div style="display:flex;gap:8px">
               <button type="button" class="btn btn-secondary" data-close-modal style="min-height:46px">Cancel</button>
-              <button type="button" class="btn-sprout" id="btn-confirm-verified-checkout" style="min-height:46px;padding:10px 18px">Confirm Check-Out ✓</button>
+              <button type="button" class="btn-sprout" id="btn-confirm-verified-checkout" style="min-height:46px;padding:10px 20px"
+                ${locked || m.busy || digits.length !== 4 ? 'disabled' : ''}>Confirm Check-Out ✓</button>
             </div>
           </div>
         </div>
       `;
+    } else if (m.type === "custody-edit" && state.role === "admin") {
+      const st = getStudent(m.childId);
+      body = `
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Add Custody Alert">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Staff &amp; Director Only</div>
+              <div class="panel-title">Custody Alert · ${esc(st.name)}</div>
+              <div class="panel-sub">Shown to the director and this child's classroom teacher.</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:44px;min-width:44px">✕</button>
+          </div>
+          <form id="custody-note-form" data-child="${esc(st.id)}">
+            <label for="custody-note-input" class="checkout-label">Instructions for staff</label>
+            <textarea id="custody-note-input" class="input custody-note-input" required maxlength="1000">Custody Restriction on File: Only listed parents may pick up. Verify photo ID and call Director if an unlisted adult arrives.</textarea>
+            <div class="checkout-footer" style="justify-content:flex-end">
+              <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+              <button type="submit" class="btn-sprout">Activate Custody Alert</button>
+            </div>
+          </form>
+        </div>`;
     } else if (m.type === "licensing-audit") {
       const kids = enrolledStudents();
       const allergies = kids.filter((s) => s.allergy && s.allergy !== "None");
@@ -7576,7 +7699,7 @@
                     <tr>
                       <td>
                         <strong>${esc(s.name)}</strong><br/>
-                        <span style="font-size:11px;color:#5A5D57">${s.classroomId} · ${esc(s.age || '')} · PIN ${esc(comp.kioskPin)}</span>
+                        <span style="font-size:11px;color:#5A5D57">${s.classroomId} · ${esc(s.age || '')}</span>
                       </td>
                       <td>
                         <strong>${esc(primary.name)}</strong><br/>
@@ -7721,6 +7844,352 @@
     return state.role + ":" + (state.role === "admin" ? state.adminTab + ":" + (state.adminRoomView || "") : state.role === "teacher" ? state.teacherTab : state.parentTab);
   }
 
+
+  // ==========================================================================
+  // FROST12 — private pickup keypad, custody, release log and activity feed
+  // ==========================================================================
+  let hydratePending = false;
+  let safetySequence = 0;
+  let demoPinFails = {};
+  let demoPinLocks = {};
+
+  function beginLiveSafetySession() {
+    livePinByChild = {};
+    state.releaseLogs = [];
+    state.activityPulse = [];
+    state.pinLockouts = [];
+    state.recentlySignedRn = [];
+    if (!state.compliance) state.compliance = loadComplianceStore();
+    Object.keys(state.compliance.byChild || {}).forEach((id) => {
+      const c = state.compliance.byChild[id];
+      c.kioskPin = "";
+      c.custodyAlert = { active: false, note: "" };
+    });
+    saveComplianceStore();
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        const value = localStorage.getItem(key) || "";
+        if (value.includes("PIN Verified (")) {
+          localStorage.setItem(key, value.replace(/PIN Verified (\d{4})/g, "PIN Verified"));
+        }
+      }
+    } catch (_) {}
+  }
+
+  function endLiveSafetySession() {
+    safetySequence++;
+    hydratePending = false;
+    livePinByChild = {};
+    state.recentlySignedRn = [];
+    state.pinLockouts = [];
+    state.releaseLogs = [];
+    state.activityPulse = [];
+    state.compliance = defaultComplianceState();
+    state.modal = null;
+  }
+
+  function applyLiveSafetyCustody(rows) {
+    if (!state.compliance) state.compliance = loadComplianceStore();
+    (state.students || []).forEach((st) => {
+      const comp = ensureChildCompliance(st);
+      const ca = state.role === "parent" ? null : (rows || []).find((x) => x.child_id === st.id);
+      comp.custodyAlert = ca ? { active: !!ca.active, note: ca.note || "" } : { active: false, note: "" };
+    });
+  }
+
+  async function refreshLiveSafety(rerender) {
+    if (!liveOpsActive() || !state.signedIn) return;
+    const seq = ++safetySequence;
+    const uid = state.currentUser && state.currentUser.id;
+    const S = window.LR_STORE;
+    const safe = (pr) => pr.then((v) => v, (err) => { console.warn("Safety records refresh failed:", err && err.message ? err.message : err); return null; });
+    const [custody, releases, activity, lockouts] = await Promise.all([
+      state.role === "parent" ? Promise.resolve([]) : safe(S.loadCustodyAlerts()),
+      safe(S.loadReleaseLogs()),
+      safe(S.loadActivityFeed()),
+      state.role === "admin" ? safe(S.loadPinLockouts()) : Promise.resolve([])
+    ]);
+    if (!liveOpsActive() || !state.signedIn || (state.currentUser && state.currentUser.id) !== uid || seq !== safetySequence) return;
+
+    if (custody) {
+      const before = new Map((state.students || []).map((st) => {
+        const c = state.compliance && state.compliance.byChild[st.id];
+        return [st.id, !!(c && c.custodyAlert && c.custodyAlert.active)];
+      }));
+      applyLiveSafetyCustody(custody);
+      if (rerender && state.role === "teacher") {
+        (state.students || []).forEach((st) => {
+          const c = ensureChildCompliance(st);
+          if (c.custodyAlert.active && !before.get(st.id)) toast("Custody alert activated for " + st.name);
+        });
+      }
+    }
+    if (releases) {
+      state.releaseLogs = releases.map((r) => ({
+        id: r.id,
+        childId: r.child_id,
+        time: chicagoStamp(r.created_at),
+        child: r.child_name + (r.classroom_id ? " (" + r.classroom_id + ")" : ""),
+        childName: r.child_name,
+        room: r.classroom_id,
+        pickedUpBy: r.picked_up_by,
+        releasedBy: r.released_by_name,
+        status: r.status
+      }));
+    }
+    if (activity) {
+      state.activityPulse = activity.map((a) => ({
+        id: a.id,
+        childId: a.child_id,
+        time: chicagoStamp(a.created_at),
+        room: a.classroom_id || "",
+        text: a.message,
+        actor: a.actor_name,
+        kind: a.kind
+      }));
+    }
+    if (lockouts) {
+      state.pinLockouts = lockouts;
+      if (state.role === "admin" && rerender === false) announceNewLockouts();
+      else if (state.role === "admin") announceNewLockouts();
+    }
+    if (rerender) {
+      saveComplianceStore();
+      if (modalHasFocus() && state.modal && state.modal.type !== "pickup-verify") return;
+      render();
+    }
+  }
+
+  let announcedLockouts = new Set();
+  function announceNewLockouts() {
+    (state.pinLockouts || []).forEach((l) => {
+      if (announcedLockouts.has(l.id)) return;
+      announcedLockouts.add(l.id);
+      if (!l.acknowledged_at && new Date(l.locked_until).getTime() > Date.now()) {
+        const st = getStudent(l.child_id);
+        toast("Security alert: pickup check-out locked for " + (st ? st.name : "a child"));
+      }
+    });
+  }
+
+  function renderDirectorLockouts() {
+    if (!state.liveBackend || state.role !== "admin") return "";
+    const list = (state.pinLockouts || []).filter((l) => !l.acknowledged_at || new Date(l.locked_until).getTime() > Date.now() && !l.unlocked_at);
+    if (!list.length) return "";
+    return list.map((l) => {
+      const st = getStudent(l.child_id);
+      const active = !l.unlocked_at && new Date(l.locked_until).getTime() > Date.now();
+      return `
+        <section class="safety-notice director-lockout" id="lockout-${esc(l.id)}" role="alert">
+          <div class="safety-notice-copy">
+            <strong>Pickup PIN lockout · ${esc(st ? st.name : "Child")}</strong>
+            <span>5 incorrect attempts · ${esc(l.triggered_by_name)} · ${esc(chicagoStamp(l.created_at))}.
+              ${active ? "Locked until " + esc(formatShortTime(l.locked_until)) + ". Do not release the child until the adult's identity is confirmed." : "The lockout has ended."}</span>
+          </div>
+          <div class="safety-actions">
+            ${active ? `<button type="button" class="btn btn-secondary btn-sm" data-resolve-lockout="${esc(l.id)}" data-unlock="1">Unlock Check-Out</button>` : ""}
+            ${!l.acknowledged_at ? `<button type="button" class="btn btn-ghost btn-sm" data-resolve-lockout="${esc(l.id)}" data-unlock="0">Acknowledge</button>` : ""}
+          </div>
+        </section>`;
+    }).join("");
+  }
+
+  // Acknowledged active lockouts remain visible until they expire so the director can still unlock.
+  function renderStaffCustodyNotices() {
+    if (state.role !== "teacher") return "";
+    const list = (state.students || []).filter((st) => {
+      const c = state.compliance && state.compliance.byChild[st.id];
+      return c && c.custodyAlert && c.custodyAlert.active;
+    });
+    return list.map((st) => `
+      <section class="safety-notice teacher-custody" role="alert" data-custody-child="${esc(st.id)}">
+        <div class="safety-notice-copy">
+          <strong>Custody alert · ${esc(st.name)}</strong>
+          <span>${esc(ensureChildCompliance(st).custodyAlert.note)}</span>
+        </div>
+      </section>`).join("");
+  }
+
+  async function setCustodyAlert(st, active, note) {
+    if (state.role !== "admin") return;
+    const comp = ensureChildCompliance(st);
+    const finalNote = note || (comp.custodyAlert && comp.custodyAlert.note) ||
+      "Custody Restriction on File: Only listed parents may pick up. Verify photo ID and call Director if an unlisted adult arrives.";
+    try {
+      if (liveOpsActive()) {
+        if (!st.dbId) throw new Error("This child is not saved in the live database.");
+        await window.LR_STORE.saveCustodyAlert({ childId: st.dbId, active, note: finalNote });
+      }
+      const current = ensureChildCompliance(getStudent(st.id) || st);
+      current.custodyAlert = { active, note: finalNote };
+      saveComplianceStore();
+      if (state.modal && state.modal.type === "custody-edit") state.modal = null;
+      toast(active ? "Custody Alert activated for " + st.name : "Custody Alert cleared for " + st.name);
+      render();
+    } catch (err) {
+      toast("Could not save custody alert: " + (err.message || err));
+      render();
+    }
+  }
+
+  async function toggleCustodyAlert(id, button) {
+    const st = getStudent(id);
+    if (!st || button.disabled) return;
+    const comp = ensureChildCompliance(st);
+    const active = !!(comp.custodyAlert && comp.custodyAlert.active);
+    if (!active && button.hasAttribute("data-custody-compose")) {
+      state.modal = { type: "custody-edit", childId: st.id };
+      render();
+      return;
+    }
+    button.disabled = true;
+    await setCustodyAlert(st, !active, active ? comp.custodyAlert.note : "");
+  }
+
+  function renderDirectorCustody() {
+    if (state.role !== "admin") return "";
+    const kids = (state.students || []).filter((st) => !isPendingStudent(st));
+    return `
+      <section class="safety-flow" id="director-custody">
+        <div class="safety-flow-head">
+          <div>
+            <div class="kicker">Staff &amp; Director Only</div>
+            <h2>Custody Alerts</h2>
+            <p>Active alerts appear immediately for the child's classroom teacher. Families never see these details.</p>
+          </div>
+        </div>
+        <div class="safety-list">
+          ${kids.length ? kids.map((st) => {
+            const c = ensureChildCompliance(st).custodyAlert || {};
+            return `<div class="safety-row">
+              <span class="safety-dot ${c.active ? 'coral' : ''}" aria-hidden="true"></span>
+              <div class="safety-row-copy">
+                <strong>${esc(st.name)} <span class="safety-meta">${esc(st.classroomId || "")}</span></strong>
+                <span>${c.active ? esc(c.note) : "No active custody alert"}</span>
+              </div>
+              <button type="button" class="btn ${c.active ? 'btn-secondary' : 'btn-ghost'} btn-sm" data-toggle-custody="${esc(st.id)}" data-custody-compose style="min-height:44px">
+                ${c.active ? "Clear Custody Alert" : "Add Custody Alert"}
+              </button>
+            </div>`;
+          }).join("") : '<p class="safety-empty">No children enrolled yet.</p>'}
+        </div>
+      </section>`;
+  }
+
+  function renderSafetyHistory(child) {
+    const parent = state.role === "parent";
+    const matches = (entry) => {
+      if (!child) {
+        if (state.role === "teacher" && entry.room && entry.room !== state.teacherRoomId) return false;
+        return true;
+      }
+      if (entry.childId) return entry.childId === child.id || entry.childId === child.dbId;
+      return String(entry.child || "").indexOf(child.name) === 0;
+    };
+    const releases = (state.releaseLogs || []).filter(matches);
+    const activities = (state.activityPulse || []).filter((a) => {
+      if (!child) return matches(a);
+      if (a.childId) return a.childId === child.id || a.childId === child.dbId;
+      return !parent && a.room === child.classroomId;
+    });
+    return `
+      <div class="safety-history">
+        <section class="safety-flow" id="release-log">
+          <div class="safety-flow-head"><div>
+            <div class="kicker">${state.liveBackend ? "Saved pickups" : "Demo Tour"}</div>
+            <h2>${parent ? "Pickup History" : "Release Log"}</h2>
+          </div></div>
+          <div class="safety-list">
+            ${releases.length ? releases.slice(0, 8).map((r) => `
+              <div class="safety-row">
+                <span class="safety-dot" aria-hidden="true"></span>
+                <div class="safety-row-copy">
+                  <strong>${esc(parent ? (r.childName || (child && child.name) || r.child) : r.child)}</strong>
+                  <span>Released to ${esc(r.pickedUpBy)} · by ${esc(r.releasedBy)}</span>
+                  <span class="safety-meta">${esc(r.time)} · ${esc(r.status)}</span>
+                </div>
+              </div>`).join("") : '<p class="safety-empty">Verified pickups will appear here.</p>'}
+          </div>
+        </section>
+        <section class="safety-flow" id="activity-feed">
+          <div class="safety-flow-head"><div>
+            <div class="kicker">${state.liveBackend ? "Updated live" : "Demo Tour"}</div>
+            <h2>${parent ? "Recent Activity" : "Activity Feed"}</h2>
+          </div></div>
+          <div class="safety-list">
+            ${activities.length ? activities.slice(0, 8).map((a) => `
+              <div class="safety-row">
+                <span class="safety-dot ${a.kind === 'custody' || a.kind === 'pin_lockout' ? 'coral' : ''}" aria-hidden="true"></span>
+                <div class="safety-row-copy">
+                  <strong class="safety-activity-text">${esc(a.text)}</strong>
+                  <span class="safety-meta">${esc(a.time)}${a.actor ? " · " + esc(a.actor) : (a.room ? " · " + esc(a.room) : "")}</span>
+                </div>
+              </div>`).join("") : '<p class="safety-empty">Check-ins and daily updates will appear here.</p>'}
+          </div>
+        </section>
+      </div>`;
+  }
+
+  function isCheckoutLocked(m) {
+    if (!m) return false;
+    const st = getStudent(m.childId);
+    if (!state.liveBackend && st && demoPinLocks[st.id] > Date.now()) return true;
+    return !!(m.lockedUntil && m.lockedUntil > Date.now());
+  }
+
+  function updateKeypadDisplay(m) {
+    const root = document.getElementById("checkout-modal");
+    if (!root || !m) return;
+    const n = String(m.pinInput || "").length;
+    const dots = root.querySelector("#pin-dots");
+    if (dots) {
+      dots.querySelectorAll(".pin-dot").forEach((d, i) => d.classList.toggle("filled", i < n));
+      dots.setAttribute("aria-label", n + " of 4 digits entered");
+    }
+    const locked = isCheckoutLocked(m);
+    root.querySelectorAll("[data-pin-key]").forEach((b) => { b.disabled = !!(locked || m.busy); });
+    const confirm = root.querySelector("#btn-confirm-verified-checkout");
+    if (confirm) {
+      confirm.disabled = !!(locked || m.busy || n !== 4);
+      confirm.textContent = m.busy ? "Verifying…" : "Confirm Check-Out ✓";
+    }
+  }
+
+  function submitCheckout(m) {
+    if (!m || m.type !== "pickup-verify" || m.busy || isCheckoutLocked(m)) return;
+    if (liveOpsActive()) completeVerifiedCheckOutLive(m);
+    else completeVerifiedCheckOut(m);
+  }
+
+  function pressPinKey(k) {
+    const m = state.modal;
+    if (!m || m.type !== "pickup-verify" || m.busy || isCheckoutLocked(m)) return;
+    let v = String(m.pinInput || "");
+    if (k === "clear") v = "";
+    else if (k === "back") v = v.slice(0, -1);
+    else if (/^[0-9]$/.test(k) && v.length < 4) v += k;
+    m.pinInput = v;
+    if (m.error) {
+      m.error = "";
+      const err = document.querySelector("#checkout-modal .pin-error");
+      if (err) err.remove();
+    }
+    updateKeypadDisplay(m);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const m = state.modal;
+    if (!m || m.type !== "pickup-verify" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pressPinKey(e.key); }
+    else if (e.key === "Backspace") { e.preventDefault(); pressPinKey("back"); }
+    else if (e.key === "Delete") { e.preventDefault(); pressPinKey("clear"); }
+    else if (e.key === "Enter" && String(m.pinInput || "").length === 4) {
+      e.preventDefault();
+      submitCheckout(m);
+    }
+  });
+
   function render() {
     applyThemeAndBrand();
     const app = document.getElementById("app");
@@ -7733,7 +8202,7 @@
           ${renderSidebar()}
           <div class="shell-main">
             ${renderTopbar()}
-            <main class="workspace">${bodyHtml}</main>
+            <main class="workspace">${renderDirectorLockouts() + renderStaffCustodyNotices() + bodyHtml}</main>
           </div>
         </div>
       `;
@@ -7887,10 +8356,12 @@
 
     const signOutBtn = document.getElementById("btn-sign-out");
     if (signOutBtn) signOutBtn.onclick = async () => {
+      const wasLive = state.liveBackend;
       if (state.liveBackend && window.LR_STORE) {
         try { await window.LR_STORE.signOut(); } catch (_) {}
       }
       state.liveBackend = false;
+      if (wasLive) endLiveSafetySession();
       liveOpsHydrated = false;
       stopLiveOpsPolling();
       state.signedIn = false;
@@ -8175,11 +8646,8 @@
     document.querySelectorAll("[data-close-modal]").forEach((b) => { b.onclick = () => { state.modal = null; render(); }; });
     document.querySelectorAll("[data-confirm-release]").forEach((b) => {
       b.onclick = () => {
-        const [sid, who] = b.getAttribute("data-confirm-release").split("|");
-        const st = getStudent(sid);
-        state.modal = null;
-        toast("Safe Release verified for " + (st ? st.name : "child") + " to " + who);
-        render();
+        const [sid] = b.getAttribute("data-confirm-release").split("|");
+        openPickupVerifyModal(sid);
       };
     });
     const trigPrint = document.getElementById("btn-trigger-print");
@@ -8395,25 +8863,9 @@
         }
       };
     });
-    const pinInput = document.getElementById("pickup-pin-input");
-    if (pinInput) {
-      pinInput.oninput = (e) => {
-        if (state.modal && state.modal.type === "pickup-verify") {
-          state.modal.pinInput = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
-          state.modal.error = "";
-        }
-      };
-    }
-    const tapPinBtn = document.getElementById("btn-tap-verify-pin");
-    if (tapPinBtn) {
-      tapPinBtn.onclick = () => {
-        if (state.modal && state.modal.type === "pickup-verify") {
-          state.modal.pinInput = tapPinBtn.getAttribute("data-fill-pin") || "";
-          state.modal.error = "";
-          render();
-        }
-      };
-    }
+    document.querySelectorAll("[data-pin-key]").forEach((b) => {
+      b.onclick = () => pressPinKey(b.getAttribute("data-pin-key"));
+    });
     const lateChk = document.getElementById("chk-simulate-late");
     if (lateChk) {
       lateChk.onchange = (e) => {
@@ -8431,19 +8883,30 @@
         }
       };
     }
-    const toggleCustodyBtn = document.getElementById("btn-toggle-custody-demo");
-    if (toggleCustodyBtn) {
-      toggleCustodyBtn.onclick = () => {
-        const st = getStudent(toggleCustodyBtn.getAttribute("data-toggle-custody"));
-        if (!st) return;
-        const comp = ensureChildCompliance(st);
-        comp.custodyAlert.active = !comp.custodyAlert.active;
-        if (comp.custodyAlert.active && !comp.custodyAlert.note) {
-          comp.custodyAlert.note = "Custody Restriction on File: Only listed parents may pick up. Verify photo ID and call Director if an unlisted adult arrives.";
+    document.querySelectorAll("[data-toggle-custody]").forEach((toggleCustodyBtn) => {
+      toggleCustodyBtn.onclick = () => toggleCustodyAlert(toggleCustodyBtn.getAttribute("data-toggle-custody"), toggleCustodyBtn);
+    });
+    document.querySelectorAll("[data-resolve-lockout]").forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await window.LR_STORE.resolvePinLockout(b.getAttribute("data-resolve-lockout"), b.getAttribute("data-unlock") === "1");
+          if (b.getAttribute("data-unlock") === "1") toast("Check-out unlocked");
+          await refreshLiveSafety(true);
+        } catch (err) {
+          b.disabled = false;
+          toast("Could not update alert: " + (err.message || err));
         }
-        saveComplianceStore();
-        toast(comp.custodyAlert.active ? "Custody Alert activated for " + st.name : "Custody Alert cleared for " + st.name);
-        render();
+      };
+    });
+    const custodyForm = document.getElementById("custody-note-form");
+    if (custodyForm) {
+      custodyForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const st = getStudent(custodyForm.getAttribute("data-child"));
+        const note = (document.getElementById("custody-note-input") || {}).value || "";
+        if (!st || !note.trim()) return;
+        await setCustodyAlert(st, true, note.trim());
       };
     }
 

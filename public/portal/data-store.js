@@ -486,28 +486,57 @@
 
   async function loadCustodyAlerts() {
     const sb = await requireClient();
-    const { data, error } = await sb.from("custody_alerts").select("*").eq("active", true);
+    const { data, error } = await sb.from("custody_alerts").select("*").order("updated_at", { ascending: false });
     if (error) throw error;
     return data || [];
   }
 
   async function saveCustodyAlert(payload) {
     const sb = await requireClient();
-    const { data, error } = await sb
-      .from("custody_alerts")
-      .upsert(
-        {
-          child_id: payload.childId,
-          active: payload.active !== false,
-          restricted_person: payload.restrictedPerson || "",
-          note: payload.note || "",
-          court_order_ref: payload.courtOrderRef || "",
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "child_id" }
-      )
-      .select("*")
-      .single();
+    const uid = await currentUserId();
+    const { data: existing, error: readError } = await sb
+      .from("custody_alerts").select("id").eq("child_id", payload.childId).maybeSingle();
+    if (readError) throw readError;
+    const patch = {
+      active: payload.active !== false,
+      note: payload.note || "",
+      updated_by: uid,
+      updated_at: new Date().toISOString(),
+    };
+    if (payload.restrictedPerson !== undefined) patch.restricted_person = payload.restrictedPerson;
+    if (payload.courtOrderRef !== undefined) patch.court_order_ref = payload.courtOrderRef;
+    const q = existing
+      ? sb.from("custody_alerts").update(patch).eq("id", existing.id)
+      : sb.from("custody_alerts").insert(Object.assign({ child_id: payload.childId }, patch));
+    const { data, error } = await q.select("*").single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadReleaseLogs() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("release_logs").select("*").order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function loadActivityFeed() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("activity_feed").select("*").order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function loadPinLockouts() {
+    const sb = await requireClient();
+    const { data, error } = await sb.from("pin_lockouts").select("*").order("created_at", { ascending: false }).limit(30);
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function resolvePinLockout(id, unlock) {
+    const sb = await requireClient();
+    const { data, error } = await sb.rpc("resolve_pin_lockout", { p_lockout: id, p_unlock: !!unlock });
     if (error) throw error;
     return data;
   }
@@ -1458,7 +1487,10 @@
       .on("postgres_changes", { event: "*", schema: "public", table: "authorized_pickups" }, (p) => onChange("authorized_pickups", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "billing" }, (p) => onChange("billing", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "teacher_comments" }, (p) => onChange("teacher_comments", p))
-      .on("postgres_changes", { event: "*", schema: "public", table: "family_kiosk_pins" }, (p) => onChange("family_kiosk_pins", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "custody_alerts" }, (p) => onChange("custody_alerts", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "release_logs" }, (p) => onChange("release_logs", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "activity_feed" }, (p) => onChange("activity_feed", p))
+      .on("postgres_changes", { event: "*", schema: "public", table: "pin_lockouts" }, (p) => onChange("pin_lockouts", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "emergency_alerts" }, (p) => onChange("emergency_alerts", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "emergency_acknowledgements" }, (p) => onChange("emergency_acknowledgements", p))
       .subscribe((status) => {
@@ -1489,6 +1521,10 @@
     verifyPickupPin,
     loadCustodyAlerts,
     saveCustodyAlert,
+    loadReleaseLogs,
+    loadActivityFeed,
+    loadPinLockouts,
+    resolvePinLockout,
     loadIncidents,
     saveIncident,
     signIncident,
