@@ -57,20 +57,25 @@
     signedIn: false,
     currentUser: null,
     role: "admin",
-    loginEmail: "director@littleroots.demo",
-    loginPass: "roots2026",
+    loginEmail: "",
+    loginPass: "",
     loginError: "",
+    loginBusy: false,
+    liveBackend: false,
+    showDemoTour: false,
     lastViewKey: "",
     globalSearch: "",
 
-    // Admin (Familiar Brightwheel/Procare navigation)
-    adminTab: "home", // home | rooms | students | messaging | learning | billing | reports
-    adminRoomBoardId: "C4",
-    adminStudentsSub: "roster", // roster | enrollments
-    adminLearningSub: "week", // week | library | print
-    adminReportsSub: "dhs", // dhs | rn | outcomes
-    adminShowInsights: false,
-    studentDirView: "cards", // cards | table
+    // Admin
+    adminTab: "command", // command | enrollments | ops | staff | messages | billing | worksheets | kpis | print | outcomes
+    opsSubTab: "compliance", // compliance | drills | credentials | meals | wellness
+    billingSubTab: "private", // private | subsidy
+    staffDay: "Wed",
+    activeMsgChildId: "s-maya",
+    msgRoomFilter: "ALL",
+    msgReplyDraft: "",
+    parentQuickAction: null, // null | "absence" | "alt-pickup"
+    emergencyRosterRoom: "C4",
     kpiRoomFilter: "ALL",
     kpiSortBy: "mastery", // mastery | velocity | attendance | readiness
     campusMode: "flagship",
@@ -80,18 +85,7 @@
     exportPreviewMode: "none",
 
     // Teacher & Floater
-    teacherTab: "room", // room | feed | messages | plan | students
-    teacherPlanSub: "week", // week | scan | library | floater
-    teacherShowInsights: false,
-    teacherShowFullLibrary: false,
-    teacherSelectedIds: [],
-    batchLogType: null, // meal | nap | potty | learning | joy
-    batchMealKind: "Lunch",
-    batchMealAmt: "Ate All",
-    batchNapState: "Fell Asleep",
-    batchPottyKind: "Wet",
-    batchCustomNote: "",
-    teacherFeedFilter: "ALL",
+    teacherTab: "classroom", // classroom | kpis | scan | floater
     teacherRoomId: "C4",
     floaterRoomFilter: "ALL",
     offlineMode: false,
@@ -110,59 +104,16 @@
     wsSubject: "ALL",  // ALL | literacy | math | discovery
 
     // Parent
-    parentTab: "feed", // feed | messages | growth | billing | family
-    parentFeedFilter: "ALL",
-    parentFamilySub: "pickup", // pickup | privacy
+    parentTab: "overview", // overview | keepsakes | care | privacy
     parentChildId: "s-maya",
     trendRange: "6",
     trendDomain: "all",
     parentMsgDraft: "",
     parentMessagesByChild: {
-      "s-maya": [
-        { time: "8:05 AM", sender: "Sarah Chen (Mom)", fromRole: "parent", text: "Maya slept great last night — excited for garden day!" },
-        { time: "8:18 AM", sender: "Ms. Claire Vance", fromRole: "teacher", text: "She walked right in with a huge smile! We're measuring our sprouts after morning snack." }
-      ],
-      "s-noah": [
-        { time: "7:55 AM", sender: "Sarah Chen (Mom)", fromRole: "parent", text: "Noah loved his sprout book last night — can't wait to hear about dauber day!" }
-      ],
-      "s-liam": [
-        { time: "8:12 AM", sender: "Jordan Walker (Dad)", fromRole: "parent", text: "Hi Ms. Claire, Liam's extra sweater is in the front pocket of his backpack today." }
-      ],
-      "s-zoe": [
-        { time: "9:05 AM", sender: "Ms. Claire Vance", fromRole: "teacher", text: "Zoe helped water the windowsill seedlings this morning — she was so proud!" },
-        { time: "9:14 AM", sender: "Amara Jackson (Mom)", fromRole: "parent", text: "Aww that makes my whole morning! Thank you Ms. Claire!" }
-      ],
-      "s-leo": [
-        { time: "8:00 AM", sender: "Rachel Brooks (Mom)", fromRole: "parent", text: "Leo practiced his big S at breakfast — excited for letter day!" }
-      ]
+      "s-maya": [{ time: "8:05 AM", sender: "You", text: "Maya slept great last night — excited for garden day!" }],
+      "s-noah": [{ time: "7:55 AM", sender: "You", text: "Noah loved his sprout book last night — can't wait to hear about dauber day!" }],
+      "s-leo": [{ time: "8:00 AM", sender: "You", text: "Leo practiced his big S at breakfast — excited for letter day!" }]
     },
-    unreadByChild: { "s-liam": 1, "s-noah": 1 },
-    activeMsgChildId: "s-maya",
-    msgDraft: "",
-    showAnnouncementComposer: false,
-    annTarget: "ALL",
-    annTitle: "",
-    annBody: "",
-    announcements: [
-      {
-        id: "ann-1",
-        time: "8:30 AM",
-        target: "ALL",
-        author: "Teri Huff · Director",
-        title: "Garden Sprout Day · Friday 10:00 AM",
-        body: "Please send children in closed-toe shoes and play clothes for Friday's outdoor garden planting morning!"
-      }
-    ],
-    feedEvents: [
-      { id: "fe-1", time: "11:45 AM", childId: "s-maya", roomId: "C4", type: "Meal", title: "Lunch · Ate All", detail: "Turkey & cheese roll-up, strawberries, cucumber slices, milk.", author: "Ms. Claire" },
-      { id: "fe-2", time: "11:42 AM", childId: "s-liam", roomId: "C4", type: "Meal", title: "Lunch · Ate Most", detail: "Enjoyed strawberries and roll-up; drank full cup of water.", author: "Ms. Claire" },
-      { id: "fe-3", time: "11:30 AM", childId: "s-maya", roomId: "C4", type: "Learning", title: "Sprout Measurement · Early Math", detail: "Measured classroom bean sprout with 4 connecting cubes and counted aloud.", author: "Ms. Claire" },
-      { id: "fe-4", time: "10:40 AM", childId: "s-zoe", roomId: "C4", type: "Joy", title: "Classroom Helper Win", detail: "Helped water all 5 classroom sprouts and shared the watering can kindly.", author: "Ms. Claire" },
-      { id: "fe-5", time: "10:15 AM", childId: "s-maya", roomId: "C4", type: "Potty", title: "Potty · Dry & Independent", detail: "Washed hands thoroughly with soap and sang the sprout song.", author: "Ms. Claire" },
-      { id: "fe-6", time: "9:30 AM", childId: "s-noah", roomId: "C1", type: "Nap", title: "Morning Nap · Fell Asleep", detail: "Settled smoothly with bunny lovey after sensory story.", author: "Ms. Hannah" },
-      { id: "fe-7", time: "8:12 AM", childId: "s-zoe", roomId: "C4", type: "Check-In", title: "Checked In", detail: "Signed in via Family Kiosk PIN · Classroom C4.", author: "Front Desk Kiosk" },
-      { id: "fe-8", time: "7:51 AM", childId: "s-maya", roomId: "C4", type: "Check-In", title: "Checked In", detail: "Signed in via Family Kiosk PIN (4821) · Classroom C4.", author: "Front Desk Kiosk" }
-    ],
     parentConsent: {
       photos: true,
       completedWork: true,
@@ -177,7 +128,7 @@
     historyShowAll: false,
     drawerScrollToHistory: false,
     adminRoomView: null,
-    adminRoomReturnTab: "today",
+    adminRoomReturnTab: "command",
     modal: null,
     b2bShowForm: false,
     b2bSubmitted: false,
@@ -320,7 +271,8 @@
         accent: state.customBrandAccent
       };
     }
-    return D.brandPresets[state.brandMode] || D.brandPresets.littleroots;
+    const base = D.brandPresets[state.brandMode] || D.brandPresets.littleroots;
+    return base.id === "littleroots" ? Object.assign({}, base, { accent: "#79BC3A" }) : base;
   }
 
   function applyThemeAndBrand() {
@@ -376,312 +328,6 @@
     const h = d.getHours();
     const m = String(d.getMinutes()).padStart(2, "0");
     return ((h % 12) || 12) + ":" + m + " " + (h >= 12 ? "PM" : "AM");
-  }
-
-  function formatTodayLabel() {
-    try {
-      return new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-    } catch (_) {
-      return "Today";
-    }
-  }
-
-  function greetingPrefix() {
-    try {
-      const h = new Date().getHours();
-      if (h < 12) return "Good morning";
-      if (h < 17) return "Good afternoon";
-      return "Good evening";
-    } catch (_) {
-      return "Welcome back";
-    }
-  }
-
-  function navigateToTab(role, target) {
-    if (role === "admin") {
-      state.adminRoomView = null;
-      if (target === "home" || target === "today" || target === "command") { state.adminTab = "home"; }
-      else if (target === "rooms") { state.adminTab = "rooms"; }
-      else if (target === "students" || target === "classrooms" || target === "kpis") { state.adminTab = "students"; state.adminStudentsSub = "roster"; }
-      else if (target === "enrollments" || target === "families") { state.adminTab = "students"; state.adminStudentsSub = "enrollments"; }
-      else if (target === "messaging" || target === "messages") { state.adminTab = "messaging"; }
-      else if (target === "learning" || target === "tools") { state.adminTab = "learning"; }
-      else if (target === "worksheets" || target === "library") { state.adminTab = "learning"; state.adminLearningSub = "library"; }
-      else if (target === "print") { state.adminTab = "learning"; state.adminLearningSub = "print"; }
-      else if (target === "billing") { state.adminTab = "billing"; }
-      else if (target === "reports" || target === "ops") { state.adminTab = "reports"; state.adminReportsSub = "dhs"; }
-      else if (target === "outcomes") { state.adminTab = "reports"; state.adminReportsSub = "outcomes"; }
-      else { state.adminTab = "home"; }
-    } else if (role === "teacher") {
-      if (target === "room" || target === "today" || target === "classroom") { state.teacherTab = "room"; }
-      else if (target === "feed" || target === "photos") { state.teacherTab = "feed"; if (target === "photos") state.teacherFeedFilter = "Photo"; }
-      else if (target === "messages" || target === "messaging") { state.teacherTab = "messages"; }
-      else if (target === "plan" || target === "week" || target === "worksheets") { state.teacherTab = "plan"; state.teacherPlanSub = "week"; }
-      else if (target === "scan") { state.teacherTab = "plan"; state.teacherPlanSub = "scan"; }
-      else if (target === "floater") { state.teacherTab = "plan"; state.teacherPlanSub = "floater"; }
-      else if (target === "students" || target === "kpis") { state.teacherTab = "students"; }
-      else { state.teacherTab = "room"; }
-    } else {
-      state.historyShowAll = false;
-      if (target === "feed" || target === "today" || target === "overview" || target === "care") { state.parentTab = "feed"; }
-      else if (target === "messages" || target === "messaging") { state.parentTab = "messages"; }
-      else if (target === "growth" || target === "keepsakes") { state.parentTab = "growth"; }
-      else if (target === "billing" || target === "account") { state.parentTab = "billing"; }
-      else if (target === "family" || target === "privacy") { state.parentTab = "family"; if (target === "privacy") state.parentFamilySub = "privacy"; }
-      else { state.parentTab = "feed"; }
-    }
-  }
-
-  function feedMetaFor(type) {
-    const t = String(type || "").toLowerCase();
-    if (t.includes("check")) return { cls: "t-checkin", icon: "✓", cat: "Care" };
-    if (t.includes("meal")) return { cls: "t-meal", icon: "🍎", cat: "Care" };
-    if (t.includes("nap")) return { cls: "t-nap", icon: "🌙", cat: "Care" };
-    if (t.includes("potty")) return { cls: "t-potty", icon: "💧", cat: "Care" };
-    if (t.includes("photo")) return { cls: "t-photo", icon: "📷", cat: "Photo" };
-    if (t.includes("learn")) return { cls: "t-learning", icon: "🌱", cat: "Learning" };
-    if (t.includes("joy")) return { cls: "t-joy", icon: "★", cat: "Learning" };
-    return { cls: "t-incident", icon: "⚕", cat: "Care" };
-  }
-
-  function logFeedEvent(childIds, type, title, detail, extra) {
-    const ids = Array.isArray(childIds) ? childIds : [childIds];
-    const tLabel = nowTimeLabel();
-    const who = authorName();
-    ids.forEach((cid) => {
-      const s = getStudent(cid);
-      if (!s) return;
-      const ev = {
-        id: "fe-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-        time: tLabel,
-        childId: s.id,
-        roomId: s.classroomId,
-        type: type,
-        title: title,
-        detail: detail || "",
-        author: who,
-        photoUrl: extra && extra.photoUrl ? extra.photoUrl : null
-      };
-      state.feedEvents.unshift(ev);
-      s.lastCare = type + " · " + tLabel;
-      if (!Array.isArray(s.careTimeline)) s.careTimeline = [];
-      s.careTimeline.unshift({ time: tLabel, type: type, note: title + (detail ? " — " + detail : "") });
-    });
-    const firstNames = ids.map((id) => { const st = getStudent(id); return st ? st.name.split(" ")[0] : ""; }).filter(Boolean);
-    const summaryWho = firstNames.length > 2 ? firstNames.slice(0, 2).join(", ") + " +" + (firstNames.length - 2) : firstNames.join(" & ");
-    state.activityPulse.unshift({ time: tLabel, room: state.role === "teacher" ? state.teacherRoomId : "All", text: who + " logged " + title + " for " + summaryWho });
-  }
-
-  function totalUnreadMessages(role) {
-    const kids = role === "teacher"
-      ? enrolledStudents().filter((s) => s.classroomId === state.teacherRoomId)
-      : role === "parent"
-      ? allowedParentChildIds().map(getStudent).filter(Boolean)
-      : enrolledStudents();
-    return kids.reduce((acc, s) => acc + (state.unreadByChild[s.id] || 0), 0);
-  }
-
-  function sendThreadMessage(childId, text, roleOverride) {
-    const clean = String(text || "").trim();
-    const s = getStudent(childId);
-    if (!clean || !s) return;
-    const fromRole = roleOverride || state.role;
-    const senderLabel = fromRole === "parent"
-      ? (state.currentUser ? state.currentUser.name : (s.parentName || "Parent"))
-      : (state.currentUser ? state.currentUser.name : (fromRole === "admin" ? "Teri Huff · Director" : "Ms. Claire"));
-    const thread = parentThreadFor(s);
-    thread.push({ time: nowTimeLabel(), sender: senderLabel, fromRole: fromRole, text: clean });
-    if (fromRole === "parent") {
-      state.unreadByChild[s.id] = (state.unreadByChild[s.id] || 0) + 1;
-    } else {
-      state.unreadByChild[s.id] = 0;
-    }
-    state.activityPulse.unshift({ time: nowTimeLabel(), room: s.classroomId, text: senderLabel + " messaged about " + s.name.split(" ")[0] });
-  }
-
-  function sendBroadcastAnnouncement(target, title, body) {
-    const cleanTitle = String(title || "").trim() || "Classroom Update";
-    const cleanBody = String(body || "").trim();
-    if (!cleanBody) return 0;
-    const who = state.currentUser ? state.currentUser.name + " · " + (state.role === "admin" ? "Director" : "Teacher") : "Little Roots Team";
-    const tLabel = nowTimeLabel();
-    state.announcements.unshift({
-      id: "ann-" + Date.now(),
-      time: tLabel,
-      target: target,
-      author: who,
-      title: cleanTitle,
-      body: cleanBody
-    });
-    const recipients = target === "ALL"
-      ? enrolledStudents()
-      : enrolledStudents().filter((s) => s.classroomId === target);
-    recipients.forEach((s) => {
-      parentThreadFor(s).push({
-        time: tLabel,
-        sender: who + " (Announcement)",
-        fromRole: state.role,
-        text: "📢 " + cleanTitle + ": " + cleanBody
-      });
-    });
-    state.activityPulse.unshift({ time: tLabel, room: target, text: "Announcement sent to " + (target === "ALL" ? "All Families" : target) + ": " + cleanTitle });
-    return recipients.length;
-  }
-
-  function openKioskModal() {
-    state.modal = { type: "kiosk", pin: "", matchedKids: null, error: "" };
-    render();
-  }
-
-  function renderFeedCard(ev, showChild) {
-    const st = getStudent(ev.childId);
-    const meta = feedMetaFor(ev.type);
-    return `
-      <div class="feed-item">
-        <span class="feed-icon-badge ${meta.cls}" aria-hidden="true">${meta.icon}</span>
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              ${showChild && st ? '<button type="button" data-open-spotlight="' + st.id + '" style="background:none;border:none;padding:0;font-weight:700;font-size:14px;color:var(--text);cursor:pointer">' + esc(st.name) + '</button>' : ''}
-              <span style="font-weight:700;font-size:14px;color:var(--text)">${esc(ev.title)}</span>
-              ${showChild && ev.roomId ? '<span class="badge badge-neutral">' + esc(ev.roomId) + '</span>' : ''}
-            </div>
-            <span class="mono" style="font-size:11.5px;color:var(--text-muted)">${esc(ev.time)}</span>
-          </div>
-          ${ev.detail ? '<div style="font-size:13px;color:var(--text-secondary);margin-top:4px;line-height:1.45">' + esc(ev.detail) + '</div>' : ''}
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px">Logged by ${esc(ev.author)}</div>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderMessagingHub(mode) {
-    const isParent = mode === "parent";
-    const roomFilter = mode === "teacher" ? state.teacherRoomId : null;
-    const convKids = isParent
-      ? allowedParentChildIds().map(getStudent).filter(Boolean)
-      : roomFilter
-      ? enrolledStudents().filter((s) => s.classroomId === roomFilter)
-      : enrolledStudents();
-
-    if (!convKids.some((k) => k.id === state.activeMsgChildId) && convKids.length) {
-      state.activeMsgChildId = convKids[0].id;
-    }
-    const activeChild = getStudent(state.activeMsgChildId) || convKids[0];
-    const activeRoom = activeChild ? getClassroom(activeChild.classroomId) : null;
-    const thread = activeChild ? parentThreadFor(activeChild) : [];
-    const targetDefault = mode === "teacher" ? state.teacherRoomId : "ALL";
-
-    return `
-      <section class="today-hero">
-        <div>
-          <div class="today-eyebrow">${mode === "admin" ? "Center Messaging" : mode === "teacher" ? state.teacherRoomId + " Family Messages" : "Messages"}</div>
-          <h1 class="today-title">${isParent ? "Chat with Teachers &amp; Director" : "2-Way Family Messaging"}</h1>
-          <div class="today-sub">${isParent ? "Direct 2-way updates with Ms. Claire and Little Roots leadership." : "Message individual families or send a 1-tap room/center announcement."}</div>
-        </div>
-        ${!isParent ? `
-          <div class="today-actions">
-            <button type="button" class="btn btn-primary" id="btn-toggle-ann-composer">${state.showAnnouncementComposer ? "Close Announcement ✕" : "📢 Send Announcement"}</button>
-          </div>
-        ` : ""}
-      </section>
-
-      ${!isParent && state.showAnnouncementComposer ? `
-        <form class="announcement-card" id="announcement-form">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-            <div>
-              <div class="kicker">Broadcast Announcement</div>
-              <div style="font-size:15.5px;font-weight:700;color:var(--text)">Send to Families Instantly</div>
-            </div>
-            <select class="select" id="ann-target-select" style="height:36px;font-size:12.5px">
-              <option value="ALL" ${(state.annTarget || targetDefault)==="ALL"?"selected":""}>All Families (C1–C5)</option>
-              ${state.classrooms.map((c) => '<option value="' + c.id + '" ' + ((state.annTarget || targetDefault)===c.id?'selected':'') + '>' + c.id + ' · ' + esc(c.name) + ' Families</option>').join("")}
-            </select>
-          </div>
-          <input id="ann-title-input" class="input" placeholder="Subject (e.g. Picture Day Tomorrow at 9:00 AM)" value="${esc(state.annTitle)}" required />
-          <textarea id="ann-body-input" class="input" rows="2" style="min-height:66px;padding:10px 12px" placeholder="Write your message to families..." required>${esc(state.annBody)}</textarea>
-          <div style="display:flex;justify-content:flex-end;gap:8px">
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-ann">Cancel</button>
-            <button type="submit" class="btn btn-primary btn-sm">Send Broadcast →</button>
-          </div>
-        </form>
-      ` : ""}
-
-      ${state.announcements.length ? `
-        <div class="announcement-card" style="padding:13px 18px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="badge badge-ok">📢 Latest Announcement</span>
-              <strong style="font-size:13.5px;color:var(--text)">${esc(state.announcements[0].title)}</strong>
-              <span style="font-size:12.5px;color:var(--text-secondary)">— ${esc(state.announcements[0].body)}</span>
-            </div>
-            <span class="mono" style="font-size:11px;color:var(--text-muted)">${esc(state.announcements[0].time)}</span>
-          </div>
-        </div>
-      ` : ""}
-
-      <div class="msg-shell">
-        <div class="msg-list-col">
-          <div class="msg-list-head">
-            <strong style="font-size:13.5px;color:var(--text)">${isParent ? "Your Children" : "Conversations (" + convKids.length + ")"}</strong>
-          </div>
-          <div class="msg-list-scroll">
-            ${convKids.map((k) => {
-              const t = parentThreadFor(k);
-              const last = t[t.length - 1];
-              const unread = !isParent ? (state.unreadByChild[k.id] || 0) : 0;
-              return `
-                <button type="button" class="msg-conv-btn ${activeChild && activeChild.id===k.id?'active':''}" data-msg-select="${k.id}">
-                  ${miniAvatar(k.avatar, k.name, "sz-44")}
-                  <div style="flex:1;min-width:0">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                      <span style="font-weight:700;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(k.name)}</span>
-                      <span style="font-size:10.5px;color:var(--text-muted)">${last ? esc(last.time) : ""}</span>
-                    </div>
-                    <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">
-                      ${last ? esc(last.text) : (k.classroomId + " · Tap to start chatting")}
-                    </div>
-                  </div>
-                  ${unread > 0 ? '<span class="msg-unread-dot" title="' + unread + ' unread"></span>' : ''}
-                </button>
-              `;
-            }).join("")}
-          </div>
-        </div>
-
-        <div class="msg-thread-col">
-          ${activeChild ? `
-            <div class="msg-thread-head">
-              <div style="display:flex;align-items:center;gap:11px">
-                ${miniAvatar(activeChild.avatar, activeChild.name, "sz-44")}
-                <div>
-                  <div style="font-weight:700;font-size:14.5px;color:var(--text)">${esc(activeChild.name)} · ${esc(activeChild.classroomId)}</div>
-                  <div style="font-size:12px;color:var(--text-muted)">${isParent ? ("Lead Teacher: " + esc(activeRoom ? activeRoom.teacher : "Ms. Claire") + " &amp; Teri Huff (Director)") : ("Family: " + esc(activeChild.parentName || "Primary Guardian"))}</div>
-                </div>
-              </div>
-              ${!isParent ? '<button type="button" class="btn btn-ghost btn-xs" data-open-spotlight="' + activeChild.id + '">Child Profile →</button>' : ''}
-            </div>
-
-            <div class="msg-thread-body" id="msg-thread-scroll">
-              ${thread.length ? thread.map((msg) => {
-                const mine = isParent ? (msg.fromRole === "parent" || msg.sender === "You") : (msg.fromRole !== "parent" && msg.sender !== "You");
-                return `
-                  <div class="msg-bubble ${mine ? 'from-me' : 'from-other'}">
-                    <div>${esc(msg.text)}</div>
-                    <div class="msg-bubble-meta">${esc(msg.sender)} · ${esc(msg.time)}</div>
-                  </div>
-                `;
-              }).join("") : '<div style="font-size:13px;color:var(--text-muted);text-align:center;margin:auto">No messages yet. Say hello below!</div>'}
-            </div>
-
-            <form class="msg-composer" id="hub-msg-form" data-child-id="${activeChild.id}">
-              <input id="hub-msg-input" class="input" style="flex:1;min-height:42px" placeholder="${isParent ? 'Message Ms. Claire or Director...' : 'Reply to ' + esc(activeChild.name.split(' ')[0]) + '\'s family...'}" value="${esc(state.msgDraft)}" autocomplete="off" />
-              <button type="submit" class="btn btn-primary">Send</button>
-            </form>
-          ` : ""}
-        </div>
-      </div>
-    `;
   }
 
   function allAccounts() {
@@ -1440,6 +1086,567 @@
     render();
   }
 
+
+  // ==========================================================================
+  // Modular Data Layer (loadX / saveX) — Ready for Supabase Adapter Swap
+  // ==========================================================================
+  const DRILLS_KEY = "lr_drills_v1";
+  const STAFF_CREDS_KEY = "lr_staff_creds_v1";
+  const CENTER_LICENSE_KEY = "lr_center_license_v1";
+  const MEALS_KEY = "lr_cacfp_meals_v1";
+  const SUBSIDY_KEY = "lr_subsidy_v1";
+  const MESSAGES_KEY = "lr_messages_v2";
+  const STAFF_TIMECARDS_KEY = "lr_staff_timecards_v1";
+  const WEEKLY_SCHEDULE_KEY = "lr_weekly_schedule_v1";
+  const EMERGENCIES_KEY = "lr_emergencies_v1";
+
+  function todayIsoDate() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function daysBetweenIso(isoA, isoB) {
+    const a = new Date(isoA + "T12:00:00");
+    const b = new Date(isoB + "T12:00:00");
+    return Math.round((b.getTime() - a.getTime()) / 86400000);
+  }
+
+  // --- 1A. Fire & Tornado Drills ---
+  function defaultDrills() {
+    return [
+      { id: "dr-1", type: "Fire", date: "2026-12-14", time: "10:15 AM", durationSec: 108, durationLabel: "1m 48s", staffCount: 9, childrenCount: 49, notes: "All 5 rooms exited via east garden doors; attendance verified at fence." },
+      { id: "dr-2", type: "Tornado", date: "2026-11-12", time: "2:05 PM", durationSec: 142, durationLabel: "2m 22s", staffCount: 9, childrenCount: 47, notes: "Interior hallway shelter-in-place; emergency binders & go-bags brought." },
+      { id: "dr-3", type: "Fire", date: "2026-11-06", time: "9:40 AM", durationSec: 116, durationLabel: "1m 56s", staffCount: 8, childrenCount: 46, notes: "Smooth C1 evacuation crib roll-out." }
+    ];
+  }
+  function loadDrills() {
+    try {
+      const raw = localStorage.getItem(DRILLS_KEY);
+      if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
+    } catch (_) {}
+    return defaultDrills();
+  }
+  function saveDrills(list) {
+    state.drills = list;
+    try { localStorage.setItem(DRILLS_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+  function getDrillOverdueStatus() {
+    const today = todayIsoDate();
+    const byType = (t) => (state.drills || []).filter((d) => d.type === t).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    const lastFire = byType("Fire");
+    const lastTornado = byType("Tornado");
+    const fireDays = lastFire ? daysBetweenIso(lastFire.date, today) : 999;
+    const tornadoDays = lastTornado ? daysBetweenIso(lastTornado.date, today) : 999;
+    return {
+      lastFire, lastTornado, fireDays, tornadoDays,
+      fireOverdue: fireDays > 30,
+      tornadoOverdue: tornadoDays > 30,
+      anyOverdue: fireDays > 30 || tornadoDays > 30
+    };
+  }
+
+  // --- 1B. Staff Credentials ---
+  function defaultStaffCredentials() {
+    return [
+      { id: "st-hannah",  name: "Ms. Hannah Reed",   role: "Lead Teacher · C1", bgCheckExp: "2028-04-15", cprExp: "2027-01-14", trainingHours: 16, trainingGoal: 18 },
+      { id: "st-priya",   name: "Ms. Priya Patel",   role: "Lead Teacher · C2", bgCheckExp: "2027-09-20", cprExp: "2027-08-10", trainingHours: 18, trainingGoal: 18 },
+      { id: "st-elena",   name: "Ms. Elena Morales", role: "Lead Teacher · C3", bgCheckExp: "2027-01-19", cprExp: "2026-12-10", trainingHours: 12, trainingGoal: 18 },
+      { id: "st-claire",  name: "Ms. Claire Vance",  role: "Lead Teacher · C4", bgCheckExp: "2028-06-30", cprExp: "2027-11-05", trainingHours: 20, trainingGoal: 18 },
+      { id: "st-devon",   name: "Mr. Devon Brooks",  role: "Lead Teacher · C5", bgCheckExp: "2027-05-12", cprExp: "2027-01-22", trainingHours: 15, trainingGoal: 18 },
+      { id: "st-brianna", name: "Ms. Brianna Cole",  role: "Floater / Support", bgCheckExp: "2028-02-01", cprExp: "2027-09-18", trainingHours: 18, trainingGoal: 18 }
+    ];
+  }
+  function loadStaffCredentials() {
+    try {
+      const raw = localStorage.getItem(STAFF_CREDS_KEY);
+      if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
+    } catch (_) {}
+    return defaultStaffCredentials();
+  }
+  function saveStaffCredentials(list) {
+    state.staffCredentials = list;
+    try { localStorage.setItem(STAFF_CREDS_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+  function credentialStatus(expIso) {
+    const days = daysBetweenIso(todayIsoDate(), expIso);
+    if (days < 0) return { label: "Expired (" + Math.abs(days) + "d ago)", cls: "badge-coral", level: "expired", days };
+    if (days <= 45) return { label: "Due Soon (" + days + "d)", cls: "badge-warn", level: "due", days };
+    return { label: "Current", cls: "badge-sprout", level: "ok", days };
+  }
+
+  // --- 1C. Center License Renewal ---
+  function defaultCenterLicense() {
+    return {
+      licenseNumber: "TN-DHS-74-04182",
+      agency: "Tennessee Department of Human Services",
+      capacity: 64,
+      issuedDate: "2026-03-01",
+      expirationDate: "2027-03-01",
+      renewalStatus: "Renewal Packet In Progress",
+      fireMarshalInspection: "Passed · 2026-10-18",
+      healthInspection: "Passed · 2026-11-04"
+    };
+  }
+  function loadCenterLicense() {
+    try {
+      const raw = localStorage.getItem(CENTER_LICENSE_KEY);
+      if (raw) return Object.assign(defaultCenterLicense(), JSON.parse(raw));
+    } catch (_) {}
+    return defaultCenterLicense();
+  }
+  function saveCenterLicense(obj) {
+    state.centerLicense = obj;
+    try { localStorage.setItem(CENTER_LICENSE_KEY, JSON.stringify(obj)); } catch (_) {}
+  }
+
+  // --- 1D. CACFP Meal Counts ---
+  function defaultMealCounts() {
+    return {
+      date: todayIsoDate(),
+      monthLabel: "December 2026",
+      today: { breakfast: 44, amSnack: 48, lunch: 49, pmSnack: 45 },
+      monthToDate: { breakfast: 792, amSnack: 864, lunch: 882, pmSnack: 810 }
+    };
+  }
+  function loadMealCounts() {
+    try {
+      const raw = localStorage.getItem(MEALS_KEY);
+      if (raw) return Object.assign(defaultMealCounts(), JSON.parse(raw));
+    } catch (_) {}
+    return defaultMealCounts();
+  }
+  function saveMealCounts(obj) {
+    state.mealCounts = obj;
+    try { localStorage.setItem(MEALS_KEY, JSON.stringify(obj)); } catch (_) {}
+  }
+  function adjustMealCount(mealKey, delta) {
+    const mc = loadMealCounts();
+    const prev = Number(mc.today[mealKey]) || 0;
+    const next = Math.max(0, prev + delta);
+    const diff = next - prev;
+    mc.today[mealKey] = next;
+    mc.monthToDate[mealKey] = Math.max(0, (Number(mc.monthToDate[mealKey]) || 0) + diff);
+    saveMealCounts(mc);
+  }
+
+  // --- 2. Subsidy Families (TN Child Care Certificate) ---
+  function defaultSubsidyProfiles() {
+    return {
+      "s-noah": {
+        funded: true, programLabel: "TN Child Care Certificate", certificateId: "TN-CC-88412",
+        authorizedWeeklyHrs: 45,
+        logs: [
+          { date: "2026-12-22", checkIn: "7:45 AM", checkOut: "5:15 PM", hours: 9.5 },
+          { date: "2026-12-23", checkIn: "7:50 AM", checkOut: "5:20 PM", hours: 9.5 },
+          { date: "2026-12-26", checkIn: "8:00 AM", checkOut: "5:00 PM", hours: 9.0 },
+          { date: "2026-12-28", checkIn: "7:40 AM", checkOut: "5:10 PM", hours: 9.5 },
+          { date: "2026-12-29", checkIn: "7:55 AM", checkOut: "4:55 PM", hours: 9.0 }
+        ]
+      },
+      "s-elijah": {
+        funded: true, programLabel: "TN Child Care Certificate", certificateId: "TN-CC-89104",
+        authorizedWeeklyHrs: 40,
+        logs: [
+          { date: "2026-12-22", checkIn: "8:05 AM", checkOut: "4:35 PM", hours: 8.5 },
+          { date: "2026-12-23", checkIn: "8:00 AM", checkOut: "4:30 PM", hours: 8.5 },
+          { date: "2026-12-28", checkIn: "8:10 AM", checkOut: "4:40 PM", hours: 8.5 },
+          { date: "2026-12-29", checkIn: "8:00 AM", checkOut: "4:00 PM", hours: 8.0 }
+        ]
+      },
+      "s-ezra": {
+        funded: true, programLabel: "TN Child Care Certificate", certificateId: "TN-CC-90217",
+        authorizedWeeklyHrs: 45,
+        logs: [
+          { date: "2026-12-22", checkIn: "7:30 AM", checkOut: "5:00 PM", hours: 9.5 },
+          { date: "2026-12-23", checkIn: "7:35 AM", checkOut: "5:05 PM", hours: 9.5 },
+          { date: "2026-12-26", checkIn: "7:45 AM", checkOut: "4:45 PM", hours: 9.0 },
+          { date: "2026-12-28", checkIn: "7:30 AM", checkOut: "5:00 PM", hours: 9.5 }
+        ]
+      }
+    };
+  }
+  function loadSubsidyProfiles() {
+    try {
+      const raw = localStorage.getItem(SUBSIDY_KEY);
+      if (raw) return Object.assign(defaultSubsidyProfiles(), JSON.parse(raw));
+    } catch (_) {}
+    return defaultSubsidyProfiles();
+  }
+  function saveSubsidyProfiles(map) {
+    state.subsidyProfiles = map;
+    try { localStorage.setItem(SUBSIDY_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function getSubsidyForStudent(studentId) {
+    return (state.subsidyProfiles && state.subsidyProfiles[studentId]) || {
+      funded: false, programLabel: "TN Child Care Certificate", certificateId: "", authorizedWeeklyHrs: 40, logs: []
+    };
+  }
+  function toggleSubsidyStudent(studentId, certId) {
+    const map = Object.assign({}, loadSubsidyProfiles());
+    const cur = map[studentId] || { funded: false, programLabel: "TN Child Care Certificate", certificateId: "", authorizedWeeklyHrs: 40, logs: [] };
+    cur.funded = !cur.funded;
+    if (cur.funded && !cur.certificateId) {
+      cur.certificateId = certId || ("TN-CC-" + String(91000 + Math.floor(Math.random() * 8000)));
+    }
+    if (cur.funded && (!cur.logs || !cur.logs.length)) {
+      cur.logs = [{ date: todayIsoDate(), checkIn: "8:00 AM", checkOut: "4:30 PM", hours: 8.5 }];
+    }
+    map[studentId] = cur;
+    saveSubsidyProfiles(map);
+    return cur;
+  }
+  function logSubsidyHours(studentId, dateStr, checkIn, checkOut, hoursVal) {
+    const map = Object.assign({}, loadSubsidyProfiles());
+    const cur = map[studentId] || { funded: true, programLabel: "TN Child Care Certificate", certificateId: "TN-CC-91402", authorizedWeeklyHrs: 40, logs: [] };
+    cur.funded = true;
+    cur.logs = (cur.logs || []).concat([{ date: dateStr || todayIsoDate(), checkIn: checkIn || "8:00 AM", checkOut: checkOut || "4:30 PM", hours: Number(hoursVal) || 8.5 }]);
+    map[studentId] = cur;
+    saveSubsidyProfiles(map);
+  }
+  function buildSubsidyAttendanceCsv() {
+    const lines = [];
+    const pushRow = (arr) => lines.push(arr.map((v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(","));
+    pushRow(["=== LITTLE ROOTS ACADEMY · MONTHLY SUBSIDY ATTENDANCE BILLING REPORT ===", "Program: TN Child Care Certificate", "Month: December 2026"]);
+    pushRow(["Student", "Room", "Certificate ID", "Days Logged", "Total Exact Hours", "Authorized Weekly Hrs", "Date Breakdown"]);
+    enrolledStudents().forEach((s) => {
+      const sub = getSubsidyForStudent(s.id);
+      if (!sub.funded) return;
+      const totalHrs = (sub.logs || []).reduce((a, l) => a + (Number(l.hours) || 0), 0);
+      const breakdown = (sub.logs || []).map((l) => l.date + " (" + l.checkIn + "-" + l.checkOut + ": " + l.hours + "h)").join("; ");
+      pushRow([s.name, s.classroomId, sub.certificateId, (sub.logs || []).length, totalHrs.toFixed(1), sub.authorizedWeeklyHrs, breakdown]);
+    });
+    return lines.join("\n");
+  }
+
+  // --- 3. Two-Way Parent Messaging + Read Receipts + Quick Actions ---
+  function defaultMessageThreads() {
+    return {
+      "s-maya": [
+        { id: "m-1", senderRole: "parent", senderName: "Sarah Chen", text: "Maya slept great last night — excited for garden day!", time: "8:05 AM", iso: "2026-12-29T08:05:00", kind: "note", readByParent: true, readByStaff: true, readAt: "8:12 AM" },
+        { id: "m-2", senderRole: "teacher", senderName: "Ms. Claire Vance", text: "She came in beaming! She already traced her sprout letter on the morning board.", time: "8:14 AM", iso: "2026-12-29T08:14:00", kind: "note", readByParent: true, readByStaff: true, readAt: "8:20 AM" }
+      ],
+      "s-noah": [
+        { id: "m-3", senderRole: "parent", senderName: "Sarah Chen", text: "Noah loved his sprout book last night. Packing extra socks just in case!", time: "7:55 AM", iso: "2026-12-29T07:55:00", kind: "note", readByParent: true, readByStaff: true, readAt: "8:02 AM" }
+      ],
+      "s-leo": [
+        { id: "m-4", senderRole: "parent", senderName: "David Brooks", text: "Leo is practicing counting to 5 on the drive in this morning.", time: "8:18 AM", iso: "2026-12-29T08:18:00", kind: "note", readByParent: true, readByStaff: false, readAt: "" }
+      ]
+    };
+  }
+  function loadMessageThreads() {
+    try {
+      const raw = localStorage.getItem(MESSAGES_KEY);
+      if (raw) return Object.assign(defaultMessageThreads(), JSON.parse(raw));
+    } catch (_) {}
+    return defaultMessageThreads();
+  }
+  function saveMessageThreads(map) {
+    state.messageThreads = map;
+    try { localStorage.setItem(MESSAGES_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  function getThreadMessages(childId) {
+    return (state.messageThreads && state.messageThreads[childId]) || [];
+  }
+  function unreadCountForViewer(role, roomId) {
+    const map = state.messageThreads || {};
+    let total = 0;
+    enrolledStudents().forEach((s) => {
+      if (role === "teacher" && roomId && s.classroomId !== roomId) return;
+      if (role === "parent" && !allowedParentChildIds().includes(s.id)) return;
+      const msgs = map[s.id] || [];
+      msgs.forEach((m) => {
+        if (role === "parent" && m.senderRole !== "parent" && !m.readByParent) total++;
+        if (role !== "parent" && m.senderRole === "parent" && !m.readByStaff) total++;
+      });
+    });
+    return total;
+  }
+  function markThreadRead(childId, viewerRole) {
+    const map = Object.assign({}, loadMessageThreads());
+    const list = (map[childId] || []).slice();
+    let changed = false;
+    const stamp = nowTimeLabel();
+    list.forEach((m) => {
+      if (viewerRole === "parent" && m.senderRole !== "parent" && !m.readByParent) {
+        m.readByParent = true; m.readAt = stamp; changed = true;
+      }
+      if (viewerRole !== "parent" && m.senderRole === "parent" && !m.readByStaff) {
+        m.readByStaff = true; m.readAt = stamp; changed = true;
+      }
+    });
+    if (changed) {
+      map[childId] = list;
+      saveMessageThreads(map);
+    }
+  }
+  function addOneDayAuthorizedPickup(childId, name, relation, phone) {
+    const st = getStudent(childId);
+    if (!st) return null;
+    const comp = ensureChildCompliance(st);
+    const today = todayIsoDate();
+    const rec = {
+      id: "pk-day-" + Date.now(),
+      name: name.trim(),
+      relation: (relation || "Alternate Pickup").trim(),
+      phone: (phone || "(615) 555-0199").trim(),
+      initials: initialsOf(name),
+      verifiedId: false,
+      oneDayOnly: true,
+      expiresDate: today,
+      approvedVia: "Parent Message"
+    };
+    comp.authorizedPickups = (comp.authorizedPickups || []).concat([rec]);
+    saveComplianceStore();
+    return rec;
+  }
+  function sendTwoWayMessage(childId, opts) {
+    const map = Object.assign({}, loadMessageThreads());
+    const list = (map[childId] || []).slice();
+    const role = opts.senderRole || state.role;
+    const senderName = opts.senderName || (state.currentUser ? state.currentUser.name : (role === "parent" ? "Parent" : "Staff"));
+    const msg = {
+      id: "msg-" + Date.now() + "-" + Math.floor(Math.random() * 999),
+      senderRole: role === "parent" ? "parent" : (role === "admin" ? "admin" : "teacher"),
+      senderName,
+      text: opts.text,
+      time: nowTimeLabel(),
+      iso: new Date().toISOString(),
+      kind: opts.kind || "note",
+      meta: opts.meta || null,
+      readByParent: role === "parent",
+      readByStaff: role !== "parent",
+      readAt: ""
+    };
+    list.push(msg);
+    map[childId] = list;
+    saveMessageThreads(map);
+
+    const st = getStudent(childId);
+    if (st && opts.kind === "absence") {
+      st.absentToday = true;
+      st.absenceReason = (opts.meta && opts.meta.reason) || "Sick / Absent";
+      st.checkedIn = false;
+      recomputeClassroomCounts();
+    }
+    if (st && opts.kind === "alt-pickup" && opts.meta && opts.meta.pickupName) {
+      addOneDayAuthorizedPickup(childId, opts.meta.pickupName, opts.meta.relation, opts.meta.phone);
+    }
+    return msg;
+  }
+
+  // --- 4. Staff Clock-In/Out & Weekly Ratio Forecast ---
+  function defaultStaffTimecards() {
+    return [
+      { id: "st-hannah",  name: "Ms. Hannah Reed",   role: "Lead Teacher", homeRoom: "C1", status: "in",  clockInTime: "7:15 AM", clockOutTime: "", hoursToday: 7.5 },
+      { id: "st-priya",   name: "Ms. Priya Patel",   role: "Lead Teacher", homeRoom: "C2", status: "in",  clockInTime: "7:30 AM", clockOutTime: "", hoursToday: 7.25 },
+      { id: "st-elena",   name: "Ms. Elena Morales", role: "Lead Teacher", homeRoom: "C3", status: "in",  clockInTime: "7:45 AM", clockOutTime: "", hoursToday: 7.0 },
+      { id: "st-claire",  name: "Ms. Claire Vance",  role: "Lead Teacher", homeRoom: "C4", status: "in",  clockInTime: "7:20 AM", clockOutTime: "", hoursToday: 7.4 },
+      { id: "st-devon",   name: "Mr. Devon Brooks",  role: "Lead Teacher", homeRoom: "C5", status: "in",  clockInTime: "7:50 AM", clockOutTime: "", hoursToday: 6.9 },
+      { id: "st-brianna", name: "Ms. Brianna Cole",  role: "Floater / Sub", homeRoom: "ALL", status: "out", clockInTime: "", clockOutTime: "12:30 PM", hoursToday: 4.5 }
+    ];
+  }
+  function loadStaffTimecards() {
+    try {
+      const raw = localStorage.getItem(STAFF_TIMECARDS_KEY);
+      if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
+    } catch (_) {}
+    return defaultStaffTimecards();
+  }
+  function saveStaffTimecards(list) {
+    state.staffTimecards = list;
+    try { localStorage.setItem(STAFF_TIMECARDS_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+  function toggleStaffClock(staffId) {
+    const list = loadStaffTimecards().map((s) => Object.assign({}, s));
+    const item = list.find((s) => s.id === staffId);
+    if (!item) return null;
+    if (item.status === "in") {
+      item.status = "out";
+      item.clockOutTime = nowTimeLabel();
+    } else {
+      item.status = "in";
+      item.clockInTime = nowTimeLabel();
+      item.clockOutTime = "";
+    }
+    saveStaffTimecards(list);
+    return item;
+  }
+
+  const SCHEDULE_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const SCHEDULE_SLOTS = ["7-9 AM", "9-12 PM", "12-3 PM", "3-6 PM"];
+
+  function defaultWeeklySchedule() {
+    const base = {};
+    SCHEDULE_DAYS.forEach((day) => {
+      base[day] = {
+        C1: [
+          { slot: "7-9 AM",  expectedKids: day === "Thu" ? 8 : 6, staff: ["Ms. Hannah"] },
+          { slot: "9-12 PM", expectedKids: 7, staff: ["Ms. Hannah"] },
+          { slot: "12-3 PM", expectedKids: 6, staff: ["Ms. Hannah"] },
+          { slot: "3-6 PM",  expectedKids: 5, staff: ["Ms. Hannah"] }
+        ],
+        C2: [
+          { slot: "7-9 AM",  expectedKids: 7, staff: ["Ms. Priya"] },
+          { slot: "9-12 PM", expectedKids: 8, staff: ["Ms. Priya"] },
+          { slot: "12-3 PM", expectedKids: 8, staff: ["Ms. Priya"] },
+          { slot: "3-6 PM",  expectedKids: 6, staff: ["Ms. Priya"] }
+        ],
+        C3: [
+          { slot: "7-9 AM",  expectedKids: 8, staff: ["Ms. Elena"] },
+          { slot: "9-12 PM", expectedKids: 9, staff: ["Ms. Elena"] },
+          { slot: "12-3 PM", expectedKids: 9, staff: ["Ms. Elena"] },
+          { slot: "3-6 PM",  expectedKids: 7, staff: ["Ms. Elena"] }
+        ],
+        C4: [
+          { slot: "7-9 AM",  expectedKids: 10, staff: ["Ms. Claire"] },
+          { slot: "9-12 PM", expectedKids: 13, staff: ["Ms. Claire", "Ms. Brianna"] },
+          { slot: "12-3 PM", expectedKids: 12, staff: ["Ms. Claire"] },
+          { slot: "3-6 PM",  expectedKids: day === "Wed" ? 15 : 11, staff: ["Ms. Claire"] }
+        ],
+        C5: [
+          { slot: "7-9 AM",  expectedKids: 10, staff: ["Mr. Devon"] },
+          { slot: "9-12 PM", expectedKids: 14, staff: ["Mr. Devon"] },
+          { slot: "12-3 PM", expectedKids: 13, staff: ["Mr. Devon"] },
+          { slot: "3-6 PM",  expectedKids: 11, staff: ["Mr. Devon"] }
+        ]
+      };
+    });
+    return base;
+  }
+  function loadWeeklySchedule() {
+    try {
+      const raw = localStorage.getItem(WEEKLY_SCHEDULE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return defaultWeeklySchedule();
+  }
+  function saveWeeklySchedule(sched) {
+    state.weeklySchedule = sched;
+    try { localStorage.setItem(WEEKLY_SCHEDULE_KEY, JSON.stringify(sched)); } catch (_) {}
+  }
+  function findScheduleShortages(sched) {
+    const warnings = [];
+    SCHEDULE_DAYS.forEach((day) => {
+      const dayMap = sched[day] || {};
+      state.classrooms.forEach((room) => {
+        const maxPerStaff = room.tnRatioMax || 10;
+        (dayMap[room.id] || []).forEach((cell, slotIdx) => {
+          const cap = cell.staff.length * maxPerStaff;
+          if (cell.expectedKids > cap) {
+            const busyInSlot = new Set();
+            Object.keys(dayMap).forEach((rid) => {
+              const c = (dayMap[rid] || [])[slotIdx];
+              if (c) c.staff.forEach((n) => busyInSlot.add(n));
+            });
+            const candidates = ["Ms. Brianna", "Ms. Hannah", "Mr. Devon", "Ms. Priya"].filter((n) => !busyInSlot.has(n));
+            warnings.push({
+              day, roomId: room.id, roomName: room.name, slotIdx, slot: cell.slot,
+              expectedKids: cell.expectedKids, cap, shortageBy: cell.expectedKids - cap,
+              suggestedCover: candidates[0] || "Ms. Brianna"
+            });
+          }
+        });
+      });
+    });
+    return warnings;
+  }
+  function assignScheduleCover(day, roomId, slotIdx, staffName) {
+    const sched = loadWeeklySchedule();
+    const cell = sched[day] && sched[day][roomId] && sched[day][roomId][slotIdx];
+    if (!cell) return;
+    if (!cell.staff.includes(staffName)) cell.staff.push(staffName);
+    saveWeeklySchedule(sched);
+  }
+
+  // --- 5. Emergency Broadcast & Parent Acknowledgement Tracking ---
+  const EMERGENCY_TEMPLATES = {
+    closure: {
+      label: "Center Closure",
+      title: "Little Roots Academy — Center Closure Notice",
+      message: "Due to local conditions in White House / Robertson County, Little Roots Academy will be closed tomorrow. All families will receive an update by 6:00 PM with reopening details. Please tap Acknowledge below."
+    },
+    weather: {
+      label: "Weather Early Pickup",
+      title: "Weather Advisory — Early Pickup Requested",
+      message: "Severe weather is approaching Robertson County. All children are safe indoors with their classroom teachers. Please arrange pickup by 2:30 PM if possible and tap Acknowledge so we can prepare your child."
+    },
+    lockdown: {
+      label: "Lockdown / Shelter-in-Place",
+      title: "Safety Notice — Shelter-in-Place Active",
+      message: "Little Roots is in a precautionary shelter-in-place per local guidance. All doors are locked and every child is accounted for with staff. Please do not come to the entrance until we send the All-Clear. Tap Acknowledge below."
+    }
+  };
+  function loadEmergencyAlerts() {
+    try {
+      const raw = localStorage.getItem(EMERGENCIES_KEY);
+      if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) return p; }
+    } catch (_) {}
+    return [];
+  }
+  function saveEmergencyAlerts(list) {
+    state.emergencyAlerts = list;
+    try { localStorage.setItem(EMERGENCIES_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+  function createEmergencyBroadcast(typeKey, title, message) {
+    const famMap = {};
+    enrolledStudents().forEach((s) => {
+      const fk = familyKeyForStudent(s);
+      if (!famMap[fk]) {
+        const last = String(s.name || "Family").split(" ").pop();
+        famMap[fk] = {
+          familyKey: fk,
+          familyName: s.parentName ? (s.parentName + " (" + last + " Family)") : (last + " Family"),
+          childNames: [s.name.split(" ")[0]],
+          acked: false,
+          ackedAt: ""
+        };
+      } else {
+        famMap[fk].childNames.push(s.name.split(" ")[0]);
+      }
+    });
+    const alertObj = {
+      id: "em-" + Date.now(),
+      type: typeKey,
+      label: (EMERGENCY_TEMPLATES[typeKey] && EMERGENCY_TEMPLATES[typeKey].label) || "Emergency Alert",
+      title: title.trim() || "Emergency Notice",
+      message: message.trim(),
+      sentAt: formatStamp(new Date()),
+      sentBy: state.currentUser ? state.currentUser.name : "Teri Huff, RN",
+      active: true,
+      acknowledgements: Object.values(famMap)
+    };
+    const next = [alertObj].concat(loadEmergencyAlerts());
+    saveEmergencyAlerts(next);
+    return alertObj;
+  }
+  function acknowledgeEmergencyAlert(alertId, familyKey) {
+    const list = loadEmergencyAlerts().map((a) => {
+      if (a.id !== alertId) return a;
+      const copy = Object.assign({}, a);
+      copy.acknowledgements = (a.acknowledgements || []).map((f) => {
+        if (f.familyKey !== familyKey) return f;
+        return Object.assign({}, f, { acked: true, ackedAt: nowTimeLabel() });
+      });
+      return copy;
+    });
+    saveEmergencyAlerts(list);
+  }
+  function clearActiveEmergency(alertId) {
+    const list = loadEmergencyAlerts().map((a) => a.id === alertId ? Object.assign({}, a, { active: false }) : a);
+    saveEmergencyAlerts(list);
+  }
+
+  // Initialize all 5 modular stores onto state
+  state.drills = loadDrills();
+  state.staffCredentials = loadStaffCredentials();
+  state.centerLicense = loadCenterLicense();
+  state.mealCounts = loadMealCounts();
+  state.subsidyProfiles = loadSubsidyProfiles();
+  state.messageThreads = loadMessageThreads();
+  state.staffTimecards = loadStaffTimecards();
+  state.weeklySchedule = loadWeeklySchedule();
+  state.emergencyAlerts = loadEmergencyAlerts();
+
   function buildFullLicensingAuditCsv() {
     const stamp = formatStamp(new Date());
     const lines = [];
@@ -1481,6 +1688,35 @@
         : (r.incidentType + " (" + r.bodyArea + ") · Care: " + (r.careGiven || []).join(", "));
       pushRow([r.kind === "med" ? "Medication" : "Boo-Boo / Incident", r.childName, r.classroomId, det, r.loggedBy, r.loggedAt, r.signed ? "Signed by " + r.signedBy + " (" + r.signedAt + ")" : "Awaiting Parent Signature"]);
     });
+
+    pushRow([]);
+    pushRow(["SECTION 5: CENTER LICENSE RENEWAL STATUS"]);
+    pushRow(["License #", "Agency", "Capacity", "Issued", "Expiration", "Renewal Status", "Fire Marshal", "Health Inspection"]);
+    const lic = state.centerLicense || loadCenterLicense();
+    pushRow([lic.licenseNumber, lic.agency, lic.capacity, lic.issuedDate, lic.expirationDate, lic.renewalStatus, lic.fireMarshalInspection, lic.healthInspection]);
+
+    pushRow([]);
+    pushRow(["SECTION 6: FIRE & TORNADO DRILL LOG"]);
+    pushRow(["Type", "Date", "Time", "Evacuation Duration", "Staff Present", "Children Present", "Notes"]);
+    (state.drills || []).forEach((d) => {
+      pushRow([d.type, d.date, d.time, d.durationLabel, d.staffCount, d.childrenCount, d.notes || ""]);
+    });
+
+    pushRow([]);
+    pushRow(["SECTION 7: STAFF CREDENTIALS & ANNUAL TRAINING"]);
+    pushRow(["Staff Member", "Role", "Background Check Exp", "BG Status", "CPR/First Aid Exp", "CPR Status", "Annual Training Hours"]);
+    (state.staffCredentials || []).forEach((c) => {
+      pushRow([c.name, c.role, c.bgCheckExp, credentialStatus(c.bgCheckExp).label, c.cprExp, credentialStatus(c.cprExp).label, c.trainingHours + " / " + c.trainingGoal + " hrs"]);
+    });
+
+    pushRow([]);
+    pushRow(["SECTION 8: CACFP MEAL COUNTS"]);
+    const mc = state.mealCounts || loadMealCounts();
+    pushRow(["Period", "Breakfast", "AM Snack", "Lunch", "PM Snack", "Total Meals"]);
+    const tSum = mc.today.breakfast + mc.today.amSnack + mc.today.lunch + mc.today.pmSnack;
+    const mSum = mc.monthToDate.breakfast + mc.monthToDate.amSnack + mc.monthToDate.lunch + mc.monthToDate.pmSnack;
+    pushRow(["Today (" + mc.date + ")", mc.today.breakfast, mc.today.amSnack, mc.today.lunch, mc.today.pmSnack, tSum]);
+    pushRow([mc.monthLabel + " MTD", mc.monthToDate.breakfast, mc.monthToDate.amSnack, mc.monthToDate.lunch, mc.monthToDate.pmSnack, mSum]);
 
     return lines.join("\n");
   }
@@ -1657,15 +1893,674 @@
     `).join("");
   }
 
+
+  // ==========================================================================
+  // Frost9 Feature Renderers: Compliance · Subsidy · Messaging · Staff · Emergency
+  // ==========================================================================
+
+  function renderEmergencyBannerForParent(child) {
+    const active = (state.emergencyAlerts || []).find((a) => a.active);
+    if (!active) return "";
+    const fk = familyKeyForStudent(child);
+    const entry = (active.acknowledgements || []).find((f) => f.familyKey === fk);
+    const acked = !!(entry && entry.acked);
+    return `
+      <section class="emergency-live-banner ${acked ? 'acked' : ''}" id="parent-emergency-banner" role="alert">
+        <div style="flex:1;min-width:240px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <span class="badge ${acked ? 'badge-sprout' : 'badge-coral'}">${acked ? '✓ Alert Acknowledged' : '⚠ Urgent Academy Alert · ' + esc(active.label)}</span>
+            <span class="mono" style="font-size:11px;color:var(--text-muted)">Sent ${esc(active.sentAt)}</span>
+          </div>
+          <div style="font-size:15px;font-weight:700;color:var(--text)">${esc(active.title)}</div>
+          <div style="font-size:13px;color:var(--text-secondary);margin-top:3px;line-height:1.45">${esc(active.message)}</div>
+        </div>
+        <div>
+          ${acked
+            ? '<span class="badge badge-sprout" style="padding:8px 14px;font-size:12.5px">Confirmed at ' + esc(entry.ackedAt || 'Now') + ' ✓</span>'
+            : '<button type="button" class="btn-coral" data-ack-emergency="' + esc(active.id) + '" style="min-height:46px">Acknowledge Alert ✓</button>'}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderDirectorComplianceHub(executiveStrip) {
+    const drills = state.drills || loadDrills();
+    const drillStat = getDrillOverdueStatus();
+    const creds = state.staffCredentials || loadStaffCredentials();
+    const lic = state.centerLicense || loadCenterLicense();
+    const mc = state.mealCounts || loadMealCounts();
+    const licDays = daysBetweenIso(todayIsoDate(), lic.expirationDate);
+    const licBadge = licDays < 0 ? "badge-coral" : licDays <= 90 ? "badge-warn" : "badge-sprout";
+    const expiredCreds = creds.filter((c) => credentialStatus(c.bgCheckExp).level === "expired" || credentialStatus(c.cprExp).level === "expired").length;
+    const dueCreds = creds.filter((c) => credentialStatus(c.bgCheckExp).level === "due" || credentialStatus(c.cprExp).level === "due").length;
+    const todayMealSum = mc.today.breakfast + mc.today.amSnack + mc.today.lunch + mc.today.pmSnack;
+    const mtdMealSum = mc.monthToDate.breakfast + mc.monthToDate.amSnack + mc.monthToDate.lunch + mc.monthToDate.pmSnack;
+    const activeEm = (state.emergencyAlerts || []).find((a) => a.active);
+    const sub = state.opsSubTab || "compliance";
+
+    return executiveStrip + `
+      <section class="license-hero-strip">
+        <div>
+          <div class="kicker">Center License Renewal · ${esc(lic.agency)}</div>
+          <div style="font-size:18px;font-weight:700;font-family:var(--font-serif);color:var(--text);margin-top:2px">License #${esc(lic.licenseNumber)} · Capacity ${lic.capacity} Children</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">
+            Expires <strong class="mono">${esc(lic.expirationDate)}</strong> · Fire Marshal: ${esc(lic.fireMarshalInspection)} · Health: ${esc(lic.healthInspection)}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="badge ${licBadge}" style="padding:6px 12px">${licDays >= 0 ? licDays + ' days until renewal' : 'Expired'}</span>
+          <span class="badge badge-neutral">${esc(lic.renewalStatus)}</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-license" style="min-height:40px">Update License</button>
+          <button type="button" class="btn-audit-quick" data-open-licensing-audit style="min-height:40px">1-Click Audit Export</button>
+        </div>
+      </section>
+
+      <div class="subtab-bar" role="tablist" aria-label="Director Compliance Sections">
+        <button type="button" class="subtab-btn ${sub==='compliance'?'active':''}" data-ops-sub="compliance">Overview &amp; Emergencies</button>
+        <button type="button" class="subtab-btn ${sub==='drills'?'active':''}" data-ops-sub="drills">
+          Fire &amp; Tornado Drills
+          ${drillStat.anyOverdue ? '<span class="subtab-pill-count alert">Overdue</span>' : '<span class="subtab-pill-count">Current</span>'}
+        </button>
+        <button type="button" class="subtab-btn ${sub==='credentials'?'active':''}" data-ops-sub="credentials">
+          Staff Credentials
+          ${(expiredCreds + dueCreds) > 0 ? '<span class="subtab-pill-count alert">' + (expiredCreds + dueCreds) + ' Flagged</span>' : '<span class="subtab-pill-count">All OK</span>'}
+        </button>
+        <button type="button" class="subtab-btn ${sub==='meals'?'active':''}" data-ops-sub="meals">
+          CACFP Meal Counts
+          <span class="subtab-pill-count">${todayMealSum} today</span>
+        </button>
+        <button type="button" class="subtab-btn ${sub==='wellness'?'active':''}" data-ops-sub="wellness">RN Wellness Logs</button>
+      </div>
+
+      ${sub === "compliance" ? `
+        <div class="grid-4" style="margin-bottom:16px">
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">Monthly Drills</span><span class="badge ${drillStat.anyOverdue ? 'badge-coral' : 'badge-sprout'}">${drillStat.anyOverdue ? 'Action Needed' : 'On Track'}</span></div>
+            <div class="kpi-val">${drills.length} <span style="font-size:13px;color:var(--text-muted)">logged</span></div>
+            <div class="kpi-foot"><span>${drillStat.tornadoOverdue ? 'Tornado drill overdue (' + drillStat.tornadoDays + 'd)' : 'Fire & Tornado current'}</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">Staff Credentials</span><span class="badge ${expiredCreds ? 'badge-coral' : dueCreds ? 'badge-warn' : 'badge-sprout'}">${expiredCreds} Expired · ${dueCreds} Due</span></div>
+            <div class="kpi-val">${creds.length} <span style="font-size:13px;color:var(--text-muted)">staff</span></div>
+            <div class="kpi-foot"><span>BG Check · CPR/First Aid · Annual Hrs</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">CACFP Meals Today</span><span class="badge badge-sprout">Claim Ready</span></div>
+            <div class="kpi-val">${todayMealSum}</div>
+            <div class="kpi-foot"><span>${mtdMealSum.toLocaleString()} meals MTD (${esc(mc.monthLabel)})</span></div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top"><span class="kpi-label">Emergency Readiness</span><span class="badge ${activeEm ? 'badge-coral' : 'badge-sprout'}">${activeEm ? 'Alert Active' : 'Standby'}</span></div>
+            <div class="kpi-val">5 <span style="font-size:13px;color:var(--text-muted)">rosters</span></div>
+            <div class="kpi-foot"><span>Offline US Letter rosters ready</span></div>
+          </div>
+        </div>
+
+        <div class="grid-12">
+          <section class="panel span-6">
+            <div class="panel-head">
+              <div>
+                <div class="kicker">Director Safety &amp; Continuity</div>
+                <div class="panel-title">Emergency Alerts &amp; Offline Rosters</div>
+                <div class="panel-sub">One-tap parent notification with acknowledgement tracking + printable binders</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+              <button type="button" class="btn-coral" data-open-emergency-modal="weather" style="min-height:46px;flex:1">⚠ Notify All Parents</button>
+              <button type="button" class="btn btn-secondary" data-open-emergency-roster="C4" style="min-height:46px;flex:1">🖨 Printable Emergency Roster</button>
+            </div>
+            ${activeEm ? `
+              <div class="overdue-banner">
+                <div>
+                  <div style="font-weight:700;font-size:13px">Active Alert: ${esc(activeEm.title)}</div>
+                  <div style="font-size:12px;color:var(--text-secondary)">
+                    ${(activeEm.acknowledgements || []).filter((f) => f.acked).length} of ${(activeEm.acknowledgements || []).length} families acknowledged · Sent ${esc(activeEm.sentAt)}
+                  </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-xs" data-open-emergency-modal="status" style="min-height:38px">View Tracker</button>
+              </div>
+            ` : `
+              <div style="font-size:12.5px;color:var(--text-secondary);padding:10px 12px;border-radius:12px;background:var(--bg-subtle)">
+                No active emergency alerts. Templates ready for <strong>Center Closure</strong>, <strong>Weather Early Pickup</strong>, and <strong>Lockdown / Shelter-in-Place</strong>.
+              </div>
+            `}
+          </section>
+
+          <section class="panel span-6">
+            <div class="panel-head">
+              <div>
+                <div class="kicker">Unannounced Inspection Packet</div>
+                <div class="panel-title">Everything Feeds 1-Click Audit Export</div>
+                <div class="panel-sub">Live ratios, attendance, allergies, immunizations, RN logs, drills, credentials, license &amp; CACFP meals</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+              <div class="switch-row"><span>Center License &amp; Inspections</span><span class="badge ${licBadge}">${esc(lic.licenseNumber)}</span></div>
+              <div class="switch-row"><span>Monthly Fire &amp; Tornado Drills</span><span class="badge ${drillStat.anyOverdue ? 'badge-coral' : 'badge-sprout'}">${drillStat.anyOverdue ? '1 Overdue' : 'Compliant'}</span></div>
+              <div class="switch-row"><span>Staff BG Check, CPR &amp; Training</span><span class="badge ${expiredCreds ? 'badge-coral' : 'badge-warn'}">${expiredCreds} Expired · ${dueCreds} Due</span></div>
+              <div class="switch-row"><span>CACFP Meal Counts (${esc(mc.monthLabel)})</span><span class="badge badge-sprout">${mtdMealSum.toLocaleString()} MTD</span></div>
+            </div>
+            <button type="button" class="btn-sprout" data-open-licensing-audit style="width:100%;min-height:46px">Open TN DHS Licensing Audit Export →</button>
+          </section>
+        </div>
+      ` : ""}
+
+      ${sub === "drills" ? `
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">TN DHS Safety Compliance</div>
+              <div class="panel-title">Fire &amp; Tornado Drill Log</div>
+              <div class="panel-sub">Monthly drills automatically feed your Licensing Audit Export</div>
+            </div>
+          </div>
+
+          <div class="overdue-banner ${drillStat.anyOverdue ? '' : 'ok'}">
+            <div>
+              <div style="font-weight:700;font-size:13.5px">
+                ${drillStat.anyOverdue
+                  ? '⚠ Monthly Drill Overdue: ' + [drillStat.fireOverdue ? 'Fire (' + drillStat.fireDays + 'd ago)' : '', drillStat.tornadoOverdue ? 'Tornado (' + drillStat.tornadoDays + 'd ago)' : ''].filter(Boolean).join(' · ')
+                  : '✓ Monthly Fire & Tornado Drills Current'}
+              </div>
+              <div style="font-size:12px;color:var(--text-secondary)">
+                Last Fire: ${drillStat.lastFire ? esc(drillStat.lastFire.date + ' (' + drillStat.lastFire.durationLabel + ')') : 'None'} · Last Tornado: ${drillStat.lastTornado ? esc(drillStat.lastTornado.date + ' (' + drillStat.lastTornado.durationLabel + ')') : 'None'}
+              </div>
+            </div>
+            <span class="badge ${drillStat.anyOverdue ? 'badge-coral' : 'badge-sprout'}">${drillStat.anyOverdue ? 'Overdue > 30 Days' : 'Compliant'}</span>
+          </div>
+
+          <form id="form-log-drill" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;padding:14px;border-radius:14px;background:var(--bg-subtle);border:1px solid var(--border);margin-bottom:16px">
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Drill Type</label>
+              <select id="drill-type" class="select" style="width:100%;min-height:42px">
+                <option value="Tornado" ${drillStat.tornadoOverdue ? 'selected' : ''}>Tornado</option>
+                <option value="Fire">Fire</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Date</label>
+              <input id="drill-date" type="date" class="input" value="${todayIsoDate()}" style="width:100%;min-height:42px" required />
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Time</label>
+              <input id="drill-time" type="text" class="input" value="${nowTimeLabel()}" style="width:100%;min-height:42px" required />
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Evac Duration</label>
+              <input id="drill-duration" type="text" class="input" value="1m 52s" placeholder="e.g. 1m 52s" style="width:100%;min-height:42px" required />
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Staff / Children</label>
+              <div style="display:flex;gap:6px">
+                <input id="drill-staff" type="number" class="input" value="9" min="1" style="width:50%;min-height:42px" aria-label="Staff count" />
+                <input id="drill-kids" type="number" class="input" value="49" min="0" style="width:50%;min-height:42px" aria-label="Children count" />
+              </div>
+            </div>
+            <div style="display:flex;align-items:flex-end">
+              <button type="submit" class="btn-sprout" style="width:100%;min-height:42px">+ Log Drill</button>
+            </div>
+          </form>
+
+          <div class="billing-table-wrap">
+            <table class="billing-table">
+              <thead><tr><th>Type</th><th>Date &amp; Time</th><th>Evacuation Duration</th><th>Staff / Children</th><th>Notes</th></tr></thead>
+              <tbody>
+                ${drills.map((d) => `
+                  <tr>
+                    <td><span class="badge ${d.type==='Fire'?'badge-coral':'badge-sprout'}">${esc(d.type)} Drill</span></td>
+                    <td class="mono">${esc(d.date)} · ${esc(d.time)}</td>
+                    <td><strong class="mono">${esc(d.durationLabel)}</strong></td>
+                    <td class="mono">${d.staffCount} staff · ${d.childrenCount} kids</td>
+                    <td style="color:var(--text-secondary)">${esc(d.notes || 'Completed cleanly.')}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ` : ""}
+
+      ${sub === "credentials" ? `
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Personnel File Readiness</div>
+              <div class="panel-title">Staff Credentials &amp; Annual Training Tracker</div>
+              <div class="panel-sub">Color-coded expiration tracking for Background Checks, CPR/First Aid &amp; Annual Hours</div>
+            </div>
+          </div>
+
+          <div class="billing-table-wrap">
+            <table class="billing-table">
+              <thead>
+                <tr>
+                  <th>Staff Member</th>
+                  <th>Background Check</th>
+                  <th>CPR / First Aid</th>
+                  <th>Annual Training</th>
+                  <th>Quick Renew</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${creds.map((c) => {
+                  const bg = credentialStatus(c.bgCheckExp);
+                  const cpr = credentialStatus(c.cprExp);
+                  const hrsOk = c.trainingHours >= c.trainingGoal;
+                  return `
+                    <tr>
+                      <td>
+                        <div style="font-weight:700">${esc(c.name)}</div>
+                        <div style="font-size:11.5px;color:var(--text-muted)">${esc(c.role)}</div>
+                      </td>
+                      <td>
+                        <div class="mono" style="font-size:12px">${esc(c.bgCheckExp)}</div>
+                        <span class="badge ${bg.cls}" style="margin-top:3px">${esc(bg.label)}</span>
+                      </td>
+                      <td>
+                        <div class="mono" style="font-size:12px">${esc(c.cprExp)}</div>
+                        <span class="badge ${cpr.cls}" style="margin-top:3px">${esc(cpr.label)}</span>
+                      </td>
+                      <td>
+                        <div class="mono" style="font-weight:700">${c.trainingHours} / ${c.trainingGoal} hrs</div>
+                        <span class="badge ${hrsOk ? 'badge-sprout' : 'badge-warn'}" style="margin-top:3px">${hrsOk ? 'Met Goal' : (c.trainingGoal - c.trainingHours) + ' hrs left'}</span>
+                      </td>
+                      <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                          <button type="button" class="btn btn-secondary btn-xs" data-renew-cpr="${esc(c.id)}" style="min-height:36px">Renew CPR</button>
+                          <button type="button" class="btn btn-ghost btn-xs" data-add-training="${esc(c.id)}" style="min-height:36px">+2h Train</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ` : ""}
+
+      ${sub === "meals" ? `
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Federal Child Care Food Program (CACFP)</div>
+              <div class="panel-title">Daily &amp; Monthly Meal Count Tracker</div>
+              <div class="panel-sub">Point-of-service meal counts for ${esc(mc.date)} · Feeds directly into Licensing &amp; CACFP Exports</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-sync-meals-present" style="min-height:40px">Sync to Present Count</button>
+          </div>
+
+          <div class="meal-grid">
+            ${[
+              { key: "breakfast", label: "Breakfast", time: "7:45 – 8:30 AM" },
+              { key: "amSnack",   label: "AM Snack",  time: "10:00 AM" },
+              { key: "lunch",     label: "Lunch",     time: "11:45 AM – 12:30 PM" },
+              { key: "pmSnack",   label: "PM Snack",  time: "3:00 PM" }
+            ].map((m) => `
+              <div class="meal-card">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <strong style="font-size:14px">${m.label}</strong>
+                  <span class="mono" style="font-size:10.5px;color:var(--text-muted)">${m.time}</span>
+                </div>
+                <div style="font-size:28px;font-weight:700;font-family:var(--font-mono);color:var(--text)">${mc.today[m.key]}</div>
+                <div class="meal-stepper">
+                  <button type="button" class="meal-step-btn" data-meal-adj="${m.key}|-1" aria-label="Decrease ${m.label}">−</button>
+                  <button type="button" class="meal-step-btn" data-meal-adj="${m.key}|1" aria-label="Increase ${m.label}">+</button>
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);margin-left:auto">MTD: ${mc.monthToDate[m.key]}</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="switch-row" style="padding:14px 16px">
+            <div>
+              <strong>Total Meals Served Today: <span class="mono">${todayMealSum}</span></strong>
+              <div style="font-size:12px;color:var(--text-secondary)">${esc(mc.monthLabel)} Month-to-Date Total: <strong class="mono">${mtdMealSum.toLocaleString()}</strong> reimbursable meals logged</div>
+            </div>
+            <button type="button" class="btn-sprout" data-open-licensing-audit style="min-height:42px">Export in Audit Packet</button>
+          </div>
+        </section>
+      ` : ""}
+
+      ${sub === "wellness" ? renderRnWellnessPanel(null) : ""}
+    `;
+  }
+
+  function renderAdminStaffTab(executiveStrip) {
+    const cards = state.staffTimecards || loadStaffTimecards();
+    const sched = state.weeklySchedule || loadWeeklySchedule();
+    const shortages = findScheduleShortages(sched);
+    const activeDay = state.staffDay || "Wed";
+    const dayMap = sched[activeDay] || {};
+    const clockedInCount = cards.filter((c) => c.status === "in").length;
+
+    return executiveStrip + `
+      <section class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">Live Educator Timecards</div>
+            <div class="panel-title">Staff Clock-In / Clock-Out (${clockedInCount} of ${cards.length} On Floor)</div>
+            <div class="panel-sub">Real-time staff presence synced with classroom ratio forecasting</div>
+          </div>
+        </div>
+        <div class="staff-clock-grid">
+          ${cards.map((c) => `
+            <div class="staff-clock-card ${c.status === 'in' ? 'is-in' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                <div>
+                  <div style="font-weight:700;font-size:14px">${esc(c.name)}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">${esc(c.role)} · ${esc(c.homeRoom)}</div>
+                </div>
+                <span class="badge ${c.status === 'in' ? 'badge-sprout' : 'badge-neutral'}">${c.status === 'in' ? 'Clocked In' : 'Clocked Out'}</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-secondary)" class="mono">
+                ${c.status === 'in' ? 'In since ' + esc(c.clockInTime || '7:30 AM') : 'Out at ' + esc(c.clockOutTime || '—')} · ${c.hoursToday}h today
+              </div>
+              <button type="button" class="btn ${c.status === 'in' ? 'btn-secondary' : 'btn-primary'} btn-sm" data-toggle-staff-clock="${esc(c.id)}" style="min-height:40px;width:100%">
+                ${c.status === 'in' ? 'Clock Out' : 'Clock In Now'}
+              </button>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">Proactive Pre-Day Ratio Planning</div>
+            <div class="panel-title">Weekly Classroom Ratio Coverage Forecast</div>
+            <div class="panel-sub">Flags upcoming hour blocks where expected attendance exceeds TN DHS ratio capacity</div>
+          </div>
+          <div class="segmented">
+            ${SCHEDULE_DAYS.map((d) => `
+              <button type="button" class="seg-btn ${activeDay === d ? 'active' : ''}" data-staff-day="${d}">${d}</button>
+            `).join("")}
+          </div>
+        </div>
+
+        ${shortages.length ? `
+          <div class="overdue-banner" style="flex-direction:column;align-items:stretch;gap:10px">
+            <div style="font-weight:700;font-size:13.5px;color:#A8381E">⚠ ${shortages.length} Upcoming Ratio Shortage${shortages.length > 1 ? 's' : ''} Forecasted This Week</div>
+            ${shortages.map((w) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.85);border:1px solid rgba(238,115,86,0.3)">
+                <div style="font-size:12.5px">
+                  <strong>${esc(w.day)} · ${esc(w.slot)} · ${esc(w.roomId)}</strong> — ${w.expectedKids} expected kids vs. ${w.cap} cap (short by ${w.shortageBy}).
+                  <span style="color:#477A19;font-weight:600">Suggested cover: ${esc(w.suggestedCover)}</span>
+                </div>
+                <button type="button" class="btn-sprout" data-assign-cover="${w.day}|${w.roomId}|${w.slotIdx}|${esc(w.suggestedCover)}" style="min-height:36px;padding:6px 12px;font-size:12px">Assign ${esc(w.suggestedCover)} ✓</button>
+              </div>
+            `).join("")}
+          </div>
+        ` : `
+          <div class="overdue-banner ok">
+            <div><strong>✓ Full Week Ratio Coverage Cleared</strong> — Every classroom block Mon–Fri meets TN DHS staffing ratios.</div>
+            <span class="badge badge-sprout">0 Shortages</span>
+          </div>
+        `}
+
+        <div class="forecast-table-wrap">
+          <table class="forecast-table">
+            <thead>
+              <tr>
+                <th>Classroom (TN Max)</th>
+                ${SCHEDULE_SLOTS.map((sl) => '<th>' + sl + '</th>').join("")}
+              </tr>
+            </thead>
+            <tbody>
+              ${state.classrooms.map((rm) => {
+                const slots = dayMap[rm.id] || [];
+                const maxPer = rm.tnRatioMax || 10;
+                return `
+                  <tr>
+                    <td>
+                      <strong>${rm.id} · ${esc(rm.ageLabel || '')}</strong>
+                      <div style="font-size:10.5px;color:var(--text-muted)">1:${maxPer} max</div>
+                    </td>
+                    ${slots.map((cell) => {
+                      const cap = cell.staff.length * maxPer;
+                      const cls = cell.expectedKids > cap ? "short" : (cap - cell.expectedKids <= 1 ? "tight" : "ok");
+                      return `
+                        <td>
+                          <div class="forecast-cell ${cls}">
+                            <div class="mono" style="font-weight:700">${cell.expectedKids} / ${cap} kids</div>
+                            <div style="font-size:10.5px;margin-top:2px">${esc(cell.staff.join(" + "))}</div>
+                            ${cls === "short" ? '<div style="font-size:10px;margin-top:2px">⚠ SHORT</div>' : ''}
+                          </div>
+                        </td>
+                      `;
+                    }).join("")}
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderStaffMessagingWorkspace(mode) {
+    const isAdmin = mode === "admin";
+    const roomFilter = isAdmin ? (state.msgRoomFilter || "ALL") : state.teacherRoomId;
+    const kids = enrolledStudents().filter((s) => roomFilter === "ALL" || s.classroomId === roomFilter);
+    if (!kids.some((s) => s.id === state.activeMsgChildId) && kids[0]) {
+      state.activeMsgChildId = kids[0].id;
+    }
+    const activeChild = getStudent(state.activeMsgChildId) || kids[0];
+    if (activeChild) markThreadRead(activeChild.id, state.role);
+    const msgs = activeChild ? getThreadMessages(activeChild.id) : [];
+
+    return `
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">${isAdmin ? 'Director Oversight · All Classrooms' : 'Classroom Family Thread · ' + esc(state.teacherRoomId)}</div>
+            <div class="panel-title">Two-Way Parent Messaging &amp; Pickup Notices</div>
+            <div class="panel-sub">Live read receipts, sick-day absence alerts &amp; parent-approved one-day pickups</div>
+          </div>
+          ${isAdmin ? `
+            <div class="segmented">
+              <button type="button" class="seg-btn ${roomFilter==='ALL'?'active':''}" data-msg-room="ALL">All Rooms</button>
+              ${state.classrooms.map((c) => '<button type="button" class="seg-btn ' + (roomFilter===c.id?'active':'') + '" data-msg-room="' + c.id + '">' + c.id + '</button>').join("")}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="msg-workspace">
+          <div class="msg-thread-list">
+            ${kids.map((s) => {
+              const list = getThreadMessages(s.id);
+              const last = list[list.length - 1];
+              const unread = list.filter((m) => m.senderRole === "parent" && !m.readByStaff).length;
+              return `
+                <button type="button" class="msg-thread-item ${activeChild && activeChild.id === s.id ? 'active' : ''}" data-select-msg-child="${s.id}">
+                  ${miniAvatar(s.avatar, s.name, "sz-44")}
+                  <div style="flex:1;min-width:0">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <strong style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</strong>
+                      <span class="badge badge-neutral" style="font-size:10px">${s.classroomId}</span>
+                    </div>
+                    <div style="font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                      ${s.absentToday ? '🤒 Absent Today · ' : ''}${last ? esc(last.text) : 'No messages yet'}
+                    </div>
+                  </div>
+                  ${unread > 0 ? '<span class="subtab-pill-count alert">' + unread + '</span>' : ''}
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          ${activeChild ? `
+            <div style="display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:16px;background:var(--surface-solid);border:1px solid var(--border)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:10px">
+                  ${miniAvatar(activeChild.avatar, activeChild.name, "sz-44")}
+                  <div>
+                    <div style="font-weight:700;font-size:14.5px">${esc(activeChild.name)} <span class="badge badge-sprout">${activeChild.classroomId}</span></div>
+                    <div style="font-size:11.5px;color:var(--text-muted)">
+                      ${activeChild.absentToday ? '<strong style="color:#C94A32">Reported Absent Today (' + esc(activeChild.absenceReason || 'Sick') + ')</strong>' : 'Family Direct Thread · Read receipts active'}
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-xs" data-open-pickup-verify="${activeChild.id}" style="min-height:38px">Check-Out / Pickups</button>
+              </div>
+
+              <div class="msg-bubble-list">
+                ${msgs.length ? msgs.map((m) => {
+                  const mine = m.senderRole !== "parent";
+                  const isAlert = m.kind === "absence" || m.kind === "alt-pickup";
+                  return `
+                    <div class="msg-bubble ${mine ? 'mine' : ''} ${isAlert ? 'alert-kind' : ''}">
+                      <div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--text-muted);margin-bottom:3px">
+                        <strong style="color:var(--text)">${esc(m.senderName)}</strong>
+                        <span class="mono">${esc(m.time)}</span>
+                      </div>
+                      ${m.kind === "absence" ? '<div style="margin-bottom:4px"><span class="badge badge-coral">Sick Day / Absence Notice</span></div>' : ''}
+                      ${m.kind === "alt-pickup" ? '<div style="margin-bottom:4px"><span class="badge badge-sprout">Today-Only Authorized Pickup Added ✓</span></div>' : ''}
+                      <div style="font-size:13px;line-height:1.45">${esc(m.text)}</div>
+                      ${mine ? `
+                        <div class="msg-receipt ${m.readByParent ? 'seen' : ''}">
+                          ${m.readByParent ? '✓✓ Read by Parent' + (m.readAt ? ' · ' + esc(m.readAt) : '') : '✓ Delivered to Parent Portal'}
+                        </div>
+                      ` : `
+                        <div class="msg-receipt seen">✓✓ Seen by Staff</div>
+                      `}
+                    </div>
+                  `;
+                }).join("") : '<div style="font-size:13px;color:var(--text-muted);padding:16px 4px">Start a conversation with ' + esc(activeChild.name.split(" ")[0]) + '\'s family below.</div>'}
+              </div>
+
+              <form id="staff-msg-reply-form" style="display:flex;gap:8px;margin-top:auto">
+                <input id="staff-msg-reply-input" class="input" style="flex:1;min-height:44px" value="${esc(state.msgReplyDraft || '')}" placeholder="Reply to ${esc(activeChild.name.split(' ')[0])}'s family..." required />
+                <button type="submit" class="btn-sprout" style="min-height:44px;padding:0 18px">Send</button>
+              </form>
+            </div>
+          ` : ''}
+        </div>
+      </section>
+    `;
+  }
+
   function renderAdminBillingTab(executiveStrip) {
     const fams = state.compliance.billingFamilies || [];
+    const subTab = state.billingSubTab || "private";
+    const allKids = enrolledStudents();
+    const subsidyKids = allKids.filter((s) => getSubsidyForStudent(s.id).funded);
+    const totalSubsidyHrs = subsidyKids.reduce((sum, s) => sum + (getSubsidyForStudent(s.id).logs || []).reduce((a, l) => a + (Number(l.hours) || 0), 0), 0);
+
+    const billingSwitcher = `
+      <div class="subtab-bar" role="tablist" aria-label="Billing Mode">
+        <button type="button" class="subtab-btn ${subTab === 'private' ? 'active' : ''}" data-billing-sub="private">Private Tuition &amp; Autopay <span class="subtab-pill-count">${fams.length}</span></button>
+        <button type="button" class="subtab-btn ${subTab === 'subsidy' ? 'active' : ''}" data-billing-sub="subsidy">Subsidy Attendance · TN Child Care Certificate <span class="subtab-pill-count">${subsidyKids.length} kids</span></button>
+      </div>
+    `;
+
+    if (subTab === "subsidy") {
+      return executiveStrip + billingSwitcher + `
+        <section class="panel" style="margin-bottom:16px">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">State Certificate Attendance Billing · Generic Export</div>
+              <div class="panel-title">TN Child Care Certificate — Monthly Attendance Hours</div>
+              <div class="panel-sub">Track exact attendance hours for certificate-funded children beside private tuition</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-download-subsidy-csv" style="min-height:42px">⬇ Download Subsidy CSV</button>
+              <button type="button" class="btn-sprout" id="btn-print-subsidy-report" style="min-height:42px">🖨 Monthly Billing Report</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:16px">
+            <div class="kpi-tile">
+              <div class="kpi-top"><span class="kpi-label">Certificate-Funded Children</span><span class="badge badge-sprout">Active</span></div>
+              <div class="kpi-val">${subsidyKids.length}</div>
+              <div class="kpi-foot"><span>Marked TN Child Care Certificate</span></div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-top"><span class="kpi-label">Exact Hours Logged (MTD)</span><span class="badge badge-neutral">Dec 2026</span></div>
+              <div class="kpi-val">${totalSubsidyHrs.toFixed(1)} <span style="font-size:14px;color:var(--text-muted)">hrs</span></div>
+              <div class="kpi-foot"><span>Verified check-in / check-out hours</span></div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-top"><span class="kpi-label">Billing Export Status</span><span class="badge badge-sprout">Ready</span></div>
+              <div class="kpi-val">100%</div>
+              <div class="kpi-foot"><span>Exact daily timestamps included</span></div>
+            </div>
+          </div>
+
+          <form id="form-log-subsidy-hours" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:14px;border-radius:14px;background:var(--bg-subtle);border:1px solid var(--border);margin-bottom:16px">
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Certificate Child</label>
+              <select id="sub-child-select" class="select" style="width:100%;min-height:42px">
+                ${(subsidyKids.length ? subsidyKids : allKids).map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (' + s.classroomId + ')</option>').join("")}
+              </select>
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Date</label>
+              <input id="sub-date" type="date" class="input" value="${todayIsoDate()}" style="width:100%;min-height:42px" />
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Check-In / Out</label>
+              <div style="display:flex;gap:5px">
+                <input id="sub-in" class="input" value="7:50 AM" style="width:50%;min-height:42px" />
+                <input id="sub-out" class="input" value="4:50 PM" style="width:50%;min-height:42px" />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Exact Hours</label>
+              <input id="sub-hours" type="number" step="0.25" min="0.5" max="14" value="9.0" class="input" style="width:100%;min-height:42px" />
+            </div>
+            <div style="display:flex;align-items:flex-end">
+              <button type="submit" class="btn-sprout" style="width:100%;min-height:42px">+ Log Hours</button>
+            </div>
+          </form>
+
+          <div class="billing-table-wrap">
+            <table class="billing-table">
+              <thead>
+                <tr>
+                  <th>Student &amp; Room</th>
+                  <th>Funding Status</th>
+                  <th>Certificate ID</th>
+                  <th>Days Logged</th>
+                  <th>Exact Hours (Dec)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allKids.slice(0, 10).map((s) => {
+                  const sub = getSubsidyForStudent(s.id);
+                  const hrs = (sub.logs || []).reduce((a, l) => a + (Number(l.hours) || 0), 0);
+                  return `
+                    <tr>
+                      <td><strong>${esc(s.name)}</strong> <span class="badge badge-neutral">${s.classroomId}</span></td>
+                      <td>
+                        <span class="badge ${sub.funded ? 'badge-sprout' : 'badge-neutral'}">${sub.funded ? 'TN Child Care Certificate' : 'Private Pay'}</span>
+                      </td>
+                      <td class="mono" style="font-size:12px">${sub.funded ? esc(sub.certificateId) : '—'}</td>
+                      <td class="mono">${sub.funded ? (sub.logs || []).length + ' days' : '—'}</td>
+                      <td><strong class="mono">${sub.funded ? hrs.toFixed(1) + ' hrs' : '—'}</strong></td>
+                      <td>
+                        <button type="button" class="btn ${sub.funded ? 'btn-ghost' : 'btn-secondary'} btn-xs" data-toggle-subsidy="${s.id}" style="min-height:36px">
+                          ${sub.funded ? 'Set Private' : 'Mark Certificate'}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
     const totalMrr = fams.reduce((a, f) => a + (Number(f.monthlyAmount) || 0), 0);
     const activeAutopay = fams.filter((f) => f.autopayEnabled).length;
     const allLateFees = fams.reduce((acc, f) => acc.concat((f.lateFees || []).map((lf) => Object.assign({ familyName: f.familyName }, lf))), []);
     const lateFeeTotal = allLateFees.reduce((a, lf) => a + (Number(lf.amount) || 0), 0);
     const dueCount = fams.filter((f) => f.status === "Due" || (f.lateFees && f.lateFees.length > 0)).length;
 
-    return executiveStrip + `
+    return executiveStrip + billingSwitcher + `
       <section class="panel" style="margin-bottom:16px">
         <div class="panel-head">
           <div>
@@ -1734,7 +2629,19 @@
   function renderParentBillingTab(child) {
     const fam = getFamilyBillingForChild(child);
     const lateSum = (fam.lateFees || []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
-    return `
+    const sub = getSubsidyForStudent(child.id);
+    const subHrs = (sub.logs || []).reduce((a, l) => a + (Number(l.hours) || 0), 0);
+    const subNotice = sub.funded ? `
+      <section class="license-hero-strip" style="margin-top:14px">
+        <div>
+          <div class="kicker">State Certificate Funding</div>
+          <div style="font-size:16px;font-weight:700">${esc(sub.programLabel)} · ID ${esc(sub.certificateId)}</div>
+          <div style="font-size:12.5px;color:var(--text-secondary)">Exact attendance logged this month: <strong class="mono">${subHrs.toFixed(1)} hrs</strong> across ${(sub.logs || []).length} days · Authorized ${sub.authorizedWeeklyHrs} hrs/wk</div>
+        </div>
+        <span class="badge badge-sprout" style="padding:7px 12px">Certificate Active ✓</span>
+      </section>
+    ` : "";
+    return subNotice + `
       <section class="panel" style="margin-top:14px">
         <div class="panel-head">
           <div>
@@ -1811,8 +2718,8 @@
     const isParentNow = !!(state.signedIn && state.currentUser && state.currentUser.role === "parent");
     state.enrollDraft = {
       mode: "new",
-      parentName: "",
-      parentEmail: "",
+      parentName: isParentNow && state.currentUser ? state.currentUser.name : "",
+      parentEmail: isParentNow && state.currentUser ? state.currentUser.email : "",
       phone: "",
       emergencyContact: "",
       childName: "",
@@ -2050,10 +2957,11 @@
       return;
     }
     if (passCheck !== undefined && passCheck !== "" && passCheck !== acct.pass) {
-      state.loginError = "Incorrect password. Demo password is roots2026.";
+      state.loginError = "Invalid email or password.";
       render();
       return;
     }
+    state.liveBackend = false;
     state.signedIn = true;
     state.currentUser = acct;
     state.role = acct.role;
@@ -2066,6 +2974,262 @@
     if (!silent) toast("Signed in as " + acct.name);
     render();
   }
+
+
+  // ==========================================================================
+  // LIVE SUPABASE BACKEND INTEGRATION (Auth + RLS + Storage + Realtime)
+  // ==========================================================================
+
+  function formatShortTime(iso) {
+    if (!iso) return null;
+    try {
+      return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function mapSupabaseChildToStudent(c, att, enr) {
+    const base = (D.students || []).find((s) => s.id === c.legacy_code || s.name.toLowerCase() === String(c.full_name || "").toLowerCase());
+    const fallback = buildNewStudentRecord({
+      parentName: (enr && enr.parent_name) || (state.currentUser && state.currentUser.name) || "Family",
+      parentEmail: (enr && enr.parent_email) || (state.currentUser && state.currentUser.email) || "",
+      phone: (enr && enr.parent_phone) || "",
+      emergencyContact: (enr && enr.emergency_contact) || "",
+      childName: c.full_name || "Student",
+      ageVal: String((c.age_label || "4").replace(/[^0-9]/g, "") || "4"),
+      allergy: c.allergies || "None known",
+      avatar: c.avatar_url || "./assets/avatars/mini-sprout.jpg"
+    });
+    const tpl = base ? structuredClone(base) : fallback;
+    const isPending = c.enrollment_status === "pending";
+    const checkedIn = !!(att && att.status === "checked_in");
+    const checkedOut = !!(att && att.status === "checked_out");
+    const checkInTime = att ? formatShortTime(att.check_in_at) : null;
+    const checkOutTime = att ? formatShortTime(att.check_out_at) : null;
+    const lastCare = isPending
+      ? "Pending Admin Placement"
+      : checkedIn
+      ? "Checked in at " + (checkInTime || "today")
+      : checkedOut
+      ? "Checked out at " + (checkOutTime || "today")
+      : "Placed in " + (c.classroom_id || "—") + " · Awaiting Check-In";
+
+    return Object.assign(tpl, {
+      id: c.id,
+      dbId: c.id,
+      enrollmentId: enr ? enr.id : null,
+      legacyCode: c.legacy_code || null,
+      name: c.full_name,
+      firstName: c.first_name,
+      age: c.age_label || tpl.age || "3 yrs",
+      classroomId: c.classroom_id || null,
+      requestedClassroomId: (enr && enr.requested_classroom_id) || tpl.requestedClassroomId || "C4",
+      enrollmentStatus: isPending ? "Pending Placement" : "Enrolled",
+      photoConsent: c.photo_consent || "family_only",
+      allergies: c.allergies || tpl.allergies || "None known",
+      avatar: c.avatar_url || tpl.avatar || "./assets/avatars/mini-sprout.jpg",
+      checkedIn,
+      checkedOut,
+      checkInTime,
+      checkOutTime,
+      lastCare,
+      parentName: (enr && enr.parent_name) || tpl.parentName || "",
+      parentEmail: (enr && enr.parent_email) || tpl.parentEmail || "",
+      emergencyContact: (enr && enr.emergency_contact) || tpl.emergencyContact || "",
+      careTimeline: [
+        ...(checkInTime ? [{ time: checkInTime, type: "Arrival Check-In", note: "Checked in live via Little Roots Portal." }] : []),
+        ...(checkOutTime ? [{ time: checkOutTime, type: "Pickup Check-Out", note: "Checked out live." }] : []),
+        ...(Array.isArray(tpl.careTimeline) ? tpl.careTimeline : []),
+      ],
+      isLiveSupabase: true
+    });
+  }
+
+  let hydrateInFlight = false;
+  async function hydrateFromSupabase() {
+    if (!window.LR_STORE || !state.liveBackend || hydrateInFlight) return;
+    hydrateInFlight = true;
+    try {
+      const [children, enrollments, attendance, custodyAlerts, incidents, medications, photos] = await Promise.all([
+        window.LR_STORE.loadChildren(),
+        window.LR_STORE.loadEnrollments().catch(() => []),
+        window.LR_STORE.loadAttendance().catch(() => []),
+        window.LR_STORE.loadCustodyAlerts().catch(() => []),
+        window.LR_STORE.loadIncidents().catch(() => []),
+        window.LR_STORE.loadMedications().catch(() => []),
+        window.LR_STORE.loadPhotos().catch(() => []),
+      ]);
+
+      const attByChild = new Map();
+      for (const a of attendance) {
+        if (!attByChild.has(a.child_id)) attByChild.set(a.child_id, a);
+      }
+      const enrByChild = new Map();
+      for (const e of enrollments) {
+        if (!enrByChild.has(e.child_id)) enrByChild.set(e.child_id, e);
+      }
+
+      // Strictly populate ONLY rows permitted by Postgres RLS!
+      state.students = children.map((c) => mapSupabaseChildToStudent(c, attByChild.get(c.id), enrByChild.get(c.id)));
+      recomputeClassroomCounts();
+
+      // Ensure parentChildId points to a valid child belonging to this parent
+      if (state.role === "parent") {
+        const ids = state.students.map((s) => s.id);
+        if (state.currentUser) {
+          state.currentUser.childIds = ids;
+          state.currentUser.childId = ids[0] || null;
+        }
+        if (!ids.includes(state.parentChildId)) {
+          state.parentChildId = ids[0] || null;
+        }
+      }
+
+      // Map custody alerts, incidents, medications into state.compliance
+      if (!state.compliance) state.compliance = { byChild: {}, incidentLogs: [], medLogs: [], billing: {} };
+      for (const st of state.students) {
+        const comp = ensureChildCompliance(st);
+        const ca = custodyAlerts.find((x) => x.child_id === st.id);
+        if (ca) comp.custodyAlert = { active: !!ca.active, note: ca.note };
+      }
+      state.compliance.incidentLogs = incidents.map((i) => ({
+        id: i.id,
+        studentId: i.child_id,
+        classroomId: i.classroom_id,
+        type: i.incident_type,
+        severity: i.severity,
+        note: i.description,
+        action: i.action_taken,
+        time: formatShortTime(i.occurred_at) || "Today",
+        loggedBy: i.logged_by_name || "Staff",
+        parentSigned: !!i.parent_signed,
+        signedBy: i.parent_signature_name || "",
+        signedAt: i.parent_signed_at ? formatShortTime(i.parent_signed_at) : ""
+      }));
+      state.compliance.medLogs = medications.map((m) => ({
+        id: m.id,
+        studentId: m.child_id,
+        classroomId: m.classroom_id,
+        medName: m.medication_name,
+        dose: m.dosage,
+        schedule: m.schedule || "",
+        note: m.notes || "",
+        time: formatShortTime(m.administered_at) || "Today",
+        loggedBy: m.administered_by_name || "RN",
+        parentSigned: !!m.parent_signed,
+        signedBy: m.parent_signature_name || "",
+        signedAt: m.parent_signed_at ? formatShortTime(m.parent_signed_at) : ""
+      }));
+
+      // Map live photos from Supabase Storage
+      if (photos.length > 0) {
+        state.photos = photos.map((p) => ({
+          id: p.id,
+          sample: false,
+          src: p.signed_url || p.storage_path,
+          scope: p.is_group_photo ? "room" : "child",
+          childId: (p.tagged_child_ids && p.tagged_child_ids[0]) || null,
+          taggedChildIds: p.tagged_child_ids || [],
+          roomId: p.classroom_id || "C4",
+          tag: p.is_group_photo ? "Classroom Group" : "Learning Moment",
+          note: p.caption || "",
+          teacher: p.uploaded_by_name || "Teacher",
+          iso: p.created_at,
+          stamp: formatShortTime(p.created_at) || "Today"
+        }));
+      }
+
+      render();
+    } catch (err) {
+      console.error("Supabase hydrate error:", err);
+    } finally {
+      hydrateInFlight = false;
+    }
+  }
+
+  async function signInLive(email, password) {
+    if (!window.LR_STORE) {
+      state.loginError = "Live backend SDK failed to load. Refresh and try again.";
+      render();
+      return;
+    }
+    state.loginBusy = true;
+    state.loginError = "";
+    render();
+    try {
+      const { profile } = await window.LR_STORE.signIn(email, password);
+      if (!profile) throw new Error("Account profile not found.");
+      state.liveBackend = true;
+      state.signedIn = true;
+      state.role = profile.role;
+      state.currentUser = {
+        id: profile.id,
+        email: profile.email,
+        role: profile.role,
+        name: profile.full_name,
+        title: profile.title || profile.role,
+        classroomId: (profile.assignedClassrooms && profile.assignedClassrooms[0]) || "C4",
+        assignedClassrooms: profile.assignedClassrooms || [],
+        isFloater: !!profile.isFloater,
+        childIds: [],
+        childId: null,
+      };
+      if (profile.role === "teacher" && state.currentUser.classroomId) {
+        state.teacherRoomId = state.currentUser.classroomId;
+      }
+      state.loginBusy = false;
+      state.loginError = "";
+      await hydrateFromSupabase();
+      window.LR_STORE.subscribeLive(() => {
+        hydrateFromSupabase();
+      });
+      toast("Signed in live as " + profile.full_name);
+    } catch (err) {
+      const demoAcct = allAccounts().find((a) => a.email.toLowerCase() === String(email || "").toLowerCase() && a.pass === password);
+      if (demoAcct) {
+        state.loginBusy = false;
+        signInAs(demoAcct.email, false, password);
+        return;
+      }
+      state.loginBusy = false;
+      state.loginError = (err && err.message) ? err.message : "Sign-in failed. Check your email and password.";
+      render();
+    }
+  }
+
+  // Auto-restore persisted Supabase session on page load
+  (async function restoreLiveSession() {
+    if (!window.LR_STORE) return;
+    try {
+      const sess = await window.LR_STORE.getSession();
+      if (!sess) return;
+      const profile = await window.LR_STORE.getProfile();
+      if (!profile) return;
+      state.liveBackend = true;
+      state.signedIn = true;
+      state.role = profile.role;
+      state.currentUser = {
+        id: profile.id,
+        email: profile.email,
+        role: profile.role,
+        name: profile.full_name,
+        title: profile.title || profile.role,
+        classroomId: (profile.assignedClassrooms && profile.assignedClassrooms[0]) || "C4",
+        assignedClassrooms: profile.assignedClassrooms || [],
+        isFloater: !!profile.isFloater,
+        childIds: [],
+        childId: null,
+      };
+      if (profile.role === "teacher" && state.currentUser.classroomId) {
+        state.teacherRoomId = state.currentUser.classroomId;
+      }
+      await hydrateFromSupabase();
+      window.LR_STORE.subscribeLive(() => {
+        hydrateFromSupabase();
+      });
+    } catch (_) {}
+  })();
 
   // ==========================================================================
   // SVG DATA VISUALIZATIONS (KPI RINGS, SPARKLINES, 5-AXIS RADAR, TRAJECTORY)
@@ -2359,18 +3523,18 @@
 
           <div class="signin-hero-content" style="margin:24px 0">
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <span class="badge badge-aurora">Rooted Inside &amp; Out · Little Roots Portal</span>
+              <span class="badge badge-aurora">Rooted Inside &amp; Out · Early Learning OS</span>
               <span class="badge badge-neutral">TN-ELDS Aligned</span>
               <span class="badge badge-neutral">White-Label Ready</span>
             </div>
 
             <h1 class="signin-h1">
               More than a daycare.<br/>
-              <span class="grad-text">Warm daily care, visible growth.</span>
+              <span class="grad-text">Visible child intelligence.</span>
             </h1>
 
             <p class="signin-sub">
-              A calm, Today-first portal built for modern early learning academies. Check children in, share photo moments, print this week's sheets, and celebrate visible child progress—without teachers typing a single report.
+              The first paper-to-portal operating system built for modern early learning academies. Turn daily hands-on classroom work into real-time individual KPIs, 5-axis growth radars, and 2-minute home rituals—without teachers typing a single report.
             </p>
 
             <div class="mini-showcase-strip">
@@ -2420,7 +3584,7 @@
             <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">One-click interactive tour across all three live roles—Director, Lead Teacher, and Parent.</p>
           </div>
 
-          <div class="role-cards-stack">
+          ${state.showDemoTour ? `<div class="role-cards-stack">
             <!-- 1. Academy Director -->
             <button type="button" class="role-card" data-demo-login="director@littleroots.demo">
               <div class="role-card-top">
@@ -2486,7 +3650,7 @@
                 <button type="button" class="btn btn-ghost btn-xs" data-demo-login="david.brooks@family.demo" style="padding:3px 8px;height:auto">Or David Brooks (Leo · C3) →</button>
               </div>
             </div>
-          </div>
+          </div>` : ""}
 
           ${state.showBrandEditor ? `
             <div class="panel" style="padding:12px 14px">
@@ -2527,14 +3691,21 @@
             </div>
           ` : ""}
 
-          <form id="signin-form" style="display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
-            <div style="font-size:11px;font-weight:600;color:var(--text-muted)">Or sign in with credentials (password: <span class="mono">roots2026</span>)</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-              <input id="login-email" class="input" type="email" value="${esc(state.loginEmail)}" placeholder="Email" aria-label="Email address"/>
-              <input id="login-pass" class="input" type="password" value="${esc(state.loginPass)}" placeholder="Password" aria-label="Password"/>
+          <form id="signin-form" style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:var(--surface-2, #FFFFFF);border:1px solid var(--border)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="font-size:12px;font-weight:700;color:var(--text)">Account Sign In</div>
+              <span class="badge badge-sprout" style="font-size:10px">Encrypted · RLS Protected</span>
             </div>
-            ${state.loginError ? '<div style="font-size:12px;color:var(--danger);font-weight:600">' + esc(state.loginError) + '</div>' : ''}
-            <button type="submit" class="btn btn-primary" style="width:100%;min-height:44px">Sign In to Portal</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input id="login-email" class="input" type="email" value="${esc(state.loginEmail)}" placeholder="Email address" autocomplete="username" aria-label="Email address" required/>
+              <input id="login-pass" class="input" type="password" value="${esc(state.loginPass)}" placeholder="Password" autocomplete="current-password" aria-label="Password" required/>
+            </div>
+            ${state.loginError ? '<div style="font-size:12px;color:var(--danger);font-weight:600" role="alert">' + esc(state.loginError) + '</div>' : ''}
+            <button type="submit" id="btn-signin-submit" class="btn btn-primary" style="width:100%;min-height:44px" ${state.loginBusy ? 'disabled' : ''}>${state.loginBusy ? 'Signing In...' : 'Sign In to Portal'}</button>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
+              <button type="button" id="btn-toggle-demo-tour" class="btn btn-ghost btn-xs" style="min-height:36px">${state.showDemoTour ? 'Hide Demo Tour' : 'Launch Interactive Demo Tour →'}</button>
+              <a href="./privacy.html" style="font-size:12px;color:var(--text-muted);text-decoration:underline;font-weight:500">Family Privacy Policy (Draft)</a>
+            </div>
           </form>
 
           <div class="signin-enroll-cta">
@@ -2558,34 +3729,42 @@
     const isParent = isParentSession();
     let navItems = [];
     if (state.role === "admin") {
+      const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
       const pendCnt = pendingEnrollments().length;
-      const unreadMsg = totalUnreadMessages("admin");
+      const drillWarn = getDrillOverdueStatus().anyOverdue;
+      const adminUnread = unreadCountForViewer("admin", null);
+      const schedShort = findScheduleShortages(state.weeklySchedule || loadWeeklySchedule()).length;
       navItems = [
-        { id: "home",      label: "Home",                   alert: 0 },
-        { id: "rooms",     label: "Rooms & Attendance",     alert: 0 },
-        { id: "students",  label: "Students & Families",    alert: pendCnt },
-        { id: "messaging", label: "Messaging",              alert: unreadMsg },
-        { id: "learning",  label: "Learning & Curriculum",  alert: 0 },
-        { id: "billing",   label: "Billing",                alert: 0 },
-        { id: "reports",   label: "Reports & DHS",          alert: 0 }
+        { id: "command",     label: "Command Center",     badge: "5 Rooms" },
+        { id: "enrollments", label: "Enrollments",        badge: pendCnt > 0 ? pendCnt + " Pending" : "All Placed" },
+        { id: "ops",         label: "Operations & DHS",   badge: drillWarn ? "1 Overdue" : "TN Ready" },
+        { id: "staff",       label: "Staff & Ratios",     badge: schedShort > 0 ? schedShort + " Short" : "Covered" },
+        { id: "messages",    label: "Parent Messages",    badge: adminUnread > 0 ? adminUnread + " New" : "All Threads" },
+        { id: "billing",     label: "Tuition & Billing",  badge: "Private + Cert" },
+        { id: "worksheets",  label: "Curriculum Library", badge: liveTotal + " Live" },
+        { id: "kpis",        label: "Individual KPIs",    badge: enrolledStudents().length + " Kids" },
+        { id: "print",       label: "9AM Print Batch",    badge: "QR + Mini" },
+        { id: "outcomes",    label: "Outcomes & Export",  badge: state.researchObsCount }
       ];
     } else if (state.role === "teacher") {
-      const scansLeft = Math.max(0, D.pendingBatchScans.length - state.verifiedScanIds.length);
-      const unreadMsg = totalUnreadMessages("teacher");
+      const liveTotal = (D.curriculum && D.curriculum.totalLiveSheets) || 750;
+      const tUnread = unreadCountForViewer("teacher", state.teacherRoomId);
       navItems = [
-        { id: "room",     label: "My Room",             alert: 0 },
-        { id: "feed",     label: "Daily Feed",          alert: 0 },
-        { id: "messages", label: "Messages",            alert: unreadMsg },
-        { id: "plan",     label: "Lesson Plan & Scan",  alert: scansLeft },
-        { id: "students", label: "Students",            alert: 0 }
+        { id: "classroom",  label: "Classroom Cockpit",       badge: state.teacherRoomId },
+        { id: "messages",   label: "Parent Messages",         badge: tUnread > 0 ? tUnread + " New" : "2-Way" },
+        { id: "photos",     label: "Photo Moments",           badge: state.photos.length + " Shared" },
+        { id: "worksheets", label: "Curriculum & Worksheets", badge: liveTotal + " Live" },
+        { id: "kpis",       label: "Student KPIs",            badge: "Spotlight" },
+        { id: "scan",       label: "2:30 PM Batch Scan",      badge: (D.pendingBatchScans.length - state.verifiedScanIds.length) + " left" },
+        { id: "floater",    label: "Floater Mode",            badge: "All Rooms" }
       ];
     } else {
       navItems = [
-        { id: "feed",     label: "Feed",              alert: 0 },
-        { id: "messages", label: "Messages",          alert: 0 },
-        { id: "growth",   label: "Learning & Growth", alert: 0 },
-        { id: "billing",  label: "Billing",           alert: 0 },
-        { id: "family",   label: "Family & Pickup",   alert: 0 }
+        { id: "overview",  label: "Growth Intelligence", badge: "Live" },
+        { id: "keepsakes", label: "Then vs. Now",        badge: "Wk 1→6" },
+        { id: "care",      label: "Care & Messages",     badge: "Today" },
+        { id: "billing",   label: "Tuition & Billing",   badge: "Autopay" },
+        { id: "privacy",   label: "Privacy & Consent",   badge: "Protected" }
       ];
     }
 
@@ -2604,11 +3783,11 @@
         </div>
 
         <div class="sidebar-section">
-          <div class="sidebar-label">${state.role === "admin" ? "Director" : state.role === "teacher" ? "Teacher · " + state.teacherRoomId : "Family Portal"}</div>
+          <div class="sidebar-label">${state.role === "admin" ? "Director OS" : state.role === "teacher" ? "Educator Cockpit" : "Family Portal"}</div>
           ${navItems.map((it) => `
             <button type="button" class="nav-item ${activeId===it.id?'active':''}" data-nav-tab="${it.id}">
               <span class="nav-item-left"><span class="nav-dot"></span><span>${esc(it.label)}</span></span>
-              ${it.alert > 0 ? '<span class="nav-badge-alert" title="' + it.alert + ' unread or needs action">' + it.alert + '</span>' : ''}
+              <span class="mono" style="font-size:10.5px;color:var(--text-muted)">${esc(it.badge)}</span>
             </button>
           `).join("")}
         </div>
@@ -2618,8 +3797,8 @@
             <div class="sidebar-label">Quick Room Jump</div>
             <div class="sidebar-rooms">
               ${state.classrooms.map((c) => {
-                const isAct = (state.role === "teacher" && state.teacherRoomId === c.id) || (state.role === "admin" && (state.adminRoomView === c.id || (state.adminTab === "rooms" && state.adminRoomBoardId === c.id)));
-                return `<button type="button" class="room-chip ${isAct?'active':''}" data-quick-room="${c.id}" title="${esc(c.name)}">${c.id}</button>`;
+                const isAct = (state.role === "teacher" && state.teacherRoomId === c.id) || (state.role === "admin" && state.adminRoomView === c.id);
+                return `<button type="button" class="room-chip ${isAct?'active':''}" data-quick-room="${c.id}">${c.id}</button>`;
               }).join("")}
             </div>
           </div>
@@ -2645,9 +3824,9 @@
         <div class="sidebar-footer">
           ${!isParent ? `
             <div>
-              <div class="sidebar-label" style="padding-left:2px">View As</div>
+              <div class="sidebar-label" style="padding-left:2px">Switch Workspace Role</div>
               <div class="segmented" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-                <button type="button" class="seg-btn ${state.role==='admin'?'active':''}" data-role="admin">Director</button>
+                <button type="button" class="seg-btn ${state.role==='admin'?'active':''}" data-role="admin">Admin</button>
                 <button type="button" class="seg-btn ${state.role==='teacher'?'active':''}" data-role="teacher">Teacher</button>
                 <button type="button" class="seg-btn ${state.role==='parent'?'active':''}" data-role="parent">Parent</button>
               </div>
@@ -2658,7 +3837,7 @@
             <div class="user-avatar-initial">${esc((state.currentUser ? state.currentUser.name : "LR").split(" ").map((w)=>w[0]).join("").slice(0,2))}</div>
             <div style="min-width:0;flex:1">
               <div style="font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? state.currentUser.name : "User")}</div>
-              <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? (state.currentUser.role === "admin" ? "Director" : state.currentUser.role === "teacher" ? "Teacher" : "Family") : "")}</div>
+              <div style="font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(state.currentUser ? state.currentUser.role.toUpperCase() : "")}</div>
             </div>
             <button type="button" class="btn btn-ghost btn-xs" id="btn-sign-out" title="Sign Out">Exit</button>
           </div>
@@ -2669,37 +3848,9 @@
 
   function renderTopbar() {
     const isParent = isParentSession();
-    const tRoom = getClassroom(state.teacherRoomId);
-    const adminLabels = {
-      home: "Home",
-      rooms: "Rooms & Attendance",
-      students: "Students & Families",
-      messaging: "Messaging",
-      learning: "Learning & Curriculum",
-      billing: "Billing",
-      reports: "Reports & DHS"
-    };
-    const teacherLabels = {
-      room: "My Room · " + state.teacherRoomId + (tRoom ? " " + tRoom.name : ""),
-      feed: "Daily Feed · " + state.teacherRoomId,
-      messages: "Messages · " + state.teacherRoomId,
-      plan: "Lesson Plan & Scan",
-      students: "Students · " + state.teacherRoomId
-    };
-    const parentLabels = {
-      feed: "Daily Feed",
-      messages: "Messages",
-      growth: "Learning & Growth",
-      billing: "Billing",
-      family: "Family & Pickup"
-    };
+    const roleTitle = state.role === "admin" ? (state.adminRoomView ? "Director Command / Live Classroom View · " + state.adminRoomView : "Director Command") : state.role === "teacher" ? "Educator Cockpit · " + state.teacherRoomId : "Family Growth Intelligence";
 
-    const roleTitle = state.role === "admin"
-      ? (state.adminRoomView ? "Room " + state.adminRoomView : (adminLabels[state.adminTab] || "Home"))
-      : state.role === "teacher"
-      ? (teacherLabels[state.teacherTab] || "My Room")
-      : (parentLabels[state.parentTab] || "Feed");
-
+    // Instant student search hits (strictly scoped to own children for Parent!)
     const q = state.globalSearch.trim().toLowerCase();
     const searchable = isParent ? allowedParentChildIds().map(getStudent).filter(Boolean) : enrolledStudents();
     const hits = q ? searchable.filter((s) => s.name.toLowerCase().includes(q) || String(s.classroomId || "").toLowerCase().includes(q)).slice(0, 6) : [];
@@ -2717,7 +3868,7 @@
 
         <div class="topbar-search-wrap">
           <span class="topbar-search-icon">⌕</span>
-          <input id="global-search-input" class="topbar-search" type="search" value="${esc(state.globalSearch)}" placeholder="${isParent ? 'Search your child...' : 'Search students, families, or rooms...'}" aria-label="Search students"/>
+          <input id="global-search-input" class="topbar-search" type="search" value="${esc(state.globalSearch)}" placeholder="${isParent ? 'Search your child...' : 'Jump to any student KPI profile...'}" aria-label="Search students"/>
           ${hits.length ? `
             <div class="search-dropdown">
               ${hits.map((s) => `
@@ -2725,7 +3876,7 @@
                   ${miniAvatar(s.avatar, s.name, "sz-44")}
                   <div style="flex:1;min-width:0">
                     <div style="font-weight:700;font-size:12.5px">${esc(s.name)}</div>
-                    <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · ${esc(s.age)} · ${esc(s.lastCare)}</div>
+                    <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · Mastery ${s.kpi.masteryIndex}% (${s.kpi.masteryDelta})</div>
                   </div>
                   ${readinessBadge(s.kpi.readiness)}
                 </button>
@@ -2736,37 +3887,44 @@
 
         <div class="topbar-right">
           ${state.role === "admin" && !isParent ? `
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-open-kiosk">Check-In Kiosk</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-topbar-audit">DHS Audit</button>
+            <button type="button" class="btn-coral" data-open-emergency-modal="weather" style="min-height:38px;padding:7px 12px;font-size:12px">⚠ Notify All Parents</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-open-emergency-roster="C4" style="min-height:38px">Emergency Roster</button>
+            <button type="button" class="btn-audit-quick" id="btn-topbar-audit">Licensing Audit Export</button>
           ` : ""}
           ${state.role === "teacher" && !isParent ? `
-            <button type="button" class="btn-rn-quick" id="btn-topbar-rn" data-open-rn-modal="${state.teacherRoomId}">+ Incident / Med</button>
-            <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Share Photo">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
-              <span>Share Photo</span>
+            ${(() => {
+              const tc = (state.staffTimecards || loadStaffTimecards()).find((x) => x.id === "st-claire") || { id: "st-claire", status: "in" };
+              return '<button type="button" class="btn ' + (tc.status === 'in' ? 'btn-secondary' : 'btn-primary') + ' btn-xs" data-toggle-staff-clock="st-claire" style="min-height:38px">' + (tc.status === 'in' ? '● Clocked In · Out' : 'Clock In') + '</button>';
+            })()}
+            <button type="button" class="btn btn-ghost btn-xs" data-open-emergency-roster="${state.teacherRoomId}" style="min-height:38px">Emergency Roster</button>
+            <button type="button" class="btn-rn-quick" id="btn-topbar-rn" data-open-rn-modal="${state.teacherRoomId}">+ Log Incident / Med</button>
+            <button type="button" class="btn topbar-photo-btn" id="btn-topbar-photo" aria-label="Upload Photo">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>
+              <span>Upload Photo</span>
             </button>
           ` : ""}
           ${state.role === "parent" ? `
-            <button type="button" class="btn-sprout" id="btn-topbar-enroll" data-open-enroll="parent" style="padding:8px 14px;font-size:12.5px">+ Enroll Child</button>
+            <button type="button" class="btn-sprout" id="btn-topbar-enroll" data-open-enroll="parent" style="padding:8px 14px;font-size:12.5px">+ Enroll a Student</button>
           ` : ""}
+          <span class="live-pulse"><span class="pulse-dot"></span>${state.offlineMode ? "Offline Queue (" + state.offlineQueue.length + ")" : "Live · Synced"}</span>
           <div class="segmented" role="group" aria-label="Theme Switcher">
             ${THEME_ORDER.map((t) => `
-              <button type="button" class="seg-btn ${state.theme===t?'active':''}" data-theme-set="${t}" title="${THEME_NAMES[t]}">${t==="obsidian"?"Dark":t==="frost"?"Light":"Forest"}</button>
+              <button type="button" class="seg-btn ${state.theme===t?'active':''}" data-theme-set="${t}" title="${THEME_NAMES[t]}">${t==="obsidian"?"Obsidian":t==="frost"?"Frost":"Emerald"}</button>
             `).join("")}
           </div>
           ${!isParent ? `
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-brand-ribbon" title="Customize school branding">Brand ✎</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-brand-ribbon">White-Label ✎</button>
           ` : ""}
         </div>
       </header>
 
       ${!isParent && state.showBrandEditor ? `
         <div class="brand-ribbon">
-          <span class="kicker">School Branding</span>
+          <span class="kicker">White-Label Live Skin</span>
           <button type="button" class="btn ${state.brandMode==='littleroots'?'btn-primary':'btn-secondary'} btn-xs" data-brand="littleroots">Little Roots</button>
           <button type="button" class="btn ${state.brandMode==='oakridge'?'btn-primary':'btn-secondary'} btn-xs" data-brand="oakridge">Oakridge</button>
           <button type="button" class="btn ${state.brandMode==='custom'?'btn-primary':'btn-secondary'} btn-xs" data-brand="custom">Custom</button>
-          <input id="custom-brand-input" class="input" style="height:32px;width:210px" value="${esc(state.customBrandName)}" placeholder="School name..." aria-label="Custom brand name"/>
+          <input id="custom-brand-input" class="input" style="height:32px;width:210px" value="${esc(state.customBrandName)}" placeholder="Prospect school name..." aria-label="Custom brand name"/>
           <div style="display:flex;gap:6px">
             ${D.customSwatches.map((sw) => `<button type="button" class="swatch ${state.customBrandAccent===sw.hex?'active':''}" style="background:${sw.hex}" data-swatch="${sw.hex}" aria-label="${sw.name}"></button>`).join("")}
           </div>
@@ -2793,140 +3951,107 @@
       return b.kpi.masteryIndex - a.kpi.masteryIndex;
     });
 
-    const isTable = state.studentDirView === "table";
-
     return `
       <div class="panel">
         <div class="panel-head">
           <div>
-            <div class="kicker">${showRoomFilter ? "Classrooms &amp; Kids" : "My Students"}</div>
-            <div class="panel-title">Student Progress Directory (${rows.length})</div>
-            <div class="panel-sub">Tap any child to open their full progress profile, notes, and growth radar</div>
+            <div class="kicker">Individual Student Telemetry</div>
+            <div class="panel-title">Child KPI Directory &amp; Readiness Matrix</div>
+            <div class="panel-sub">Click any student row to open their full 5-Axis Radar &amp; Individual KPI Spotlight Drawer</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             ${showRoomFilter ? `
               <div class="segmented">
                 ${["ALL", "C1", "C2", "C3", "C4", "C5"].map((rm) => `
-                  <button type="button" class="seg-btn ${state.kpiRoomFilter===rm?'active':''}" data-kpi-room="${rm}">${rm === "ALL" ? "All Rooms" : rm}</button>
+                  <button type="button" class="seg-btn ${state.kpiRoomFilter===rm?'active':''}" data-kpi-room="${rm}">${rm}</button>
                 `).join("")}
               </div>
             ` : ""}
             <select class="select" id="kpi-sort-select" style="height:34px;font-size:12px" aria-label="Sort students">
-              <option value="mastery" ${state.kpiSortBy==="mastery"?"selected":""}>Sort: Overall Progress</option>
-              <option value="velocity" ${state.kpiSortBy==="velocity"?"selected":""}>Sort: Recent Growth</option>
-              <option value="attendance" ${state.kpiSortBy==="attendance"?"selected":""}>Sort: Attendance</option>
+              <option value="mastery" ${state.kpiSortBy==="mastery"?"selected":""}>Sort: Mastery Index</option>
+              <option value="velocity" ${state.kpiSortBy==="velocity"?"selected":""}>Sort: Growth Velocity</option>
+              <option value="attendance" ${state.kpiSortBy==="attendance"?"selected":""}>Sort: Attendance %</option>
               <option value="readiness" ${state.kpiSortBy==="readiness"?"selected":""}>Sort: Readiness</option>
             </select>
-            <div class="segmented" role="group" aria-label="Directory view">
-              <button type="button" class="seg-btn ${!isTable?'active':''}" data-dir-view="cards">Cards</button>
-              <button type="button" class="seg-btn ${isTable?'active':''}" data-dir-view="table">Table</button>
-            </div>
           </div>
         </div>
 
-        ${!isTable ? `
-          <div class="student-cards-grid">
-            ${rows.map((s) => {
-              const k = s.kpi;
-              return `
-                <button type="button" class="student-card" data-open-spotlight="${s.id}">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%">
-                    <div style="display:flex;align-items:center;gap:12px;min-width:0">
-                      ${miniAvatar(s.avatar, s.name, "sz-52")}
-                      <div style="min-width:0">
-                        <div style="font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name)}</div>
-                        <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${s.classroomId} · ${esc(s.age)}</div>
+        <div class="table-wrap">
+          <table class="data-table kpi-dir-table">
+            <thead>
+              <tr>
+                <th>Student (3D Mini)</th>
+                <th>Mastery Index</th>
+                <th>4-Domain Micro-Profile</th>
+                <th>6-Wk Velocity</th>
+                <th>Domain Balance</th>
+                <th>QR Streak</th>
+                <th>Attendance</th>
+                <th>Home Nights</th>
+                <th>Readiness</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((s) => {
+                const k = s.kpi;
+                return `
+                  <tr class="clickable" data-open-spotlight="${s.id}">
+                    <td>
+                      <div style="display:flex;align-items:center;gap:11px">
+                        ${miniAvatar(s.avatar, s.name, "sz-44")}
+                        <div>
+                          <div style="font-weight:700;color:var(--text)">${esc(s.name)}</div>
+                          <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · ${esc(s.age)}</div>
+                        </div>
                       </div>
-                    </div>
-                    ${renderKpiRing(k.masteryIndex, 46)}
-                  </div>
-
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
-                    ${readinessBadge(k.readiness)}
-                    <span style="font-size:12px;font-weight:600;color:var(--ok)">${esc(k.masteryDelta)} this month</span>
-                  </div>
-
-                  <div class="student-card-stats" style="width:100%">
-                    <div>
-                      <div class="student-stat-lbl">Attendance</div>
-                      <div class="student-stat-val">${k.attendance}%</div>
-                    </div>
-                    <div>
-                      <div class="student-stat-lbl">Streak</div>
-                      <div class="student-stat-val">${k.qrStreak} days</div>
-                    </div>
-                    <div>
-                      <div class="student-stat-lbl">Home Nights</div>
-                      <div class="student-stat-val">${k.homeEngagement}/5</div>
-                    </div>
-                  </div>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        ` : `
-          <div class="table-wrap">
-            <table class="data-table kpi-dir-table">
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Overall Progress</th>
-                  <th>4 Learning Areas</th>
-                  <th>Recent Growth</th>
-                  <th>Attendance</th>
-                  <th>Readiness</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rows.map((s) => {
-                  const k = s.kpi;
-                  return `
-                    <tr class="clickable" data-open-spotlight="${s.id}">
-                      <td>
-                        <div style="display:flex;align-items:center;gap:11px">
-                          ${miniAvatar(s.avatar, s.name, "sz-44")}
-                          <div>
-                            <div style="font-weight:700;color:var(--text)">${esc(s.name)}</div>
-                            <div style="font-size:11px;color:var(--text-muted)">${s.classroomId} · ${esc(s.age)}</div>
+                    </td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:9px">
+                        ${renderKpiRing(k.masteryIndex, 46)}
+                        <div>
+                          <div class="mono" style="font-size:11.5px;font-weight:700;color:var(--ok)">${esc(k.masteryDelta)}</div>
+                          <div style="font-size:10px;color:var(--text-muted)">30-day</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="micro-bars">
+                        ${[
+                          { l: "LIT", v: k.domains.literacy.pct, c: "#10F5A0" },
+                          { l: "MTH", v: k.domains.math.pct,     c: "#06B6D4" },
+                          { l: "MOT", v: k.domains.motor.pct,    c: "#D97706" },
+                          { l: "SEL", v: k.domains.sensory.pct,  c: "#F59E0B" }
+                        ].map((b) => `
+                          <div class="micro-bar-col">
+                            <div class="micro-bar-track"><div class="micro-bar-fill" style="width:${b.v}%;background:${b.c}"></div></div>
+                            <span class="micro-bar-lbl">${b.l} ${b.v}</span>
                           </div>
-                        </div>
-                      </td>
-                      <td>
-                        <div style="display:flex;align-items:center;gap:9px">
-                          ${renderKpiRing(k.masteryIndex, 42)}
-                          <span class="mono" style="font-size:11.5px;font-weight:700;color:var(--ok)">${esc(k.masteryDelta)}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <div class="micro-bars">
-                          ${[
-                            { l: "LIT", v: k.domains.literacy.pct, c: "#059669" },
-                            { l: "MTH", v: k.domains.math.pct,     c: "#0D9488" },
-                            { l: "MOT", v: k.domains.motor.pct,    c: "#D97706" },
-                            { l: "SEL", v: k.domains.sensory.pct,  c: "#F59E0B" }
-                          ].map((b) => `
-                            <div class="micro-bar-col">
-                              <div class="micro-bar-track"><div class="micro-bar-fill" style="width:${b.v}%;background:${b.c}"></div></div>
-                              <span class="micro-bar-lbl">${b.l} ${b.v}</span>
-                            </div>
-                          `).join("")}
-                        </div>
-                      </td>
-                      <td>
-                        <div style="display:flex;align-items:center;gap:8px">
-                          ${renderSparkline(k.velocitySeries, k.readiness === "Targeted Support" ? "#D97706" : "#059669", 68, 22)}
-                          <span class="mono" style="font-size:11px;font-weight:600">${esc(k.velocity)}</span>
-                        </div>
-                      </td>
-                      <td class="mono" style="font-weight:700">${k.attendance}%</td>
-                      <td>${readinessBadge(k.readiness)}</td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>
-        `}
+                        `).join("")}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:8px">
+                        ${renderSparkline(k.velocitySeries, k.readiness === "Targeted Support" ? "#F59E0B" : "#10F5A0", 72, 24)}
+                        <span class="mono" style="font-size:11px;font-weight:600">${esc(k.velocity)}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="mono" style="font-weight:700;font-size:12px">${k.domainBalance}/100</div>
+                      <div style="font-size:10.5px;color:var(--text-muted)">${esc(k.domainBalanceLabel)}</div>
+                    </td>
+                    <td>
+                      <div class="mono" style="font-weight:700">${k.qrStreak}d</div>
+                      <div style="font-size:10.5px;color:var(--text-muted)">${k.qrCompletion}% done</div>
+                    </td>
+                    <td class="mono" style="font-weight:700">${k.attendance}%</td>
+                    <td class="mono" style="font-weight:700">${k.homeEngagement}/5</td>
+                    <td>${readinessBadge(k.readiness)}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -2939,44 +4064,72 @@
     if (state.adminRoomView) return renderAdminRoomView(state.adminRoomView);
     const totalPresent = state.classrooms.reduce((a, c) => a + c.presentCount, 0);
     const totalCap = state.classrooms.reduce((a, c) => a + (c.tnRatioMax || c.maxRatio || 10) * c.staffCount, 0);
-    const totalStaff = state.classrooms.reduce((a, c) => a + c.staffCount, 0);
     const openSeats = Math.max(0, totalCap - totalPresent);
-    const activeStudents = enrolledStudents();
-    const totalAbsent = Math.max(0, activeStudents.length - activeStudents.filter((s) => s.checkedIn && !s.checkedOut).length);
     const revenueHeadroom = openSeats * D.orgMetrics.monthlyTuitionPerSeat;
-    const watchlist = activeStudents.filter((s) => s.kpi.readiness === "Targeted Support");
-    const firstName = state.currentUser ? state.currentUser.name.split(" ")[0] : "Director";
 
     const executiveStrip = `
       <div class="grid-4">
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="students" style="cursor:pointer">
-          <div class="kpi-top"><span class="kpi-label">Family Retention</span><span class="badge badge-ok">${D.orgMetrics.retentionDelta}</span></div>
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="kpis" style="cursor:pointer" title="View Individual KPIs">
+          <div class="kpi-top">
+            <span class="kpi-label">Family Retention Health</span>
+            <span class="badge badge-ok">${D.orgMetrics.retentionDelta}</span>
+          </div>
           <div class="kpi-val">${D.orgMetrics.retentionHealthPct}%</div>
-          <div class="kpi-foot"><span>Healthy · ${D.orgMetrics.retentionWatchlistCount} Check-ins</span>${renderSparkline([88, 90, 91, 93, 95, 96], "#059669", 64, 20)}</div>
+          <div class="kpi-foot">
+            <span>Healthy · ${D.orgMetrics.retentionWatchlistCount} Watchlist</span>
+            ${renderSparkline([88, 90, 91, 93, 95, 96], "#10F5A0", 64, 20)}
+          </div>
         </div>
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="reports" style="cursor:pointer">
-          <div class="kpi-top"><span class="kpi-label">Open-Seat Headroom</span><span class="badge badge-info">${openSeats} DHS Seats</span></div>
+
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="ops" style="cursor:pointer" title="View Operations & DHS Ratios">
+          <div class="kpi-top">
+            <span class="kpi-label">Open-Seat Revenue Headroom</span>
+            <span class="badge badge-info">${openSeats} DHS Seats</span>
+          </div>
           <div class="kpi-val">$${revenueHeadroom.toLocaleString()}<span style="font-size:13px;color:var(--text-muted);font-weight:500">/mo</span></div>
-          <div class="kpi-foot"><span>Live TN DHS capacity headroom</span></div>
+          <div class="kpi-foot">
+            <span>Live TN DHS capacity headroom</span>
+          </div>
         </div>
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="print" style="cursor:pointer">
-          <div class="kpi-top"><span class="kpi-label">Weekly Rhythm</span><span class="badge badge-ok">${D.orgMetrics.curriculumFidelityDelta}</span></div>
+
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="print" style="cursor:pointer" title="View 9AM Print Batch">
+          <div class="kpi-top">
+            <span class="kpi-label">Curriculum Fidelity</span>
+            <span class="badge badge-ok">${D.orgMetrics.curriculumFidelityDelta}</span>
+          </div>
           <div class="kpi-val">${D.orgMetrics.curriculumFidelityPct}%</div>
-          <div class="kpi-foot"><span>5/5 rooms on Week 1 pace</span>${renderSparkline([84, 86, 89, 90, 92, 94], "#0D9488", 64, 20)}</div>
+          <div class="kpi-foot">
+            <span>5/5 rooms on Week 1 pace</span>
+            ${renderSparkline([84, 86, 89, 90, 92, 94], "#06B6D4", 64, 20)}
+          </div>
         </div>
-        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="outcomes" style="cursor:pointer">
-          <div class="kpi-top"><span class="kpi-label">Verified Outcomes</span><span class="badge badge-aurora">Zero PII</span></div>
+
+        <div class="kpi-tile" role="button" tabindex="0" data-nav-tab="outcomes" style="cursor:pointer" title="View Outcomes & Export">
+          <div class="kpi-top">
+            <span class="kpi-label">Verified Outcomes</span>
+            <span class="badge badge-aurora">Zero PII</span>
+          </div>
           <div class="kpi-val">${state.researchObsCount.toLocaleString()}</div>
-          <div class="kpi-foot"><span>QR-verified developmental rows</span></div>
+          <div class="kpi-foot">
+            <span>Live QR-verified research rows</span>
+          </div>
         </div>
       </div>
     `;
 
-    function renderAdminPrintTool() {
+    if (state.adminTab === "worksheets") {
+      return renderWorksheetsHub("admin");
+    }
+
+    if (state.adminTab === "kpis") {
+      return executiveStrip + renderTelemetryTable(state.students, true);
+    }
+
+    if (state.adminTab === "print") {
       const n = state.printStudentsCount;
       const inkAnnual = Math.round(n * 4.9);
       const laserAnnual = Math.round(n * 48.6);
-      return `
+      return executiveStrip + `
         <div class="grid-12">
           <div class="panel span-7">
             <div class="panel-head">
@@ -3045,10 +4198,25 @@
       `;
     }
 
+    if (state.adminTab === "billing") {
+      return renderAdminBillingTab(executiveStrip);
+    }
 
-    function renderAdminOpsTool() {
+    if (state.adminTab === "staff") {
+      return renderAdminStaffTab(executiveStrip);
+    }
+
+    if (state.adminTab === "messages") {
+      return executiveStrip + renderStaffMessagingWorkspace("admin");
+    }
+
+    if (state.adminTab === "ops") {
+      return renderDirectorComplianceHub(executiveStrip);
+    }
+
+    if (false && state.adminTab === "ops-legacy") {
       const roiMonthly = Math.round(state.roiStudentsCount * 38);
-      return `
+      return executiveStrip + `
         <div class="grid-12">
           <div class="panel span-6">
             <div class="panel-head">
@@ -3100,9 +4268,8 @@
       `;
     }
 
-
-    function renderAdminOutcomesTool() {
-      return `
+    if (state.adminTab === "outcomes") {
+      return executiveStrip + `
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -3147,7 +4314,6 @@
         </div>
       `;
     }
-
 
     const pendingList = pendingEnrollments();
     const renderPendingPanel = (alwaysShow) => {
@@ -3204,8 +4370,7 @@
       `;
     };
 
-
-    function renderAdminEnrollmentsSub() {
+    if (state.adminTab === "enrollments") {
       const customPlaced = enrolledStudents().filter((s) => s.isCustomEnrollment);
       return executiveStrip + renderPendingPanel(true) + `
         <section class="panel">
@@ -3243,272 +4408,81 @@
       `;
     }
 
-
-
-
-
-    // Tab 2: Rooms & Attendance (Live Attendance Board + Kiosk Check-In)
-    if (state.adminTab === "rooms") {
-      const rm = getClassroom(state.adminRoomBoardId) || state.classrooms[3];
-      const rmKids = activeStudents.filter((s) => s.classroomId === rm.id);
-      const cap = (rm.tnRatioMax || rm.maxRatio || 10) * rm.staffCount;
-      return `
-        <section class="today-hero">
-          <div>
-            <div class="today-eyebrow">Rooms &amp; Attendance · ${esc(formatTodayLabel())}</div>
-            <h1 class="today-title">${rm.id} · ${esc(rm.name)}</h1>
-            <div class="today-sub">${rm.presentCount} of ${cap} checked in · ${rm.staffCount} staff on floor · ✓ Within TN DHS ratio</div>
-          </div>
-          <div class="today-actions">
-            <button type="button" class="btn btn-primary" id="btn-rooms-kiosk">📱 Check-In Kiosk</button>
-            <button type="button" class="btn btn-secondary" data-quick-room="${rm.id}">Full Room View →</button>
-          </div>
-        </section>
-
-        <div class="subnav-bar">
-          <div class="subnav-pills" role="tablist" aria-label="Select room">
-            ${state.classrooms.map((c) => {
-              const cCap = (c.tnRatioMax || 10) * c.staffCount;
-              return `<button type="button" class="subnav-pill ${c.id===rm.id?'active':''}" data-admin-room-board="${c.id}">${c.id} · ${esc(c.name.split("·").pop().trim())} (${c.presentCount}/${cCap})</button>`;
-            }).join("")}
-          </div>
-          <span class="badge badge-ok">✓ TN DHS Ratio Compliant</span>
-        </div>
-
-        <section class="panel">
+    // Default Admin Command Center: Executive Strip + Pending Enrollments + Ratios & Watchlist + Live Individual KPI Directory
+    const activeStudents = enrolledStudents();
+    const watchlist = activeStudents.filter((s) => s.kpi.readiness === "Targeted Support");
+    return executiveStrip + renderPendingPanel(false) + `
+      <div class="grid-12">
+        <div class="panel span-8">
           <div class="panel-head">
             <div>
-              <div class="kicker">Live Attendance Board</div>
-              <div class="panel-title">${rm.id} Roster (${rmKids.length} children)</div>
-              <div class="panel-sub">Tap Check In / Check Out — updates ratios, Parent Feed, and Daily Reports immediately.</div>
+              <div class="kicker">Live Tennessee DHS Ratio Monitor</div>
+              <div class="panel-title">All 5 Classrooms · Real-Time Staffing &amp; Headroom</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="badge badge-ok">5/5 Rooms Compliant</span>
+              <button type="button" class="btn-audit-quick" data-open-licensing-audit style="min-height:44px">Licensing Audit Export</button>
+              ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo</button>' : ''}
             </div>
           </div>
-          <div class="grid-2">
-            ${rmKids.map((s) => `
-              <div class="roster-card-clean">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                  <button type="button" data-open-spotlight="${s.id}" style="display:flex;align-items:center;gap:11px;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left">
-                    ${miniAvatar(s.avatar, s.name, "sz-44")}
-                    <div>
-                      <div style="font-weight:700;font-size:14.5px;color:var(--text)">${esc(s.name)}</div>
-                      <div style="font-size:11.5px;color:var(--text-muted)">${esc(s.age)} · ${esc(s.parentName || "Family")}</div>
-                    </div>
-                  </button>
-                  ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : '<button type="button" class="btn btn-ghost btn-xs" data-open-spotlight="' + s.id + '">Profile →</button>'}
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Room</th><th>Ages</th><th>Present / Cap</th><th>Enrolled</th><th>Staff</th><th>Status</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                ${state.classrooms.map((c) => {
+                  const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
+                  const atLimit = c.presentCount >= cap;
+                  return `
+                    <tr>
+                      <td><strong>${c.id}</strong> · ${esc(c.name)}</td>
+                      <td style="color:var(--text-muted)">${esc((c.ageLabel || c.ageBand || ''))}</td>
+                      <td class="mono"><strong>${c.presentCount}</strong> / ${cap}</td>
+                      <td class="mono">${c.enrolledCount}</td>
+                      <td class="mono">${c.staffCount} adult${c.staffCount>1?'s':''}</td>
+                      <td>${atLimit ? '<span class="badge badge-warn">At Limit</span>' : '<span class="badge badge-ok">' + (cap - c.presentCount) + ' Open</span>'}</td>
+                      <td style="display:flex;gap:6px;flex-wrap:wrap">
+                        <button type="button" class="btn btn-ghost btn-xs" data-quick-room="${c.id}">View Room →</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel panel-glow span-4">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Early-Support Watchlist</div>
+              <div class="panel-title">Targeted Support (${watchlist.length})</div>
+              <div class="panel-sub">Staff only · Click any child for 5-Axis Radar</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            ${watchlist.map((s) => `
+              <button type="button" class="demo-card" data-open-spotlight="${s.id}" style="padding:10px 12px">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  ${miniAvatar(s.avatar, s.name, "sz-44")}
+                  <div style="min-width:0">
+                    <div style="font-weight:700;font-size:12.5px">${esc(s.name)} <span style="color:var(--text-muted);font-weight:500">(${s.classroomId})</span></div>
+                    <div style="font-size:11px;color:var(--warn)">${esc(s.kpi.domainBalanceLabel)} · Mastery ${s.kpi.masteryIndex}%</div>
+                  </div>
                 </div>
-                ${renderAttendanceBar(s)}
-              </div>
+                <span class="mono" style="font-size:11px;color:var(--accent-text)">Inspect →</span>
+              </button>
             `).join("")}
           </div>
-        </section>
-      `;
-    }
+        </div>
+      </div>
 
-    // Tab 3: Students & Families (Roster | Enrollments & Waitlist)
-    if (state.adminTab === "students") {
-      const sub = state.adminStudentsSub || "roster";
-      return `
-        <div class="subnav-bar">
-          <div>
-            <h1 class="today-title" style="font-size:23px">Students &amp; Families</h1>
-            <div class="today-sub" style="margin-top:3px">Student profiles, allergies, parent contacts, and incoming enrollments.</div>
-          </div>
-          <div class="subnav-pills" role="tablist">
-            <button type="button" class="subnav-pill ${sub==='roster'?'active':''}" data-admin-students-sub="roster">Student Roster (${activeStudents.length})</button>
-            <button type="button" class="subnav-pill ${sub==='enrollments'?'active':''}" data-admin-students-sub="enrollments">
-              Enrollments &amp; Waitlist ${pendingList.length > 0 ? '<span class="nav-badge-alert">' + pendingList.length + '</span>' : ''}
-            </button>
-          </div>
-        </div>
-      ` + (sub === "enrollments" ? renderAdminEnrollmentsSub() : renderTelemetryTable(activeStudents, true));
-    }
-
-    // Tab 4: Messaging (2-Way Parent & Staff Messaging + Broadcast Announcements)
-    if (state.adminTab === "messaging") {
-      return renderMessagingHub("admin");
-    }
-
-    // Tab 5: Learning & Curriculum (This Week's Plan | 750-Sheet Library | 9AM Print Batch)
-    if (state.adminTab === "learning") {
-      const sub = state.adminLearningSub || "week";
-      const cur = D.curriculum || { totalLiveSheets: 750, weeks: [] };
-      const wkObj = (cur.weeks || []).find((w) => w.week === 1) || { week: 1, theme: "Seeds & Sprouts", emoji: "🌱" };
-      const weekPreview = ["C1", "C2", "C3", "C4", "C5"].map((rid) => getWorksheetMeta(1, rid, 1, "literacy"));
-      const subBar = `
-        <div class="subnav-bar">
-          <div>
-            <h1 class="today-title" style="font-size:23px">Learning &amp; Curriculum</h1>
-            <div class="today-sub" style="margin-top:3px">This week's lesson plan, full 750-sheet library, and morning print batch.</div>
-          </div>
-          <div class="subnav-pills" role="tablist">
-            <button type="button" class="subnav-pill ${sub==='week'?'active':''}" data-admin-learning-sub="week">This Week's Plan</button>
-            <button type="button" class="subnav-pill ${sub==='library'?'active':''}" data-admin-learning-sub="library">750-Sheet Library</button>
-            <button type="button" class="subnav-pill ${sub==='print'?'active':''}" data-admin-learning-sub="print">9AM Print Batch</button>
-          </div>
-        </div>
-      `;
-      if (sub === "library") return subBar + renderWorksheetsHub("admin");
-      if (sub === "print") return subBar + renderAdminPrintTool();
-      return subBar + `
-        <section class="today-hero">
-          <div>
-            <div class="today-eyebrow">All 5 Classrooms · Week 1 Active</div>
-            <h2 class="today-title" style="font-size:22px">${esc(wkObj.emoji || "🌱")} Week 1: ${esc(wkObj.theme)}</h2>
-            <div class="today-sub">Every room teaches the same weekly theme, differentiated from Age 2 (C1) to Kindergarten (C5).</div>
-          </div>
-          <div class="today-actions">
-            <button type="button" class="btn btn-primary" data-admin-learning-sub="print">Open 9AM Print Batch →</button>
-            <button type="button" class="btn btn-secondary" data-ws-compare="1|1|literacy">Compare C1 → C5</button>
-          </div>
-        </section>
-        <section class="week-pack-grid">
-          ${weekPreview.map((card) => `
-            <div class="week-pack-card">
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <span class="room-code-pill">${card.roomId}</span>
-                <span class="badge badge-ok">Day 1 · ${esc(card.subjectLabel)}</span>
-              </div>
-              <div style="font-size:15px;font-weight:700;color:var(--text)">${esc(card.title)}</div>
-              <div style="font-size:12px;color:var(--text-muted)">${esc(card.focus || wkObj.theme)}</div>
-              <button type="button" class="btn btn-secondary btn-sm" style="margin-top:auto" data-ws-preview="${card.week}|${card.roomId}|${card.day}|${card.subjKey}">Preview &amp; Print</button>
-            </div>
-          `).join("")}
-        </section>
-      `;
-    }
-
-    // Tab 6: Billing
-    if (state.adminTab === "billing") {
-      return renderAdminBillingTab();
-    }
-
-    // Tab 7: Reports & DHS (TN DHS Compliance | Incident & Med Logs | Outcomes Export)
-    if (state.adminTab === "reports") {
-      const sub = state.adminReportsSub || "dhs";
-      const subBar = `
-        <div class="subnav-bar">
-          <div>
-            <h1 class="today-title" style="font-size:23px">Reports &amp; DHS Compliance</h1>
-            <div class="today-sub" style="margin-top:3px">Licensing audit packets, RN health &amp; incident logs, and de-identified outcomes.</div>
-          </div>
-          <div class="subnav-pills" role="tablist">
-            <button type="button" class="subnav-pill ${sub==='dhs'?'active':''}" data-admin-reports-sub="dhs">TN DHS Compliance</button>
-            <button type="button" class="subnav-pill ${sub==='rn'?'active':''}" data-admin-reports-sub="rn">Incident &amp; Med Logs</button>
-            <button type="button" class="subnav-pill ${sub==='outcomes'?'active':''}" data-admin-reports-sub="outcomes">Outcomes &amp; Export</button>
-          </div>
-        </div>
-      `;
-      if (sub === "rn") return subBar + renderRnWellnessPanel("ALL");
-      if (sub === "outcomes") return subBar + renderAdminOutcomesTool();
-      return subBar + renderAdminOpsTool();
-    }
-
-    // Tab 1 (Default): Familiar Director Home
-    return `
-      <section class="today-hero">
-        <div>
-          <div class="today-eyebrow">${esc(formatTodayLabel())} · Director Home</div>
-          <h1 class="today-title">${greetingPrefix()}, ${esc(firstName)}</h1>
-          <div class="today-sub">Live center snapshot across all 5 classrooms · 100% Tennessee DHS ratio compliant</div>
-        </div>
-        <div class="today-actions">
-          <button type="button" class="btn btn-primary" id="btn-home-kiosk">📱 Check-In Kiosk</button>
-          <button type="button" class="btn btn-secondary" id="btn-home-announce">📢 Announcement</button>
-          <button type="button" class="btn btn-secondary" data-open-enroll="admin">+ Enroll Family</button>
-          <button type="button" class="btn btn-ghost" id="btn-toggle-admin-insights">${state.adminShowInsights ? "Hide Insights ▴" : "Insights ▾"}</button>
-        </div>
-      </section>
-
-      <section class="center-stats-strip" aria-label="Center Snapshot">
-        <div class="stat-card-calm">
-          <span class="stat-card-label">Checked In Now</span>
-          <span class="stat-card-val">${totalPresent}</span>
-          <span class="stat-card-sub">of ${totalCap} licensed spots</span>
-        </div>
-        <div class="stat-card-calm">
-          <span class="stat-card-label">Absent / Not Arrived</span>
-          <span class="stat-card-val">${totalAbsent}</span>
-          <span class="stat-card-sub">across active roster</span>
-        </div>
-        <div class="stat-card-calm">
-          <span class="stat-card-label">Staff On Floor</span>
-          <span class="stat-card-val">${totalStaff}</span>
-          <span class="stat-card-sub" style="color:var(--ok);font-weight:600">5 / 5 rooms in ratio</span>
-        </div>
-        <div class="stat-card-calm">
-          <span class="stat-card-label">Open Seats</span>
-          <span class="stat-card-val">${openSeats}</span>
-          <span class="stat-card-sub">$${revenueHeadroom.toLocaleString()}/mo headroom</span>
-        </div>
-      </section>
-
-      <section>
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
-          <div>
-            <h2 style="font-size:18px;font-weight:700;color:var(--text);margin:0">Live Classrooms</h2>
-            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">Tap any classroom to check children in, review care logs, or inspect ratios.</div>
-          </div>
-          <button type="button" class="btn btn-ghost btn-xs" data-nav-tab="rooms">Open Attendance Board →</button>
-        </div>
-
-        <div class="room-cards-grid">
-          ${state.classrooms.map((c) => {
-            const cap = (c.tnRatioMax || c.maxRatio || 10) * c.staffCount;
-            const pct = Math.min(100, Math.round((c.presentCount / Math.max(1, cap)) * 100));
-            const headroom = Math.max(0, cap - c.presentCount);
-            return `
-              <button type="button" class="room-card" data-quick-room="${c.id}">
-                <div class="room-card-top">
-                  <div>
-                    <span class="room-code-pill">${c.id}</span>
-                    <div class="room-card-name">${esc(c.name)}</div>
-                    <div class="room-card-meta">${esc(c.ageLabel || c.ageBand || "")} · ${esc(c.teacher || c.leadTeacher || "")}</div>
-                  </div>
-                  <span class="room-card-open">Open →</span>
-                </div>
-                <div class="room-card-count">
-                  <div class="room-card-num">${c.presentCount} <span>/ ${cap}</span></div>
-                  <span style="font-size:12px;font-weight:600;color:var(--ok)">${c.staffCount} staff</span>
-                </div>
-                <div class="room-progress-track"><div class="room-progress-fill" style="width:${pct}%"></div></div>
-                <div class="room-card-foot">
-                  <span>✓ Within TN ratio</span>
-                  <span>${headroom} open</span>
-                </div>
-              </button>
-            `;
-          }).join("")}
-        </div>
-      </section>
-
-      ${state.adminShowInsights ? `
-        <section class="insights-drawer" aria-label="Director Insights">
-          <div class="insights-header">
-            <div>
-              <div class="kicker">Director Insights</div>
-              <div class="panel-title">Academy Health &amp; Support Check-Ins</div>
-            </div>
-            <button type="button" class="btn btn-ghost btn-xs" id="btn-hide-admin-insights">Collapse ▴</button>
-          </div>
-          ${executiveStrip}
-        </section>
-      ` : ""}
-
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="kicker">Live Center Activity</div>
-            <div class="panel-title">Today's Feed Across All Rooms</div>
-            <div class="panel-sub">Real-time check-ins, meals, naps, potty logs, and learning moments from teachers.</div>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-nav-tab="print">9AM Print Batch</button>
-        </div>
-        <div class="feed-timeline">
-          ${state.feedEvents.slice(0, 6).map((ev) => renderFeedCard(ev, true)).join("")}
-        </div>
-      </section>
+      ${renderTelemetryTable(activeStudents, true)}
     `;
   }
+
 
   // ==========================================================================
   // ADMIN · LIVE CLASSROOM VIEW (opened by View Room → and C1–C5 Quick Room Jump)
@@ -3997,7 +4971,7 @@
     });
     const quick = document.getElementById("btn-topbar-photo");
     if (quick) quick.onclick = () => {
-      state.teacherTab = "feed"; state.teacherFeedFilter = "Photo"; state.photoScrollPending = true; state.mobileNavOpen = false; render();
+      state.teacherTab = "classroom"; state.photoScrollPending = true; state.mobileNavOpen = false; render();
     };
     if (state.photoScrollPending) {
       state.photoScrollPending = false;
@@ -4011,16 +4985,75 @@
     const roomStudents = enrolledStudents().filter((s) => s.classroomId === room.id);
     const tm = D.teacherMetricsByRoom[room.id] || D.teacherMetricsByRoom.C4;
     const quietChild = getStudent(tm.quietChildId) || roomStudents[0];
-    const scansLeft = Math.max(0, D.pendingBatchScans.length - state.verifiedScanIds.length);
-    const cap = (room.tnRatioMax || room.maxRatio || 10) * room.staffCount;
 
-    // Keep only selected IDs belonging to current room
-    const validSelected = state.teacherSelectedIds.filter((id) => roomStudents.some((s) => s.id === id));
-    if (validSelected.length !== state.teacherSelectedIds.length) state.teacherSelectedIds = validSelected;
+    const cockpitStrip = `
+      <div class="grid-4">
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-label">Intervention Closure Rate</span>
+            <span class="badge badge-ok">14-Day Rebound</span>
+          </div>
+          <div class="kpi-val">${tm.interventionClosurePct}%</div>
+          <div class="kpi-foot"><span>Children rebounded after micro-cue</span></div>
+        </div>
 
-    function renderTeacherFloaterSub() {
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-label">Admin Time Reclaimed</span>
+            <span class="badge badge-aurora">QR Batch Scan</span>
+          </div>
+          <div class="kpi-val">${tm.adminHoursReclaimed} <span style="font-size:14px;color:var(--text-muted)">hrs/wk</span></div>
+          <div class="kpi-foot"><span>Zero manual assessment typing</span></div>
+        </div>
+
+        <div class="kpi-tile" style="border-color:rgba(245,158,11,0.32)">
+          <div class="kpi-top">
+            <span class="kpi-label">Quiet-Child Equity Check</span>
+            <span class="badge badge-warn">${tm.quietChildDays}d Since Win</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0">
+              ${miniAvatar(quietChild.avatar, quietChild.name, "sz-44")}
+              <div style="min-width:0">
+                <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(quietChild.name.split(" ")[0])}</div>
+                <div style="font-size:10.5px;color:var(--text-muted)">Due for a Joy note</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" data-care="${quietChild.id}|Joy">Log Joy</button>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span class="kpi-label">Classroom Resilience</span>
+            <span class="badge ${state.offlineMode?'badge-warn':'badge-ok'}">${state.offlineMode?'Offline':'Online'}</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px">
+            <span style="font-size:12px;color:var(--text-secondary)">${state.offlineMode ? state.offlineQueue.length + " queued logs" : "Instant parent sync"}</span>
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-toggle-offline">${state.offlineMode ? "Reconnect" : "Test Offline"}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (state.teacherTab === "messages") {
+      return cockpitStrip + renderStaffMessagingWorkspace("teacher");
+    }
+
+    if (state.teacherTab === "photos") {
+      return cockpitStrip + renderTeacherPhotoStudio();
+    }
+    if (state.teacherTab === "worksheets") {
+      return renderWorksheetsHub("teacher");
+    }
+
+    if (state.teacherTab === "kpis") {
+      return cockpitStrip + renderTelemetryTable(roomStudents, false);
+    }
+
+    if (state.teacherTab === "floater") {
       const fKids = state.floaterRoomFilter === "ALL" ? state.students : state.students.filter((s) => s.classroomId === state.floaterRoomFilter);
-      return `
+      return cockpitStrip + `
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -4055,72 +5088,8 @@
       `;
     }
 
-
-    function computeCubbyCode(student, roster) {
-      if (!student) return "";
-      const list = (roster || (typeof allStudents === "function" ? allStudents() : D.students)).filter((s) => s.classroomId === student.classroomId);
-      const idx = Math.max(1, list.findIndex((s) => s.id === student.id) + 1);
-      const initials = (student.name || "").split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "CH";
-      return student.classroomId + "-" + initials + String(idx).padStart(2, "0");
-    }
-
-    function resolveCubbyStudent(childCode, roomHint) {
-      const code = String(childCode || "").trim().toUpperCase();
-      if (!code) return null;
-      const roster = typeof allStudents === "function" ? allStudents() : D.students;
-      const hint = String(roomHint || "").trim().toUpperCase();
-      const norm = (v) => String(v || "").trim().toUpperCase();
-      // 1. Direct id, cubbyCode, or short id match
-      let hit = roster.find((s) => norm(s.id) === code || norm(s.id).replace(/^S-/, "") === code || norm(s.cubbyCode) === code);
-      if (hit) return hit;
-      // 2. Exact offline-pack cubby code match (e.g. C4-MC01)
-      hit = roster.find((s) => computeCubbyCode(s, roster) === code);
-      if (hit) return hit;
-      // 3. Room + initials fallback (e.g. C4-MC01 -> room C4, initials MC)
-      const m = code.match(/^(C[1-5])-([A-Z]{1,3})\d*$/);
-      if (m) {
-        const rm = m[1], ini = m[2];
-        hit = roster.find((s) => norm(s.classroomId) === rm && (s.name || "").split(/[^A-Za-z]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 3).toUpperCase() === ini);
-        if (hit) return hit;
-      }
-      // 4. First-name fallback (scoped to roomHint when provided)
-      const scoped = hint ? roster.filter((s) => norm(s.classroomId) === hint) : roster;
-      hit = scoped.find((s) => norm((s.name || "").split(" ")[0]) === code) || roster.find((s) => norm((s.name || "").split(" ")[0]) === code);
-      return hit || null;
-    }
-
-    function parseQrPayload(raw) {
-      const text = String(raw || "").trim();
-      if (!text) return null;
-      const sep = text.includes("|") ? "|" : ":";
-      const parts = text.split(sep).map((p) => p.trim());
-      if (parts[0].toUpperCase() !== "LR") return null;
-      if ((parts[1] || "").toUpperCase() === "CUBBY") {
-        // LR|CUBBY|C4|C4-MC01  or  LR:CUBBY:S-MAYA
-        const classroomId = parts.length >= 4 ? parts[2].toUpperCase() : "";
-        const childCode = (parts.length >= 4 ? parts[3] : parts[2] || "").toUpperCase();
-        const student = resolveCubbyStudent(childCode, classroomId);
-        return { kind: "cubby", raw: text, classroomId: classroomId || (student ? student.classroomId : ""), childCode, student };
-      }
-      // LR|W1|D3|C4|LITERACY|MASTER  or  LR|W1|D3|C4|LIT|MAYA
-      if (/^W\d+$/i.test(parts[1] || "") && /^D\d+$/i.test(parts[2] || "")) {
-        const week = parseInt(parts[1].slice(1), 10);
-        const day = parseInt(parts[2].slice(1), 10);
-        const classroomId = (parts[3] || "").toUpperCase();
-        const subject = (parts[4] || "").toUpperCase();
-        const tail = (parts[5] || "MASTER").toUpperCase();
-        const isMaster = tail === "MASTER";
-        const student = isMaster ? null : resolveCubbyStudent(tail, classroomId);
-        return { kind: "sheet", raw: text, week, day, classroomId, subject, tail, isMaster, student };
-      }
-      return null;
-    }
-
-    window.LR_SCANNER = { computeCubbyCode, resolveCubbyStudent, parseQrPayload };
-
-    function renderTeacherScanSub() {
-      const lastCubby = state.lastCubbyMatch || null;
-      return `
+    if (state.teacherTab === "scan") {
+      return cockpitStrip + `
         <div class="panel panel-glow">
           <div class="panel-head">
             <div>
@@ -4129,14 +5098,6 @@
               <div class="panel-sub">Verifying a sheet instantly updates the child's Parent Portfolio &amp; increments the Director Research Counter</div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btn-run-batch-scan">${state.batchScanStage === "ready" ? "Re-Scan Tray" : "Run 2:30 PM Batch Scan"}</button>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin-bottom:14px;border-radius:12px;background:var(--surface-2, #F4F7F0);border:1px solid var(--border, #E2E8DC)">
-            <span class="badge badge-aurora">Cubby Sticker QR</span>
-            <input type="text" id="cubby-qr-input" value="${esc(state.cubbyQrDraft || "LR|CUBBY|C4|C4-MC01")}" placeholder="LR|CUBBY|C4|C4-MC01" style="flex:1;min-width:190px;padding:6px 10px;border-radius:8px;border:1px solid var(--border, #D5DFCC);font-family:monospace;font-size:12px;background:#fff" />
-            <input type="text" id="master-qr-input" value="${esc(state.masterQrDraft || "LR|W1|D3|C4|LITERACY|MASTER")}" placeholder="LR|W1|D3|C4|LITERACY|MASTER" style="flex:1;min-width:210px;padding:6px 10px;border-radius:8px;border:1px solid var(--border, #D5DFCC);font-family:monospace;font-size:12px;background:#fff" />
-            <button type="button" class="btn btn-primary btn-xs" id="btn-scan-cubby">Scan Cubby + Master →</button>
-            ${lastCubby ? `<span style="font-size:12px;color:var(--ok, #2D6A4F);font-weight:700">Matched: ${esc(lastCubby.studentName)} (${esc(lastCubby.classroomId)} · ${esc(lastCubby.childCode)}) → auto-sorted to portfolio</span>` : ""}
           </div>
 
           <div class="grid-3">
@@ -4171,291 +5132,108 @@
     }
 
     // Default Teacher Classroom Cockpit
-
-
-
-
-    // Tab 2: Daily Feed (Brightwheel-style chronological room activity stream)
-    if (state.teacherTab === "feed") {
-      const f = state.teacherFeedFilter || "ALL";
-      const roomFeed = state.feedEvents.filter((ev) => ev.roomId === room.id);
-      const filtered = f === "ALL" ? roomFeed : roomFeed.filter((ev) => String(ev.type || "").toLowerCase().includes(f.toLowerCase()));
-      return `
-        <section class="today-hero">
-          <div>
-            <div class="today-eyebrow">${room.id} · ${esc(room.name)}</div>
-            <h1 class="today-title">Today's Room Feed</h1>
-            <div class="today-sub">Everything logged for ${room.id} today — automatically shared with families in real time.</div>
-          </div>
-          <div class="today-actions">
-            <button type="button" class="btn btn-primary" data-nav-tab="room">+ Log Activity</button>
-          </div>
-        </section>
-
-        <div class="feed-filter-row" role="group" aria-label="Filter room feed">
-          ${["ALL", "Meal", "Nap", "Potty", "Photo", "Learning", "Joy"].map((cat) => `
-            <button type="button" class="feed-chip ${f===cat?'active':''}" data-teacher-feed-filter="${cat}">${cat === "ALL" ? "All (" + roomFeed.length + ")" : cat}</button>
-          `).join("")}
-        </div>
-
-        ${f === "Photo" ? renderTeacherPhotoStudio() : `
-          <div class="feed-timeline">
-            ${filtered.length ? filtered.map((ev) => renderFeedCard(ev, true)).join("") : '<div class="panel" style="text-align:center;color:var(--text-muted)">No ' + esc(f) + ' entries logged in ' + room.id + ' yet today.</div>'}
-          </div>
-          ${renderTeacherPhotoStudio()}
-        `}
-      `;
-    }
-
-    // Tab 3: Messages (2-way chat with room parents + Room Announcement)
-    if (state.teacherTab === "messages") {
-      return renderMessagingHub("teacher");
-    }
-
-    // Tab 4: Lesson Plan & Scan (This Week | 2:30 PM QR Scan | Full 750 Library | Floater Mode)
-    if (state.teacherTab === "plan") {
-      const sub = state.teacherPlanSub || "week";
-      const cur = D.curriculum || { totalLiveSheets: 750, weeks: [] };
-      const wkObj = (cur.weeks || []).find((w) => w.week === 1) || { week: 1, theme: "Seeds & Sprouts", emoji: "🌱" };
-      const todaySheets = [
-        getWorksheetMeta(1, room.id, 1, "literacy"),
-        getWorksheetMeta(1, room.id, 1, "math"),
-        getWorksheetMeta(1, room.id, 1, "discovery"),
-        getWorksheetMeta(1, room.id, 2, "literacy"),
-        getWorksheetMeta(1, room.id, 2, "math"),
-        getWorksheetMeta(1, room.id, 2, "discovery")
-      ];
-      const subBar = `
-        <div class="subnav-bar">
-          <div>
-            <h1 class="today-title" style="font-size:23px">Lesson Plan &amp; Scan</h1>
-            <div class="today-sub" style="margin-top:3px">This week's ready-to-print pack, 2:30 PM QR scan, and full 750-sheet library.</div>
-          </div>
-          <div class="subnav-pills" role="tablist">
-            <button type="button" class="subnav-pill ${sub==='week'?'active':''}" data-teacher-plan-sub="week">This Week</button>
-            <button type="button" class="subnav-pill ${sub==='scan'?'active':''}" data-teacher-plan-sub="scan">
-              2:30 PM QR Scan ${scansLeft > 0 ? '<span class="nav-badge-alert">' + scansLeft + '</span>' : ''}
-            </button>
-            <button type="button" class="subnav-pill ${sub==='library'?'active':''}" data-teacher-plan-sub="library">Full 750 Library</button>
-            <button type="button" class="subnav-pill ${sub==='floater'?'active':''}" data-teacher-plan-sub="floater">Floater Mode</button>
-          </div>
-        </div>
-      `;
-      if (sub === "scan") return subBar + renderTeacherScanSub();
-      if (sub === "library") return subBar + renderWorksheetsHub("teacher");
-      if (sub === "floater") return subBar + renderTeacherFloaterSub();
-      return subBar + `
-        <section class="today-hero">
-          <div>
-            <div class="today-eyebrow">This Week · ${room.id} ${esc(room.name)}</div>
-            <h2 class="today-title" style="font-size:22px">${esc(wkObj.emoji || "🌱")} Week ${wkObj.week}: ${esc(wkObj.theme)}</h2>
-            <div class="today-sub">Ready-to-print sheets for your room this week — tap any sheet to print.</div>
-          </div>
-          <div class="today-actions">
-            <button type="button" class="btn btn-primary" data-ws-preview="${todaySheets[0].week}|${todaySheets[0].roomId}|${todaySheets[0].day}|${todaySheets[0].subjKey}">Preview Today's Sheet</button>
-            <button type="button" class="btn btn-secondary" data-teacher-plan-sub="library">Browse All 750 Sheets →</button>
-          </div>
-        </section>
-        <section class="week-pack-grid">
-          ${todaySheets.map((card) => `
-            <div class="week-pack-card">
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <span class="badge badge-ok">Day ${card.day} · ${esc(card.subjectLabel)}</span>
-                <span style="font-size:11.5px;color:var(--text-muted)">${room.id}</span>
-              </div>
-              <div style="font-size:15px;font-weight:700;color:var(--text)">${esc(card.title)}</div>
-              <div style="font-size:12px;color:var(--text-muted)">${esc(card.focus || wkObj.theme)}</div>
-              <button type="button" class="btn btn-primary btn-sm" style="margin-top:auto" data-ws-preview="${card.week}|${card.roomId}|${card.day}|${card.subjKey}">Open &amp; Print</button>
-            </div>
-          `).join("")}
-        </section>
-      `;
-    }
-
-    // Tab 5: Students
-    if (state.teacherTab === "students") {
-      return renderTelemetryTable(roomStudents, false);
-    }
-
-    // Tab 1 (Default): Signature Brightwheel/Procare My Room Workspace + Multi-Select Batch Logging Bar
-    const selCount = state.teacherSelectedIds.length;
-    const bt = state.batchLogType;
-
-    return `
-      <section class="today-hero">
+    const roomSwitcherBar = `
+      <section class="teacher-room-switcher" aria-label="Classroom Switcher">
         <div>
-          <div class="today-eyebrow">${esc(formatTodayLabel())} · My Room</div>
-          <h1 class="today-title">${room.id} · ${esc(room.name)}</h1>
-          <div class="today-sub">${room.presentCount} of ${cap} present · ${esc(room.ageLabel || room.ageBand || "")} · <strong style="color:var(--ok)">✓ In TN Ratio</strong></div>
+          <div class="kicker" style="margin-bottom:2px">Live Attendance &amp; Homeroom Cockpit</div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)">Switch Classroom (C1–C5) · <span style="color:var(--text-muted);font-weight:500">${esc(room.name)} · ${room.presentCount}/${(room.tnRatioMax || 10) * room.staffCount} present</span></div>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
-          <div class="room-switch-pills" role="group" aria-label="Switch classroom">
-            ${state.classrooms.map((c) => {
-              const cCap = (c.tnRatioMax || 10) * c.staffCount;
-              return `<button type="button" class="room-pill-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}"><span>${c.id}</span><span class="room-pill-count">${c.presentCount}/${cCap}</span></button>`;
-            }).join("")}
-          </div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-teacher-insights">${state.teacherShowInsights ? "Hide Insights ▴" : "Classroom Insights ▾"}</button>
-          </div>
+        <div class="room-switch-pills" role="group" aria-label="Select classroom">
+          ${state.classrooms.map((c) => {
+            const cap = (c.tnRatioMax || 10) * c.staffCount;
+            return `<button type="button" class="room-pill-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}"><span>${c.id}</span><span class="room-pill-count">${c.presentCount}/${cap}</span></button>`;
+          }).join("")}
         </div>
       </section>
+    `;
 
-      <section class="nudge-card" aria-label="Sensory Ritual and Joy Nudge">
-        <div class="nudge-pane">
-          <div style="min-width:0">
-            <div class="kicker">30s Sensory Ritual</div>
-            <div style="font-size:14.5px;font-weight:700;color:var(--text);margin-top:2px">Warm Palms &amp; Sprout Stretch</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Quick calm transition before table work.</div>
-          </div>
-          <button type="button" class="btn ${state.ritualLoggedByRoom[room.id] ? 'btn-secondary' : 'btn-primary'} btn-sm" id="btn-log-ritual" style="white-space:nowrap">
-            ${state.ritualLoggedByRoom[room.id] ? '✓ Done ' + esc(state.ritualLoggedByRoom[room.id]) : 'Mark Done'}
-          </button>
-        </div>
-
-        ${quietChild ? `
-          <div class="nudge-pane">
-            <div style="display:flex;align-items:center;gap:11px;min-width:0">
-              ${miniAvatar(quietChild.avatar, quietChild.name, "sz-44")}
-              <div style="min-width:0">
-                <div class="kicker" style="color:var(--warn)">Gentle Joy Nudge</div>
-                <div style="font-size:14px;font-weight:700;color:var(--text);margin-top:2px">${esc(quietChild.name.split(" ")[0])} hasn't had a Joy note in ${tm.quietChildDays} days</div>
-              </div>
+    return cockpitStrip + roomSwitcherBar + `
+      <div class="grid-12">
+        <div class="panel span-8">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">${room.id} · ${esc(room.name)} (${esc((room.ageLabel || room.ageBand || ''))})</div>
+              <div class="panel-title">Today's Attendance &amp; Classroom Roster (${roomStudents.length})</div>
+              <div class="panel-sub">Tap Check In as children arrive — updates ratios &amp; Parent Portal immediately</div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-care="${quietChild.id}|Joy" style="white-space:nowrap">Log Joy ★</button>
-          </div>
-        ` : ""}
-      </section>
-
-      ${state.teacherShowInsights ? `
-        <section class="insights-drawer" aria-label="Classroom Insights">
-          <div class="insights-header">
-            <div><div class="kicker">Classroom Insights</div><div class="panel-title">Weekly Pulse &amp; Connection Status</div></div>
-            <button type="button" class="btn btn-ghost btn-xs" id="btn-hide-teacher-insights">Collapse ▴</button>
-          </div>
-          <div class="grid-3">
-            <div class="kpi-tile"><div class="kpi-top"><span class="kpi-label">14-Day Rebound</span><span class="badge badge-ok">Support Wins</span></div><div class="kpi-val">${tm.interventionClosurePct}%</div></div>
-            <div class="kpi-tile"><div class="kpi-top"><span class="kpi-label">Time Saved Weekly</span><span class="badge badge-aurora">QR Scan</span></div><div class="kpi-val">${tm.adminHoursReclaimed} hrs</div></div>
-            <div class="kpi-tile">
-              <div class="kpi-top"><span class="kpi-label">Offline Resilience</span><span class="badge ${state.offlineMode?'badge-warn':'badge-ok'}">${state.offlineMode?'Offline':'Online'}</span></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
-                <span style="font-size:12px;color:var(--text-muted)">${state.offlineMode ? state.offlineQueue.length + ' queued' : 'Live family sync'}</span>
-                <button type="button" class="btn btn-secondary btn-xs" id="btn-toggle-offline">${state.offlineMode ? "Reconnect" : "Test Offline"}</button>
-              </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn-rn-quick" data-open-rn-modal="${room.id}">+ Log Incident / Med</button>
+              <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan" style="min-height:44px">2:30 PM Batch Scan →</button>
             </div>
           </div>
-        </section>
-      ` : ""}
 
-      <section class="panel" id="teacher-roster-section">
-        <div class="roster-select-toolbar">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <strong style="font-size:14px;color:var(--text)">Batch Activity Logging</strong>
-            <span style="font-size:12.5px;color:var(--text-muted)">Tap children below to log Meals, Naps, Potty, Photos, or Learning in 1 tap.</span>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-secondary btn-xs" id="btn-select-all-present">Select All Present (${roomStudents.filter((s) => s.checkedIn && !s.checkedOut).length})</button>
-            ${selCount > 0 ? '<button type="button" class="btn btn-ghost btn-xs" id="btn-clear-selected">Clear (' + selCount + ')</button>' : ''}
-          </div>
-        </div>
-
-        <div class="grid-2">
-          ${roomStudents.map((s) => {
-            const isSel = state.teacherSelectedIds.includes(s.id);
-            const all = commentsFor(s, "staff");
-            return `
-              <div class="roster-card-clean ${isSel ? 'is-selected' : ''}">
+          <div class="grid-2">
+            ${roomStudents.map((s) => `
+              <div class="roster-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                  <div style="display:flex;align-items:center;gap:10px;min-width:0">
-                    <button type="button" class="roster-check-btn ${isSel ? 'checked' : ''}" data-toggle-select="${s.id}" aria-label="Select ${esc(s.name)}" aria-pressed="${isSel}">${isSel ? '✓' : ''}</button>
-                    <button type="button" data-open-spotlight="${s.id}" style="display:flex;align-items:center;gap:10px;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left;min-width:0">
-                      ${miniAvatar(s.avatar, s.name, "sz-44")}
-                      <div style="min-width:0">
-                        <div style="font-weight:700;font-size:14.5px;color:var(--text)">${esc(s.name)}</div>
-                        <div style="font-size:11.5px;color:var(--text-muted);margin-top:1px">${esc(s.age)} · ${esc(s.lastCare)}</div>
-                      </div>
-                    </button>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-                    ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
-                    <button type="button" class="btn btn-ghost btn-xs" data-open-spotlight="${s.id}">Profile →</button>
-                  </div>
+                  <button type="button" data-open-spotlight="${s.id}" style="display:flex;align-items:center;gap:11px;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left;min-width:0">
+                    ${miniAvatar(s.avatar, s.name, "sz-52")}
+                    <div style="min-width:0">
+                      <div style="font-weight:700;font-size:14px;color:var(--text)">${esc(s.name)}</div>
+                      <div style="font-size:11px;color:var(--text-muted)">${esc(s.age)} · ${esc(s.lastCare)}</div>
+                    </div>
+                  </button>
+                  <button type="button" data-open-spotlight="${s.id}" style="background:none;border:none;padding:0;cursor:pointer" title="Open Individual KPI Spotlight">
+                    ${renderKpiRing(s.kpi.masteryIndex, 48)}
+                  </button>
                 </div>
 
                 ${renderAttendanceBar(s)}
 
-                <div class="roster-card-actions">
-                  <button type="button" class="btn btn-secondary btn-xs" data-quick-batch="${s.id}|meal">🍎 Meal</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-quick-batch="${s.id}|nap">🌙 Nap</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-quick-batch="${s.id}|potty">💧 Potty</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Joy">★ Joy</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                  ${readinessBadge(s.kpi.readiness)}
+                  <span class="badge badge-neutral">Streak ${s.kpi.qrStreak}d</span>
+                  <span class="badge badge-neutral">Balance ${s.kpi.domainBalance}</span>
+                  ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
+                </div>
+
+                ${(() => { const all = commentsFor(s, "staff"); const lw = all.find((c) => c.category === "Win / Joy") || all[0]; return `
+                <div class="card-win-row">
+                  ${lw ? `<div class="card-latest-win"><span class="badge ${catBadgeClass(lw.category)}" style="margin-right:4px">${esc(catLabel(lw.category))}</span><span class="mono hist-stamp">${esc(lw.timestamp)}</span><div class="card-latest-text">${esc(lw.text)}</div></div>` : ''}
+                  <button type="button" class="hist-pill" data-open-history="${s.id}">View ${all.length} past note${all.length === 1 ? '' : 's'} →</button>
+                </div>`; })()}
+
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Meal">Meal</button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Nap">Nap</button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Potty">Potty</button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Joy">Joy ★</button>
                   <button type="button" class="btn btn-ghost btn-xs" data-open-release="${s.id}">Release</button>
-                  <button type="button" class="btn btn-ghost btn-xs" data-open-history="${s.id}" style="margin-left:auto">Notes (${all.length})</button>
                 </div>
               </div>
-            `;
-          }).join("")}
-        </div>
-      </section>
-
-      ${selCount > 0 ? `
-        <div class="batch-bar-wrap" id="batch-log-bar">
-          <div class="batch-bar">
-            <div class="batch-bar-top">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span class="batch-count-pill">✓ ${selCount} ${selCount === 1 ? "Child" : "Children"} Selected</span>
-                <div class="batch-actions-row">
-                  <button type="button" class="batch-act-btn" data-batch-instant="checkin">✓ Check In</button>
-                  <button type="button" class="batch-act-btn ${bt==='meal'?'active':''}" data-batch-mode="meal">🍎 Meal</button>
-                  <button type="button" class="batch-act-btn ${bt==='nap'?'active':''}" data-batch-mode="nap">🌙 Nap</button>
-                  <button type="button" class="batch-act-btn ${bt==='potty'?'active':''}" data-batch-mode="potty">💧 Potty</button>
-                  <button type="button" class="batch-act-btn ${bt==='learning'?'active':''}" data-batch-mode="learning">🌱 Learning</button>
-                  <button type="button" class="batch-act-btn ${bt==='joy'?'active':''}" data-batch-mode="joy">★ Joy</button>
-                  <button type="button" class="batch-act-btn" data-nav-tab="photos">📷 Photo</button>
-                  <button type="button" class="batch-act-btn" data-open-rn-modal="${room.id}">⚕ Incident</button>
-                </div>
-              </div>
-              <button type="button" class="batch-act-btn" id="btn-batch-close" style="padding:6px 10px">✕</button>
-            </div>
-
-            ${bt === "meal" ? `
-              <div class="batch-detail-drawer">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                  <span style="font-size:11.5px;color:#94A3B8;margin-right:4px">Meal:</span>
-                  ${["Breakfast", "AM Snack", "Lunch", "PM Snack"].map((mk) => `<button type="button" class="batch-chip ${state.batchMealKind===mk?'active':''}" data-batch-meal-kind="${mk}">${mk}</button>`).join("")}
-                  <span style="font-size:11.5px;color:#94A3B8;margin:0 4px 0 10px">Amount:</span>
-                  ${["Ate All", "Ate Most", "Ate Some", "None"].map((ma) => `<button type="button" class="batch-chip ${state.batchMealAmt===ma?'active':''}" data-batch-meal-amt="${ma}">${ma}</button>`).join("")}
-                </div>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-submit-batch">Log ${esc(state.batchMealKind)} for ${selCount} →</button>
-              </div>
-            ` : bt === "nap" ? `
-              <div class="batch-detail-drawer">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                  <span style="font-size:11.5px;color:#94A3B8;margin-right:4px">Nap Status:</span>
-                  ${["Fell Asleep", "Woke Up", "Resting Quietly"].map((ns) => `<button type="button" class="batch-chip ${state.batchNapState===ns?'active':''}" data-batch-nap-state="${ns}">${ns}</button>`).join("")}
-                </div>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-submit-batch">Log Nap for ${selCount} →</button>
-              </div>
-            ` : bt === "potty" ? `
-              <div class="batch-detail-drawer">
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                  <span style="font-size:11.5px;color:#94A3B8;margin-right:4px">Potty / Diaper:</span>
-                  ${["Wet", "BM", "Dry", "Potty Attempt"].map((pk) => `<button type="button" class="batch-chip ${state.batchPottyKind===pk?'active':''}" data-batch-potty-kind="${pk}">${pk}</button>`).join("")}
-                </div>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-submit-batch">Log Potty for ${selCount} →</button>
-              </div>
-            ` : (bt === "learning" || bt === "joy") ? `
-              <div class="batch-detail-drawer">
-                <input id="batch-note-input" class="input" style="flex:1;min-width:220px;height:36px;background:rgba(255,255,255,0.1);color:#FFF;border-color:rgba(255,255,255,0.22)" placeholder="${bt==='learning' ? 'Describe learning moment (e.g. Counted 5 sprout cubes)...' : 'Share a quick joy note with families...'}" value="${esc(state.batchCustomNote)}" />
-                <button type="button" class="btn btn-primary btn-sm" id="btn-submit-batch">Save ${bt==='learning'?'Learning':'Joy'} for ${selCount} →</button>
-              </div>
-            ` : ""}
+            `).join("")}
           </div>
         </div>
-      ` : ""}
 
-      ${renderRnWellnessPanel(room.id)}
-    `;
+        <div class="span-4" style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel panel-glow">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div class="kicker">Today's 30-Second Sensory Ritual</div>
+              ${state.ritualLoggedByRoom[room.id] ? '<span class="badge badge-ok">✓ Logged ' + esc(state.ritualLoggedByRoom[room.id]) + '</span>' : ''}
+            </div>
+            <div class="panel-title" style="margin-top:4px">Warm Palms &amp; Sprout Stretch</div>
+            <p style="font-size:12px;color:var(--text-secondary);margin:6px 0 10px">Rub palms briskly for 10 seconds, press gently over eyes, then reach high like a growing sprout before table sheets.</p>
+            <button type="button" class="btn ${state.ritualLoggedByRoom[room.id] ? 'btn-secondary' : 'btn-primary'} btn-sm" id="btn-log-ritual" style="width:100%">${state.ritualLoggedByRoom[room.id] ? '✓ Ritual Logged · Log Again' : 'Log 30s Ritual Complete'}</button>
+          </div>
+
+          <div class="panel">
+            <div class="kicker">Top 3 Classroom Takeaways</div>
+            <div class="panel-title" style="margin:4px 0 10px">Actionable Coaching Cues</div>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-secondary)">
+              <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
+                <strong style="color:var(--ok)">1. Baseline Control +10%:</strong> Tripod grip held steady across 88% of Pre-K sheets.
+              </div>
+              <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
+                <strong style="color:var(--info)">2. Ten-Frame Bridge:</strong> Pair wooden line-up tray for Liam W. on counts 7–10.
+              </div>
+              <div style="padding:9px 11px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border)">
+                <strong style="color:var(--warn)">3. Equity Check:</strong> Celebrate Elijah B. with an individual Joy note today.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    ` + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
   }
 
   // ==========================================================================
@@ -4686,6 +5464,7 @@
     `;
 
     const hero = `
+      ${renderEmergencyBannerForParent(child)}
       <section class="parent-hero">
         <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
           ${miniAvatar(child.avatar, child.name, "sz-84")}
@@ -4718,16 +5497,43 @@
       ${renderParentRnBanner(child)}
     `;
 
+    if (state.parentTab === "billing") {
+      return hero + renderParentBillingTab(child);
+    }
 
-
-    function renderParentPrivacySub() {
-      return `
+    if (state.parentTab === "privacy") {
+      return hero + `
         <div class="panel">
           <div class="panel-head">
             <div>
               <div class="kicker">Family Controls</div>
               <div class="panel-title">Privacy &amp; Sharing Preferences</div>
               <div class="panel-sub">You control what appears in your private family timeline at any time</div>
+            </div>
+          </div>
+          <div style="margin-bottom:18px;padding:16px;border-radius:14px;background:var(--surface-2, #FAF9F6);border:1px solid var(--border)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+              <div>
+                <div style="font-weight:700;font-size:14px">Photo Consent for ${esc(child.name)}</div>
+                <div style="font-size:12px;color:var(--text-muted)">Enforced at both the classroom upload screen and database security layer.</div>
+              </div>
+              <a href="./privacy.html" target="_blank" rel="noopener" class="btn btn-secondary btn-xs" style="min-height:36px">Read Full Privacy Policy (Draft) ↗</a>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+              ${[
+                { val: "none", title: "No photos", desc: "Blocks teachers from tagging your child in any photo." },
+                { val: "family_only", title: "Photos for my family only", desc: "Visible only to your family, classroom teacher & director." },
+                { val: "classroom_group", title: "OK in classroom group posts", desc: "May appear in group photos shared with classroom families." }
+              ].map((opt) => {
+                const active = (child.photoConsent || "family_only") === opt.val;
+                return `
+                  <button type="button" data-set-photo-consent="${opt.val}" data-consent-child="${esc(child.id)}"
+                    style="text-align:left;padding:12px 14px;border-radius:12px;cursor:pointer;min-height:44px;border:2px solid ${active ? '#79BC3A' : 'var(--border)'};background:${active ? 'rgba(121,188,58,0.10)' : '#FFFFFF'}">
+                    <div style="font-weight:700;font-size:13px;color:var(--text)">${active ? '✓ ' : ''}${opt.title}</div>
+                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px">${opt.desc}</div>
+                  </button>
+                `;
+              }).join("")}
             </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px">
@@ -4751,37 +5557,12 @@
       `;
     }
 
-
-
-
-
-    // Tab 2: Messages (2-Way Chat with Ms. Claire & Director)
-    if (state.parentTab === "messages") {
-      return renderMessagingHub("parent");
-    }
-
-    // Tab 4: Billing
-    if (state.parentTab === "billing") {
-      return hero + renderParentBillingTab(child);
-    }
-
-    // Tab 5: Family & Pickup (Kiosk PIN + Authorized Pickups + Privacy & Consent)
-    if (state.parentTab === "family") {
-      const sub = state.parentFamilySub || "pickup";
+    if (state.parentTab === "care") {
+      markThreadRead(child.id, "parent");
+      const msgs = getThreadMessages(child.id);
       const comp = ensureChildCompliance(child);
       return hero + `
-        <div class="subnav-bar">
-          <div>
-            <h2 style="font-size:21px;font-weight:700;color:var(--text);margin:0">Family &amp; Pickup</h2>
-            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px">4-digit Kiosk Check-In PIN, authorized pickup adults, and sharing preferences.</div>
-          </div>
-          <div class="subnav-pills" role="tablist">
-            <button type="button" class="subnav-pill ${sub==='pickup'?'active':''}" data-parent-family-sub="pickup">Kiosk PIN &amp; Pickups</button>
-            <button type="button" class="subnav-pill ${sub==='privacy'?'active':''}" data-parent-family-sub="privacy">Privacy &amp; Consent</button>
-          </div>
-        </div>
-      ` + (sub === "privacy" ? renderParentPrivacySub() : `
-                  <section class="panel" >
+        <section class="panel" style="margin-bottom:16px">
           <div class="panel-head">
             <div>
               <div class="kicker">Authorized Pickup &amp; Family Kiosk Security</div>
@@ -4802,7 +5583,7 @@
                     <div style="font-size:12px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
                   </div>
                 </div>
-                <span class="badge badge-sprout">ID Verified</span>
+                <span class="badge ${pk.oneDayOnly ? 'badge-coral' : 'badge-sprout'}">${pk.oneDayOnly ? 'Today Only · Approved' : 'ID Verified'}</span>
               </div>
             `).join("")}
           </div>
@@ -4813,38 +5594,187 @@
             <button type="submit" class="btn-sprout" style="min-height:44px">+ Add Pickup</button>
           </form>
         </section>
-        
-
-      `);
-    }
-
-    // Tab 3: Learning & Growth (Progress Highlights + 5-Axis Radar + Trajectory + Then vs. Now)
-    if (state.parentTab === "growth") {
-      return hero + `
-        <section class="parent-growth-strip" aria-label="Progress Highlights">
-          <div class="growth-pill-card">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div class="grid-12">
+          <div class="panel span-6">
+            <div class="panel-head">
               <div>
-                <div class="kicker">Overall Progress</div>
-                <div style="font-family:var(--font-serif);font-size:28px;font-weight:600;color:var(--text);margin-top:4px">${k.masteryIndex}%</div>
-                <div style="font-size:12px;color:var(--ok);font-weight:600;margin-top:2px">${esc(k.masteryDelta)} over 30 days</div>
+                <div class="kicker">Today's Rhythm</div>
+                <div class="panel-title">Care &amp; Sensory Timeline</div>
               </div>
-              ${renderKpiRing(k.masteryIndex, 56)}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px">
+              ${(child.careTimeline || []).map((ev) => `
+                <div class="switch-row" style="align-items:flex-start">
+                  <div>
+                    <div style="font-weight:700;font-size:12.5px">${esc(ev.type)}</div>
+                    <div style="font-size:12px;color:var(--text-secondary)">${esc(ev.note)}</div>
+                  </div>
+                  <span class="mono" style="font-size:11px;color:var(--text-muted);flex-shrink:0">${esc(ev.time)}</span>
+                </div>
+              `).join("")}
             </div>
           </div>
-          <div class="growth-pill-card">
-            <div class="kicker">Learning Streak</div>
-            <div style="font-family:var(--font-serif);font-size:28px;font-weight:600;color:var(--text);margin-top:4px">${k.qrStreak} days</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${k.attendance}% on-time · ${k.qrCompletion}% sheets complete</div>
-          </div>
-          <div class="growth-pill-card">
-            <div class="kicker">Home Nights This Week</div>
-            <div style="font-family:var(--font-serif);font-size:28px;font-weight:600;color:var(--text);margin-top:4px">${Math.min(5, k.homeEngagement + (state.homeDoneByChild[child.id] ? 1 : 0))} / 5</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(k.homeSchoolLift)} faster progress on active weeks</div>
-          </div>
-        </section>
 
-                <!-- 5-Axis Radar (Now vs 6 Weeks Ago) + Interactive Growth Trajectory -->
+          <div class="panel span-6">
+            <div class="panel-head">
+              <div>
+                <div class="kicker">Direct Line</div>
+                <div class="panel-title">Message ${esc(room ? (room.teacher || room.leadTeacher || 'Lead Teacher') : "Lead Teacher")}</div>
+              </div>
+            </div>
+            <div class="quick-action-strip">
+              <button type="button" class="btn btn-secondary btn-xs" data-parent-quick="absence" style="min-height:38px">🤒 Report Sick Day / Absence</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-parent-quick="alt-pickup" style="min-height:38px">🚗 Someone Else Picking Up Today</button>
+            </div>
+
+            ${state.parentQuickAction === "absence" ? `
+              <form id="parent-absence-form" style="padding:12px 14px;border-radius:14px;background:rgba(238,115,86,0.10);border:1px solid rgba(238,115,86,0.38);margin-bottom:12px;display:flex;flex-direction:column;gap:8px">
+                <div style="font-weight:700;font-size:13px">Report Sick Day / Absence for ${esc(child.name.split(" ")[0])}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <select id="absence-reason" class="select" style="min-height:40px;flex:1;min-width:140px">
+                    <option value="Fever / Flu Symptoms">Fever / Flu Symptoms</option>
+                    <option value="Cough / Cold">Cough / Cold</option>
+                    <option value="Doctor / Dental Appointment">Doctor / Dental Appointment</option>
+                    <option value="Family Day / Travel">Family Day / Travel</option>
+                  </select>
+                  <input id="absence-note" class="input" style="min-height:40px;flex:2;min-width:160px" placeholder="Optional note for teacher..." />
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end">
+                  <button type="button" class="btn btn-ghost btn-xs" data-parent-quick="close">Cancel</button>
+                  <button type="submit" class="btn-coral" style="min-height:38px;padding:6px 14px;font-size:12.5px">Send Absence Notice</button>
+                </div>
+              </form>
+            ` : ""}
+
+            ${state.parentQuickAction === "alt-pickup" ? `
+              <form id="parent-alt-pickup-form" style="padding:12px 14px;border-radius:14px;background:rgba(121,188,58,0.10);border:1px solid rgba(121,188,58,0.38);margin-bottom:12px;display:flex;flex-direction:column;gap:8px">
+                <div style="font-weight:700;font-size:13px">Authorize One-Day Alternate Pickup (Today Only)</div>
+                <div style="font-size:11.5px;color:var(--text-secondary)">Adds this adult to today's Check-Out Kiosk PIN list automatically.</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+                  <input id="alt-pickup-name" class="input" style="min-height:40px" placeholder="Full Name (e.g. Grandma Linda)" required />
+                  <input id="alt-pickup-rel" class="input" style="min-height:40px" placeholder="Relationship (e.g. Grandmother)" />
+                  <input id="alt-pickup-phone" class="input" style="min-height:40px" placeholder="(615) 555-0199" />
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end">
+                  <button type="button" class="btn btn-ghost btn-xs" data-parent-quick="close">Cancel</button>
+                  <button type="submit" class="btn-sprout" style="min-height:38px;padding:6px 14px;font-size:12.5px">Approve Today-Only Pickup ✓</button>
+                </div>
+              </form>
+            ` : ""}
+
+            <div class="msg-bubble-list" style="margin-bottom:12px">
+              ${msgs.map((m) => {
+                const mine = m.senderRole === "parent";
+                const isAlert = m.kind === "absence" || m.kind === "alt-pickup";
+                return `
+                  <div class="msg-bubble ${mine ? 'mine' : ''} ${isAlert ? 'alert-kind' : ''}">
+                    <div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text-muted);margin-bottom:3px">
+                      <strong style="color:var(--text)">${mine ? 'You' : esc(m.senderName)}</strong>
+                      <span class="mono">${esc(m.time)}</span>
+                    </div>
+                    ${m.kind === "absence" ? '<div style="margin-bottom:4px"><span class="badge badge-coral">Sick Day / Absence Reported</span></div>' : ''}
+                    ${m.kind === "alt-pickup" ? '<div style="margin-bottom:4px"><span class="badge badge-sprout">Today-Only Pickup Added to Kiosk ✓</span></div>' : ''}
+                    <div style="font-size:12.5px;line-height:1.45">${esc(m.text)}</div>
+                    ${mine ? `
+                      <div class="msg-receipt ${m.readByStaff ? 'seen' : ''}">
+                        ${m.readByStaff ? '✓✓ Read by Classroom Teacher' + (m.readAt ? ' · ' + esc(m.readAt) : '') : '✓ Delivered to Classroom'}
+                      </div>
+                    ` : '<div class="msg-receipt seen">✓✓ Read</div>'}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <form id="parent-msg-form" style="display:flex;gap:8px">
+              <input id="parent-msg-input" class="input" style="flex:1;min-height:42px" value="${esc(state.parentMsgDraft)}" placeholder="Write a quick note for ${esc(child.name.split(' ')[0])}'s teacher..." aria-label="Message teacher"/>
+              <button type="submit" class="btn-sprout" style="min-height:42px">Send</button>
+            </form>
+          </div>
+        </div>
+
+        ${renderParentHistoryPanel(child, false)}
+      `;
+    }
+
+    if (state.parentTab === "keepsakes") {
+      return hero + `
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">6-Week Visual Comparison</div>
+              <div class="panel-title">Then vs. Now Keepsake · ${esc(child.name.split(" ")[0])}</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="badge badge-ok">Visible Progress</span>
+              ${state.parentConsent.completedWork ? '<button type="button" class="btn btn-primary btn-xs" data-open-modal="print-keepsake">Print Completed Keepsake</button>' : ''}
+            </div>
+          </div>
+          ${state.parentConsent.completedWork ? `
+            <div class="grid-2">
+              <div class="roster-card">
+                <div class="kicker">${esc(child.thenNow.thenLabel)}</div>
+                ${renderChildWorksheetSvg(child, "then")}
+                <p style="font-size:12.5px;color:var(--text-secondary)">${esc(child.thenNow.thenCaption)}</p>
+              </div>
+              <div class="roster-card" style="border-color:rgba(16,245,160,0.35)">
+                <div class="kicker">${esc(child.thenNow.nowLabel)}</div>
+                ${renderChildWorksheetSvg(child, "now")}
+                <p style="font-size:12.5px;color:var(--text)">${esc(child.thenNow.nowCaption)}</p>
+              </div>
+            </div>
+          ` : `
+            <div style="padding:20px;text-align:center;color:var(--text-muted)">Completed classroom work is currently hidden by your Privacy &amp; Consent settings.</div>
+          `}
+        </div>
+      `;
+    }
+
+    // Default Parent Growth Intelligence Dashboard
+    return hero + renderParentMoments(child) + `
+      <!-- 6 Executive Individual Child KPI Tiles -->
+      <div class="grid-3">
+        <div class="kpi-tile">
+          <div class="kpi-top"><span class="kpi-label">Mastery Index</span><span class="badge badge-ok">${esc(k.masteryDelta)} (30d)</span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div>
+              <div class="kpi-val">${k.masteryIndex}%</div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">Velocity ${esc(k.velocity)}</div>
+            </div>
+            ${renderKpiRing(k.masteryIndex, 62)}
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top"><span class="kpi-label">Domain Balance Index</span><span class="badge badge-aurora">${esc(k.domainBalanceLabel)}</span></div>
+          <div class="kpi-val">${k.domainBalance}<span style="font-size:14px;color:var(--text-muted)">/100</span></div>
+          <div class="kpi-foot"><span>Harmonic balance across all 4 domains</span></div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top"><span class="kpi-label">Home-to-School Lift</span><span class="badge badge-ok">Verified Lift</span></div>
+          <div class="kpi-val grad-text">${esc(k.homeSchoolLift)}</div>
+          <div class="kpi-foot"><span>Faster mastery on Tonight-at-Home weeks</span></div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top"><span class="kpi-label">Next-Stage Readiness</span><span class="badge badge-info">${esc(k.nextStageLabel)}</span></div>
+          <div class="kpi-val">${k.nextStageReadiness}%</div>
+          <div class="kpi-foot"><span>Rolling developmental benchmark</span></div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top"><span class="kpi-label">Learning Streak &amp; Attendance</span><span class="badge badge-ok">${k.attendance}% On-Time</span></div>
+          <div class="kpi-val">${k.qrStreak} <span style="font-size:14px;color:var(--text-muted)">days</span></div>
+          <div class="kpi-foot"><span>${k.qrCompletion}% hands-on sheet completion</span></div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top"><span class="kpi-label">Family Home Engagement</span><span class="badge badge-aurora">Kitchen Table</span></div>
+          <div class="kpi-val">${Math.min(5, k.homeEngagement + (state.homeDoneByChild[child.id] ? 1 : 0))} <span style="font-size:14px;color:var(--text-muted)">/ 5 nights</span></div>
+          <div class="kpi-foot"><span>${state.homeDoneByChild[child.id] ? '✓ Tonight completed · ' + esc(state.homeDoneByChild[child.id]) : '2-minute screen-free evening rituals'}</span></div>
+        </div>
+      </div>
+
+      <!-- 5-Axis Radar (Now vs 6 Weeks Ago) + Interactive Growth Trajectory -->
       <div class="grid-12">
         <div class="panel panel-glow span-5">
           <div class="panel-head">
@@ -4904,8 +5834,8 @@
       </div>
 
       <!-- Then vs Now Keepsake + Recent Completed Work -->
-      
-        <div class="panel">
+      <div class="grid-12">
+        <div class="panel span-7">
           <div class="panel-head">
             <div>
               <div class="kicker">Visual Proof of Growth</div>
@@ -4930,73 +5860,8 @@
             <div style="padding:18px;color:var(--text-muted)">Completed work is hidden per your Privacy &amp; Consent setting.</div>
           `}
         </div>
-      `;
-    }
 
-    // Tab 1 (Default): Brightwheel/Procare Chronological Parent Feed
-    const pf = state.parentFeedFilter || "ALL";
-    const childFeed = state.feedEvents.filter((ev) => ev.childId === child.id);
-    const filteredFeed = pf === "ALL" ? childFeed : childFeed.filter((ev) => feedMetaFor(ev.type).cat === pf);
-    const mealCount = childFeed.filter((ev) => ev.type === "Meal").length;
-    const napCount = childFeed.filter((ev) => ev.type === "Nap").length;
-    const pottyCount = childFeed.filter((ev) => ev.type === "Potty").length;
-    const photoCount = photosForChild(child).length;
-    const msgs = parentThreadFor(child);
-
-    return hero + `
-      <section class="at-a-glance-pills" aria-label="Today at a Glance">
-        <div class="glance-pill"><span class="feed-icon-badge t-meal">🍎</span><div><div class="glance-lbl">Meals Today</div><div class="glance-val">${mealCount} logged</div></div></div>
-        <div class="glance-pill"><span class="feed-icon-badge t-nap">🌙</span><div><div class="glance-lbl">Nap</div><div class="glance-val">${napCount ? napCount + " update" : "Afternoon"}</div></div></div>
-        <div class="glance-pill"><span class="feed-icon-badge t-potty">💧</span><div><div class="glance-lbl">Potty / Care</div><div class="glance-val">${pottyCount} logged</div></div></div>
-        <div class="glance-pill"><span class="feed-icon-badge t-photo">📷</span><div><div class="glance-lbl">Photos</div><div class="glance-val">${photoCount} shared</div></div></div>
-      </section>
-
-      <div class="parent-today-grid">
-        <div class="parent-stream-col">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <h2 style="font-size:18px;font-weight:700;color:var(--text);margin:0">Today's Timeline</h2>
-            <div class="feed-filter-row" role="group" aria-label="Filter timeline">
-              ${["ALL", "Photo", "Care", "Learning"].map((cat) => `
-                <button type="button" class="feed-chip ${pf===cat?'active':''}" data-parent-feed-filter="${cat}">${cat === "ALL" ? "All" : cat}</button>
-              `).join("")}
-            </div>
-          </div>
-
-          ${pf === "ALL" || pf === "Photo" ? renderParentMoments(child) : ""}
-
-          ${pf !== "Photo" ? `
-            <div class="feed-timeline">
-              ${filteredFeed.length ? filteredFeed.map((ev) => renderFeedCard(ev, false)).join("") : '<div class="panel" style="text-align:center;color:var(--text-muted)">No ' + esc(pf.toLowerCase()) + ' updates yet today.</div>'}
-            </div>
-          ` : ""}
-        </div>
-
-        <div class="parent-rail-col">
-          <div class="panel">
-            <div class="panel-head">
-              <div>
-                <div class="kicker">Direct Line</div>
-                <div class="panel-title">Message ${esc(room ? (room.teacher || room.leadTeacher || 'Lead Teacher') : 'Lead Teacher')}</div>
-              </div>
-              <button type="button" class="btn btn-ghost btn-xs" data-nav-tab="messages">Full Inbox →</button>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;max-height:190px;overflow-y:auto;margin-bottom:10px">
-              ${msgs.slice(-3).map((m) => `
-                <div style="padding:9px 12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border);font-size:12.5px">
-                  <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-muted);margin-bottom:2px">
-                    <strong>${esc(m.sender)}</strong><span>${esc(m.time)}</span>
-                  </div>
-                  <div style="color:var(--text)">${esc(m.text)}</div>
-                </div>
-              `).join("")}
-            </div>
-            <form id="parent-msg-form" style="display:flex;gap:8px">
-              <input id="parent-msg-input" class="input" style="flex:1;min-height:40px" placeholder="Write a quick note for ${esc(child.name.split(' ')[0])}'s teacher..." value="${esc(state.parentMsgDraft)}" />
-              <button type="submit" class="btn btn-primary btn-sm">Send</button>
-            </form>
-          </div>
-
-                    <div class="panel">
+        <div class="panel span-5">
           <div class="panel-head">
             <div>
               <div class="kicker">Tonight at Home</div>
@@ -5012,16 +5877,16 @@
             <strong style="color:var(--accent-text)">Rooted Calm Moment:</strong> ${esc(child.tonightAtHome.rootedMoment)}
           </div>
         </div>
-      
-
-        </div>
       </div>
+
+      ${renderParentHistoryPanel(child, true)}
     `;
   }
 
   // ==========================================================================
-  // INDIVIDUAL CHILD PROGRESS SPOTLIGHT DRAWER
+  // INDIVIDUAL CHILD KPI SPOTLIGHT SLIDE-OVER DRAWER (ADMIN & TEACHER)
   // ==========================================================================
+
   function renderSpotlightDrawer() {
     const root = document.getElementById("drawer-root");
     if (!root) return;
@@ -5122,71 +5987,6 @@
     const m = state.modal;
     if (m.type === "photo-lightbox") { root.innerHTML = renderPhotoLightbox(); bindPhotoEvents(); return; }
     let body = "";
-
-    if (m.type === "kiosk") {
-      const pin = String(m.pin || "");
-      const matched = m.matchedKids;
-      body = `
-        <div class="modal" style="max-width:460px" role="dialog" aria-modal="true" aria-label="Lobby Check-In Kiosk">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">Lobby iPad Kiosk · PIN Verified</div>
-              <div class="panel-title">Family Check-In / Check-Out</div>
-              <div class="panel-sub">Enter your 4-digit Family PIN to sign children in or out.</div>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
-          </div>
-
-          <div class="kiosk-shell">
-            ${!matched ? `
-              <div class="kiosk-pin-dots" aria-label="Entered PIN">
-                ${[0, 1, 2, 3].map((i) => `<div class="kiosk-dot ${pin.length > i ? 'filled' : ''}">${pin.length > i ? '•' : ''}</div>`).join("")}
-              </div>
-
-              ${m.error ? '<div style="font-size:12.5px;color:var(--danger);font-weight:600">' + esc(m.error) + '</div>' : ''}
-
-              <div class="kiosk-keypad">
-                ${["1","2","3","4","5","6","7","8","9","Clear","0","⌫"].map((k) => `
-                  <button type="button" class="kiosk-key" data-kiosk-key="${k}">${k}</button>
-                `).join("")}
-              </div>
-
-              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px">
-                <span style="font-size:11.5px;color:var(--text-muted)">Try a demo family PIN:</span>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-                  <button type="button" class="btn btn-secondary btn-xs" data-kiosk-demo-pin="4821">Chen Family (4821)</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-kiosk-demo-pin="7390">Brooks Family (7390)</button>
-                </div>
-              </div>
-            ` : `
-              <div style="width:100%;display:flex;flex-direction:column;gap:10px">
-                <div style="display:flex;align-items:center;justify-content:space-between">
-                  <span class="badge badge-ok">✓ PIN ${esc(pin)} Verified</span>
-                  <button type="button" class="btn btn-ghost btn-xs" id="btn-kiosk-reset">Switch Family</button>
-                </div>
-                ${matched.map((kid) => {
-                  const isIn = kid.checkedIn && !kid.checkedOut;
-                  return `
-                    <div class="switch-row" style="padding:12px 14px">
-                      <div style="display:flex;align-items:center;gap:10px">
-                        ${miniAvatar(kid.avatar, kid.name, "sz-44")}
-                        <div>
-                          <div style="font-weight:700;font-size:14px;color:var(--text)">${esc(kid.name)}</div>
-                          <div style="font-size:11.5px;color:var(--text-muted)">${kid.classroomId} · ${isIn ? 'Checked In ' + esc(kid.checkInTime || '') : kid.checkedOut ? 'Checked Out ' + esc(kid.checkOutTime || '') : 'Not arrived yet'}</div>
-                        </div>
-                      </div>
-                      <button type="button" class="btn ${isIn ? 'btn-secondary' : 'btn-primary'} btn-sm" data-kiosk-toggle="${kid.id}">
-                        ${isIn ? 'Check Out' : 'Check In'}
-                      </button>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-    }
 
     if (m.type === "ws-preview" && state.role !== "parent" && !isParentSession()) {
       const meta = getWorksheetMeta(m.week, m.room, m.day, m.subject);
@@ -5317,7 +6117,7 @@
                     <div style="font-size:11.5px;color:var(--text-muted)">${esc(pk.relation)} · ${esc(pk.phone)}</div>
                   </div>
                 </div>
-                <span class="badge badge-sprout">${pk.verifiedId ? 'ID Verified ✓' : 'Check ID'}</span>
+                <span class="badge ${pk.oneDayOnly ? 'badge-coral' : 'badge-sprout'}">${pk.oneDayOnly ? 'Today Only · Parent Approved' : (pk.verifiedId ? 'ID Verified ✓' : 'Check ID')}</span>
               </button>
             `).join("")}
           </div>
@@ -5388,7 +6188,7 @@
             </div>
 
             <div style="font-size:12.5px;color:var(--text-secondary);line-height:1.5;background:var(--bg-subtle);padding:12px 14px;border-radius:12px;border:1px solid var(--border)">
-              Includes timestamped <strong>Live Classroom Ratios</strong>, <strong>Daily Sign-In/Out &amp; Authorized Pickup PIN Verification</strong>, <strong>Allergy &amp; Medical Roster</strong>, <strong>Immunization Due Dates</strong>, and <strong>Signed RN Incident/Med Logs</strong>.
+              Includes timestamped <strong>Live Classroom Ratios</strong>, <strong>Daily Sign-In/Out &amp; Authorized Pickup PIN Verification</strong>, <strong>Allergy &amp; Medical Roster</strong>, <strong>Immunization Due Dates</strong>, <strong>Signed RN Incident/Med Logs</strong>, <strong>Center License Renewal</strong>, <strong>Fire &amp; Tornado Drill Logs</strong>, <strong>Staff Credentials &amp; Training</strong>, and <strong>CACFP Meal Counts</strong>.
             </div>
           ` : `
             <div class="inspector-report-sheet">
@@ -5456,6 +6256,64 @@
                   </table>
                 </div>
               </div>
+
+              ${(() => {
+                const lic = state.centerLicense || loadCenterLicense();
+                const drills = state.drills || loadDrills();
+                const creds = state.staffCredentials || loadStaffCredentials();
+                const mc = state.mealCounts || loadMealCounts();
+                const tSum = mc.today.breakfast + mc.today.amSnack + mc.today.lunch + mc.today.pmSnack;
+                const mSum = mc.monthToDate.breakfast + mc.monthToDate.amSnack + mc.monthToDate.lunch + mc.monthToDate.pmSnack;
+                return `
+                  <div>
+                    <div class="inspector-section-title">5. Center License Renewal &amp; Inspections</div>
+                    <table class="inspector-table">
+                      <thead><tr><th>License #</th><th>Capacity</th><th>Expires</th><th>Status</th><th>Fire Marshal</th><th>Health</th></tr></thead>
+                      <tbody>
+                        <tr>
+                          <td><strong>${esc(lic.licenseNumber)}</strong></td>
+                          <td>${lic.capacity}</td>
+                          <td>${esc(lic.expirationDate)}</td>
+                          <td>${esc(lic.renewalStatus)}</td>
+                          <td>${esc(lic.fireMarshalInspection)}</td>
+                          <td>${esc(lic.healthInspection)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div>
+                    <div class="inspector-section-title">6. Fire &amp; Tornado Drill Log</div>
+                    <table class="inspector-table">
+                      <thead><tr><th>Type</th><th>Date &amp; Time</th><th>Evac Duration</th><th>Staff / Kids</th><th>Notes</th></tr></thead>
+                      <tbody>
+                        ${drills.map((d) => '<tr><td><strong>' + esc(d.type) + '</strong></td><td>' + esc(d.date) + ' · ' + esc(d.time) + '</td><td>' + esc(d.durationLabel) + '</td><td>' + d.staffCount + ' / ' + d.childrenCount + '</td><td>' + esc(d.notes || '') + '</td></tr>').join("")}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div>
+                    <div class="inspector-section-title">7. Staff Credentials &amp; Annual Training</div>
+                    <table class="inspector-table">
+                      <thead><tr><th>Staff</th><th>Role</th><th>BG Check Exp</th><th>CPR/First Aid Exp</th><th>Annual Training</th></tr></thead>
+                      <tbody>
+                        ${creds.map((c) => '<tr><td><strong>' + esc(c.name) + '</strong></td><td>' + esc(c.role) + '</td><td>' + esc(c.bgCheckExp) + ' (' + esc(credentialStatus(c.bgCheckExp).label) + ')</td><td>' + esc(c.cprExp) + ' (' + esc(credentialStatus(c.cprExp).label) + ')</td><td>' + c.trainingHours + ' / ' + c.trainingGoal + ' hrs</td></tr>').join("")}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div>
+                    <div class="inspector-section-title">8. CACFP Meal Counts (${esc(mc.monthLabel)})</div>
+                    <table class="inspector-table">
+                      <thead><tr><th>Period</th><th>Breakfast</th><th>AM Snack</th><th>Lunch</th><th>PM Snack</th><th>Total</th></tr></thead>
+                      <tbody>
+                        <tr><td><strong>Today (${esc(mc.date)})</strong></td><td>${mc.today.breakfast}</td><td>${mc.today.amSnack}</td><td>${mc.today.lunch}</td><td>${mc.today.pmSnack}</td><td><strong>${tSum}</strong></td></tr>
+                        <tr><td><strong>${esc(mc.monthLabel)} MTD</strong></td><td>${mc.monthToDate.breakfast}</td><td>${mc.monthToDate.amSnack}</td><td>${mc.monthToDate.lunch}</td><td>${mc.monthToDate.pmSnack}</td><td><strong>${mSum.toLocaleString()}</strong></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                `;
+              })()}
             </div>
           `}
         </div>
@@ -5803,7 +6661,7 @@
             <div class="enroll-creds-box">
               <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent-text)">Generic Parent Portal Login Created</div>
               <div class="enroll-creds-row"><span>Parent Email:</span><strong class="mono">${esc(acct.email || (st && st.parentEmail) || "")}</strong></div>
-              <div class="enroll-creds-row"><span>Demo Password:</span><strong class="mono">roots2026</strong></div>
+              <div class="enroll-creds-row"><span>Status:</span><strong>Pending Director Classroom Placement</strong></div>
             </div>
 
             <div class="enroll-confirm-actions">
@@ -5830,6 +6688,260 @@
             <button type="button" class="btn btn-secondary" data-close-modal style="min-height:44px">Cancel</button>
             <button type="button" class="btn-coral" id="btn-confirm-reset-demo">Yes, Reset Demo</button>
           </div>
+        </div>
+      `;
+    } else if (m.type === "emergency-broadcast") {
+      const tplKey = m.templateKey || "weather";
+      const tpl = EMERGENCY_TEMPLATES[tplKey] || EMERGENCY_TEMPLATES.weather;
+      const alerts = state.emergencyAlerts || loadEmergencyAlerts();
+      const activeEm = alerts.find((a) => a.active);
+      const step = m.step || (m.mode === "status" && activeEm ? "tracker" : "compose");
+      const titleVal = m.title != null ? m.title : tpl.title;
+      const msgVal = m.message != null ? m.message : tpl.message;
+      const famCount = new Set(enrolledStudents().map((s) => familyKeyForStudent(s))).size;
+
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Emergency Parent Broadcast">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">Director Emergency Communication · 1-Tap Broadcast</div>
+              <div class="panel-title">${step === 'tracker' ? 'Parent Emergency Acknowledgement Tracker' : step === 'confirm' ? 'Confirm Emergency Broadcast' : 'Notify All Parents'}</div>
+              <div class="panel-sub">${step === 'tracker' ? 'Live family-by-family read & acknowledgement status' : 'Choose a template, review message, and confirm before notifying ' + famCount + ' enrolled families'}</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:44px;min-width:44px">✕</button>
+          </div>
+
+          ${step === "compose" ? `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+              ${Object.keys(EMERGENCY_TEMPLATES).map((k) => `
+                <button type="button" class="btn ${tplKey === k ? 'btn-primary' : 'btn-secondary'} btn-sm" data-em-tpl="${k}" style="min-height:42px">${esc(EMERGENCY_TEMPLATES[k].label)}</button>
+              `).join("")}
+              ${activeEm ? '<button type="button" class="btn btn-ghost btn-sm" data-em-step="tracker" style="min-height:42px;margin-left:auto">View Active Tracker (' + activeEm.acknowledgements.filter((f) => f.acked).length + '/' + activeEm.acknowledgements.length + ')</button>' : ''}
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+              <div>
+                <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Alert Subject</label>
+                <input id="em-title-input" class="input" value="${esc(titleVal)}" style="width:100%;min-height:44px" />
+              </div>
+              <div>
+                <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Parent Message (Parent Portal Banner + SMS/Push Demo)</label>
+                <textarea id="em-msg-input" class="input" rows="4" style="width:100%;padding:10px 12px;line-height:1.45">${esc(msgVal)}</textarea>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary" data-close-modal style="min-height:44px">Cancel</button>
+              <button type="button" class="btn-coral" id="btn-em-review" style="min-height:44px">Review &amp; Confirm Broadcast →</button>
+            </div>
+          ` : step === "confirm" ? `
+            <div class="overdue-banner" style="margin-bottom:16px">
+              <div>
+                <div style="font-weight:700;font-size:14px;color:#A8381E">⚠ Confirm Broadcast to All ${famCount} Families</div>
+                <div style="font-size:12.5px;color:var(--text-secondary);margin-top:3px">This immediately displays a high-priority banner in every Parent Portal and begins tracking acknowledgements.</div>
+              </div>
+            </div>
+            <div style="padding:14px 16px;border-radius:14px;background:var(--bg-subtle);border:1px solid var(--border);margin-bottom:16px">
+              <div class="badge badge-coral" style="margin-bottom:6px">${esc(tpl.label)}</div>
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px">${esc(titleVal)}</div>
+              <div style="font-size:13px;color:var(--text-secondary);line-height:1.5">${esc(msgVal)}</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary" data-em-step="compose" style="min-height:44px">← Edit Message</button>
+              <button type="button" class="btn-coral" id="btn-em-send-confirmed" style="min-height:46px;padding:10px 20px">Confirm &amp; Notify All Parents Now</button>
+            </div>
+          ` : activeEm ? `
+            <div class="overdue-banner" style="margin-bottom:14px">
+              <div>
+                <div style="font-weight:700;font-size:14px">${esc(activeEm.title)}</div>
+                <div style="font-size:12px;color:var(--text-secondary)">Sent ${esc(activeEm.sentAt)} by ${esc(activeEm.sentBy)} · <strong>${activeEm.acknowledgements.filter((f) => f.acked).length} of ${activeEm.acknowledgements.length} families acknowledged</strong></div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button type="button" class="btn btn-secondary btn-xs" data-em-step="compose" style="min-height:38px">New Alert</button>
+                <button type="button" class="btn-sprout" data-clear-emergency="${esc(activeEm.id)}" style="min-height:38px;padding:6px 12px;font-size:12px">Send All-Clear ✓</button>
+              </div>
+            </div>
+            <div class="billing-table-wrap">
+              <table class="billing-table">
+                <thead><tr><th>Family</th><th>Children</th><th>Status</th><th>Timestamp</th></tr></thead>
+                <tbody>
+                  ${(activeEm.acknowledgements || []).map((f) => `
+                    <tr>
+                      <td><strong>${esc(f.familyName)}</strong></td>
+                      <td style="color:var(--text-secondary)">${esc((f.childNames || []).join(", "))}</td>
+                      <td><span class="badge ${f.acked ? 'badge-sprout' : 'badge-coral'}">${f.acked ? 'Acknowledged ✓' : 'Awaiting Confirmation'}</span></td>
+                      <td class="mono" style="font-size:12px">${esc(f.ackedAt || '—')}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div style="font-size:13px;color:var(--text-muted)">No active alert.</div>'}
+        </div>
+      `;
+    } else if (m.type === "emergency-roster") {
+      const selRoom = m.roomId || state.emergencyRosterRoom || "C4";
+      const rosterKids = enrolledStudents().filter((s) => selRoom === "ALL" || s.classroomId === selRoom);
+      const roomObj = getClassroom(selRoom);
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Printable Emergency Contact Roster">
+          <div class="panel-head no-print">
+            <div>
+              <div class="kicker">Offline Continuity Binder · US Letter 8.5×11"</div>
+              <div class="panel-title">Printable Emergency Contact Roster</div>
+              <div class="panel-sub">Print per classroom for evacuation go-bags when Wi-Fi or power is down</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn-sprout" id="btn-trigger-print" style="min-height:42px">🖨 Print / Save PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:42px;min-width:42px">✕</button>
+            </div>
+          </div>
+
+          <div class="segmented no-print" style="margin-bottom:14px">
+            ${state.classrooms.map((c) => '<button type="button" class="seg-btn ' + (selRoom === c.id ? 'active' : '') + '" data-roster-room="' + c.id + '">' + c.id + '</button>').join("")}
+            <button type="button" class="seg-btn ${selRoom === 'ALL' ? 'active' : ''}" data-roster-room="ALL">All Rooms</button>
+          </div>
+
+          <div class="emergency-roster-sheet">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #252624;padding-bottom:10px;flex-wrap:wrap;gap:8px">
+              <div>
+                <div style="font-size:11px;font-weight:800;color:#EE7356;text-transform:uppercase;letter-spacing:0.08em">OFFLINE EMERGENCY CONTACT ROSTER · KEEP IN EVACUATION GO-BAG</div>
+                <h2 style="font-size:19px;margin:2px 0;color:#252624">${esc(getBrand().name)} — ${selRoom === 'ALL' ? 'All 5 Classrooms' : (selRoom + ' · ' + esc(roomObj ? roomObj.name : ''))}</h2>
+                <div style="font-size:12px;color:#5A5D57">White House, TN · Director: Teri Huff, RN · Emergency: 911 · Poison Control: 1-800-222-1222</div>
+              </div>
+              <div style="text-align:right;font-size:11.5px;color:#5A5D57">
+                <div><strong>Printed:</strong> ${esc(formatStamp(new Date()))}</div>
+                <div><strong>Students Listed:</strong> ${rosterKids.length}</div>
+              </div>
+            </div>
+
+            <table class="inspector-table">
+              <thead>
+                <tr>
+                  <th>Child &amp; Room</th>
+                  <th>Primary Guardian &amp; Phone</th>
+                  <th>Allergies / Medical</th>
+                  <th>Authorized Pickups &amp; Custody</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rosterKids.map((s) => {
+                  const comp = ensureChildCompliance(s);
+                  const pks = comp.authorizedPickups || [];
+                  const primary = pks[0] || { name: s.parentName || "Parent on File", phone: "(615) 555-0142" };
+                  return `
+                    <tr>
+                      <td>
+                        <strong>${esc(s.name)}</strong><br/>
+                        <span style="font-size:11px;color:#5A5D57">${s.classroomId} · ${esc(s.age || '')} · PIN ${esc(comp.kioskPin)}</span>
+                      </td>
+                      <td>
+                        <strong>${esc(primary.name)}</strong><br/>
+                        <span class="mono" style="font-size:11px">${esc(primary.phone)}</span>
+                      </td>
+                      <td style="${s.allergy && s.allergy !== 'None' ? 'color:#A8381E;font-weight:700' : 'color:#5A5D57'}">${esc(s.allergy || 'None')}</td>
+                      <td style="font-size:11px">
+                        ${pks.map((p) => esc(p.name) + ' (' + esc(p.relation) + (p.oneDayOnly ? ' · TODAY ONLY' : '') + ')').join("; ")}
+                        ${comp.custodyAlert && comp.custodyAlert.active ? '<div style="color:#DC2626;font-weight:700;margin-top:3px">⚠ CUSTODY ALERT: ' + esc(comp.custodyAlert.note) + '</div>' : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (m.type === "subsidy-report") {
+      const subKids = enrolledStudents().filter((s) => getSubsidyForStudent(s.id).funded);
+      const grandHrs = subKids.reduce((sum, s) => sum + (getSubsidyForStudent(s.id).logs || []).reduce((a, l) => a + (Number(l.hours) || 0), 0), 0);
+      body = `
+        <div class="modal modal-wide" role="dialog" aria-modal="true" aria-label="Monthly Subsidy Attendance Billing Report">
+          <div class="panel-head no-print">
+            <div>
+              <div class="kicker">TN Child Care Certificate · Monthly Attendance Export</div>
+              <div class="panel-title">Monthly Subsidy Attendance Billing Report</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-download-subsidy-csv" style="min-height:42px">⬇ CSV</button>
+              <button type="button" class="btn-sprout" id="btn-trigger-print" style="min-height:42px">🖨 Print / Save PDF</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close" style="min-height:42px;min-width:42px">✕</button>
+            </div>
+          </div>
+          <div class="inspector-report-sheet">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #252624;padding-bottom:10px;flex-wrap:wrap;gap:8px">
+              <div>
+                <div style="font-size:11px;font-weight:800;color:#79BC3A;text-transform:uppercase;letter-spacing:0.08em">TN CHILD CARE CERTIFICATE · ATTENDANCE BILLING SUMMARY</div>
+                <h2 style="font-size:19px;margin:2px 0;color:#252624">${esc(getBrand().name)} — December 2026</h2>
+                <div style="font-size:12px;color:#5A5D57">Exact daily check-in/out hours logged for state certificate billing</div>
+              </div>
+              <div style="text-align:right;font-size:12px;color:#5A5D57">
+                <div><strong>Certificate Children:</strong> ${subKids.length}</div>
+                <div><strong>Total Hours Logged:</strong> ${grandHrs.toFixed(1)} hrs</div>
+              </div>
+            </div>
+            <table class="inspector-table">
+              <thead><tr><th>Student</th><th>Room</th><th>Certificate ID</th><th>Days Logged</th><th>Exact Hours</th><th>Daily Log Summary</th></tr></thead>
+              <tbody>
+                ${subKids.map((s) => {
+                  const sub = getSubsidyForStudent(s.id);
+                  const hrs = (sub.logs || []).reduce((a, l) => a + (Number(l.hours) || 0), 0);
+                  return `
+                    <tr>
+                      <td><strong>${esc(s.name)}</strong></td>
+                      <td>${s.classroomId}</td>
+                      <td class="mono">${esc(sub.certificateId)}</td>
+                      <td class="mono">${(sub.logs || []).length}</td>
+                      <td class="mono"><strong>${hrs.toFixed(1)} h</strong></td>
+                      <td style="font-size:11px;color:#5A5D57">${(sub.logs || []).map((l) => esc(l.date) + ' (' + esc(l.checkIn) + '–' + esc(l.checkOut) + ', ' + l.hours + 'h)').join(" · ")}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (m.type === "edit-license") {
+      const lic = state.centerLicense || loadCenterLicense();
+      body = `
+        <div class="modal" role="dialog" aria-modal="true" aria-label="Update Center License Renewal">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">TN DHS Licensing</div>
+              <div class="panel-title">Update Center License Renewal</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+          <form id="form-update-license" style="display:flex;flex-direction:column;gap:10px">
+            <div>
+              <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">License Number</label>
+              <input id="lic-num" class="input" value="${esc(lic.licenseNumber)}" style="width:100%;min-height:42px" required />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <div>
+                <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Expiration Date</label>
+                <input id="lic-exp" type="date" class="input" value="${esc(lic.expirationDate)}" style="width:100%;min-height:42px" required />
+              </div>
+              <div>
+                <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Licensed Capacity</label>
+                <input id="lic-cap" type="number" class="input" value="${lic.capacity}" style="width:100%;min-height:42px" required />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px">Renewal Status</label>
+              <select id="lic-status" class="select" style="width:100%;min-height:42px">
+                <option value="Active · In Good Standing" ${lic.renewalStatus==='Active · In Good Standing'?'selected':''}>Active · In Good Standing</option>
+                <option value="Renewal Packet In Progress" ${lic.renewalStatus==='Renewal Packet In Progress'?'selected':''}>Renewal Packet In Progress</option>
+                <option value="Submitted to TN DHS" ${lic.renewalStatus==='Submitted to TN DHS'?'selected':''}>Submitted to TN DHS</option>
+                <option value="Renewed &amp; Verified" ${lic.renewalStatus==='Renewed & Verified'?'selected':''}>Renewed &amp; Verified</option>
+              </select>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+              <button type="button" class="btn btn-secondary" data-close-modal style="min-height:42px">Cancel</button>
+              <button type="submit" class="btn-sprout" style="min-height:42px">Save License Details</button>
+            </div>
+          </form>
         </div>
       `;
     } else if (m.type === "b2b") {
@@ -5863,9 +6975,7 @@
 
   function currentViewKey() {
     if (!state.signedIn) return "signin";
-    if (state.role === "admin") return "admin:" + state.adminTab + ":" + state.adminStudentsSub + ":" + state.adminLearningSub + ":" + state.adminReportsSub + ":" + (state.adminRoomView || "");
-    if (state.role === "teacher") return "teacher:" + state.teacherTab + ":" + state.teacherPlanSub + ":" + state.teacherRoomId;
-    return "parent:" + state.parentTab + ":" + state.parentFamilySub + ":" + state.parentChildId;
+    return state.role + ":" + (state.role === "admin" ? state.adminTab + ":" + (state.adminRoomView || "") : state.role === "teacher" ? state.teacherTab : state.parentTab);
   }
 
   function render() {
@@ -5961,15 +7071,42 @@
     document.querySelectorAll("[data-demo-login]").forEach((b) => {
       b.onclick = () => signInAs(b.getAttribute("data-demo-login"));
     });
+    const toggleDemoBtn = document.getElementById("btn-toggle-demo-tour");
+    if (toggleDemoBtn) {
+      toggleDemoBtn.onclick = () => {
+        state.showDemoTour = !state.showDemoTour;
+        render();
+      };
+    }
     const form = document.getElementById("signin-form");
     if (form) {
       form.onsubmit = (e) => {
         e.preventDefault();
         state.loginEmail = document.getElementById("login-email").value.trim();
         state.loginPass = document.getElementById("login-pass").value;
-        signInAs(state.loginEmail, false, state.loginPass);
+        signInLive(state.loginEmail, state.loginPass);
       };
     }
+    document.querySelectorAll("[data-set-photo-consent]").forEach((btn) => {
+      btn.onclick = async () => {
+        const val = btn.getAttribute("data-set-photo-consent");
+        const cid = btn.getAttribute("data-consent-child");
+        const st = getStudent(cid);
+        if (!st) return;
+        st.photoConsent = val;
+        if (state.liveBackend && window.LR_STORE) {
+          try {
+            await window.LR_STORE.updatePhotoConsent(cid, val);
+            toast("Photo consent updated to: " + val.replace("_", " "));
+          } catch (err) {
+            toast("Could not update consent: " + (err.message || err));
+          }
+        } else {
+          toast("Photo consent updated (Demo)");
+        }
+        render();
+      };
+    });
 
     // Navigation & Mobile Drawer
     const mobBtn = document.getElementById("btn-mobile-nav");
@@ -5979,267 +7116,18 @@
     document.querySelectorAll("[data-nav-tab]").forEach((b) => {
       b.onclick = () => {
         const t = b.getAttribute("data-nav-tab");
-        navigateToTab(state.role, t);
+        if (state.role === "admin") { state.adminTab = t; state.adminRoomView = null; }
+        else if (state.role === "teacher") { state.teacherTab = t; if (t === "photos") state.photoScrollPending = true; }
+        else { state.parentTab = t; state.historyShowAll = false; }
         state.mobileNavOpen = false;
         render();
       };
     });
 
-    document.querySelectorAll("[data-admin-families-sub]").forEach((b) => {
-      b.onclick = () => { state.adminFamiliesSub = b.getAttribute("data-admin-families-sub"); render(); };
-    });
-    document.querySelectorAll("[data-admin-tools-sub]").forEach((b) => {
-      b.onclick = () => { state.adminToolsSub = b.getAttribute("data-admin-tools-sub"); render(); };
-    });
-    document.querySelectorAll("[data-teacher-more-sub]").forEach((b) => {
-      b.onclick = () => { state.teacherMoreSub = b.getAttribute("data-teacher-more-sub"); render(); };
-    });
-    document.querySelectorAll("[data-parent-account-sub]").forEach((b) => {
-      b.onclick = () => { state.parentAccountSub = b.getAttribute("data-parent-account-sub"); render(); };
-    });
-    document.querySelectorAll("[data-dir-view]").forEach((b) => {
-      b.onclick = () => { state.studentDirView = b.getAttribute("data-dir-view"); render(); };
-    });
-    const toggleAdminIns = document.getElementById("btn-toggle-admin-insights");
-    if (toggleAdminIns) toggleAdminIns.onclick = () => { state.adminShowInsights = !state.adminShowInsights; render(); };
-    const hideAdminIns = document.getElementById("btn-hide-admin-insights");
-    if (hideAdminIns) hideAdminIns.onclick = () => { state.adminShowInsights = false; render(); };
-    const toggleTeacherIns = document.getElementById("btn-toggle-teacher-insights");
-    if (toggleTeacherIns) toggleTeacherIns.onclick = () => { state.teacherShowInsights = !state.teacherShowInsights; render(); };
-    const hideTeacherIns = document.getElementById("btn-hide-teacher-insights");
-    if (hideTeacherIns) hideTeacherIns.onclick = () => { state.teacherShowInsights = false; render(); };
-    const toggleFullLib = document.getElementById("btn-toggle-full-library");
-    if (toggleFullLib) toggleFullLib.onclick = () => { state.teacherShowFullLibrary = !state.teacherShowFullLibrary; render(); };
-    const scrollRoster = document.getElementById("btn-scroll-roster");
-    if (scrollRoster) scrollRoster.onclick = () => {
-      const el = document.getElementById("teacher-roster-section");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    // Admin sub-tabs & Room Attendance board
-    document.querySelectorAll("[data-admin-room-board]").forEach((b) => {
-      b.onclick = () => { state.adminRoomBoardId = b.getAttribute("data-admin-room-board"); render(); };
-    });
-    document.querySelectorAll("[data-admin-students-sub]").forEach((b) => {
-      b.onclick = () => { state.adminStudentsSub = b.getAttribute("data-admin-students-sub"); render(); };
-    });
-    document.querySelectorAll("[data-admin-learning-sub]").forEach((b) => {
-      b.onclick = () => { state.adminLearningSub = b.getAttribute("data-admin-learning-sub"); render(); };
-    });
-    document.querySelectorAll("[data-admin-reports-sub]").forEach((b) => {
-      b.onclick = () => { state.adminReportsSub = b.getAttribute("data-admin-reports-sub"); render(); };
-    });
-    document.querySelectorAll("[data-teacher-plan-sub]").forEach((b) => {
-      b.onclick = () => { state.teacherPlanSub = b.getAttribute("data-teacher-plan-sub"); render(); };
-    });
-    document.querySelectorAll("[data-parent-family-sub]").forEach((b) => {
-      b.onclick = () => { state.parentFamilySub = b.getAttribute("data-parent-family-sub"); render(); };
-    });
-
-    // Kiosk Check-In Modal triggers & keypad
-    ["btn-open-kiosk", "btn-home-kiosk", "btn-rooms-kiosk"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.onclick = () => openKioskModal();
-    });
-    const homeAnnBtn = document.getElementById("btn-home-announce");
-    if (homeAnnBtn) homeAnnBtn.onclick = () => { state.adminTab = "messaging"; state.showAnnouncementComposer = true; render(); };
-
-    function verifyKioskPin(pinStr) {
-      const matches = enrolledStudents().filter((s) => String(ensureChildCompliance(s).kioskPin) === String(pinStr));
-      if (matches.length) {
-        state.modal.pin = pinStr;
-        state.modal.matchedKids = matches;
-        state.modal.error = "";
-      } else {
-        state.modal.pin = "";
-        state.modal.matchedKids = null;
-        state.modal.error = "PIN not recognized. Try 4821 (Chen) or 7390 (Brooks).";
-      }
-      render();
-    }
-
-    document.querySelectorAll("[data-kiosk-key]").forEach((b) => {
-      b.onclick = () => {
-        if (!state.modal || state.modal.type !== "kiosk") return;
-        const k = b.getAttribute("data-kiosk-key");
-        if (k === "Clear") { state.modal.pin = ""; state.modal.error = ""; render(); return; }
-        if (k === "⌫") { state.modal.pin = (state.modal.pin || "").slice(0, -1); render(); return; }
-        const next = ((state.modal.pin || "") + k).slice(0, 4);
-        state.modal.pin = next;
-        state.modal.error = "";
-        if (next.length === 4) { verifyKioskPin(next); } else { render(); }
-      };
-    });
-    document.querySelectorAll("[data-kiosk-demo-pin]").forEach((b) => {
-      b.onclick = () => { if (state.modal && state.modal.type === "kiosk") verifyKioskPin(b.getAttribute("data-kiosk-demo-pin")); };
-    });
-    const kioskReset = document.getElementById("btn-kiosk-reset");
-    if (kioskReset) kioskReset.onclick = () => { if (state.modal) { state.modal.pin = ""; state.modal.matchedKids = null; state.modal.error = ""; render(); } };
-    document.querySelectorAll("[data-kiosk-toggle]").forEach((b) => {
-      b.onclick = () => {
-        const cid = b.getAttribute("data-kiosk-toggle");
-        const st = getStudent(cid);
-        if (!st) return;
-        const isIn = st.checkedIn && !st.checkedOut;
-        if (isIn) {
-          checkOutStudent(cid);
-          logFeedEvent([cid], "Check-In", "Checked Out via Kiosk", "Signed out with verified 4-digit Family PIN.");
-          toast(st.name.split(" ")[0] + " checked out via Kiosk");
-        } else {
-          checkInStudent(cid);
-          logFeedEvent([cid], "Check-In", "Checked In via Kiosk", "Signed in with verified 4-digit Family PIN.");
-          toast(st.name.split(" ")[0] + " checked in via Kiosk");
-        }
-        render();
-      };
-    });
-
-    // Teacher Multi-Select & Batch Activity Logging Bar
-    document.querySelectorAll("[data-toggle-select]").forEach((b) => {
-      b.onclick = () => {
-        const id = b.getAttribute("data-toggle-select");
-        if (state.teacherSelectedIds.includes(id)) {
-          state.teacherSelectedIds = state.teacherSelectedIds.filter((x) => x !== id);
-        } else {
-          state.teacherSelectedIds = state.teacherSelectedIds.concat([id]);
-        }
-        render();
-      };
-    });
-    document.querySelectorAll("[data-quick-batch]").forEach((b) => {
-      b.onclick = () => {
-        const parts = b.getAttribute("data-quick-batch").split("|");
-        if (!state.teacherSelectedIds.includes(parts[0])) state.teacherSelectedIds = [parts[0]];
-        state.batchLogType = parts[1];
-        render();
-      };
-    });
-    const selAllBtn = document.getElementById("btn-select-all-present");
-    if (selAllBtn) selAllBtn.onclick = () => {
-      const presentIds = enrolledStudents().filter((s) => s.classroomId === state.teacherRoomId && s.checkedIn && !s.checkedOut).map((s) => s.id);
-      state.teacherSelectedIds = presentIds.length ? presentIds : enrolledStudents().filter((s) => s.classroomId === state.teacherRoomId).map((s) => s.id);
-      render();
-    };
-    ["btn-clear-selected", "btn-batch-close"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.onclick = () => { state.teacherSelectedIds = []; state.batchLogType = null; render(); };
-    });
-    document.querySelectorAll("[data-batch-instant]").forEach((b) => {
-      b.onclick = () => {
-        const ids = state.teacherSelectedIds.slice();
-        if (!ids.length) return;
-        ids.forEach((cid) => checkInStudent(cid));
-        logFeedEvent(ids, "Check-In", "Checked In", "Batch check-in by lead teacher.");
-        toast("Checked in " + ids.length + " children");
-        state.teacherSelectedIds = [];
-        state.batchLogType = null;
-        render();
-      };
-    });
-    document.querySelectorAll("[data-batch-mode]").forEach((b) => {
-      b.onclick = () => {
-        const m = b.getAttribute("data-batch-mode");
-        state.batchLogType = state.batchLogType === m ? null : m;
-        render();
-      };
-    });
-    document.querySelectorAll("[data-batch-meal-kind]").forEach((b) => { b.onclick = () => { state.batchMealKind = b.getAttribute("data-batch-meal-kind"); render(); }; });
-    document.querySelectorAll("[data-batch-meal-amt]").forEach((b) => { b.onclick = () => { state.batchMealAmt = b.getAttribute("data-batch-meal-amt"); render(); }; });
-    document.querySelectorAll("[data-batch-nap-state]").forEach((b) => { b.onclick = () => { state.batchNapState = b.getAttribute("data-batch-nap-state"); render(); }; });
-    document.querySelectorAll("[data-batch-potty-kind]").forEach((b) => { b.onclick = () => { state.batchPottyKind = b.getAttribute("data-batch-potty-kind"); render(); }; });
-    const batchNoteInp = document.getElementById("batch-note-input");
-    if (batchNoteInp) batchNoteInp.oninput = (e) => { state.batchCustomNote = e.target.value; };
-    const submitBatchBtn = document.getElementById("btn-submit-batch");
-    if (submitBatchBtn) submitBatchBtn.onclick = () => {
-      const ids = state.teacherSelectedIds.slice();
-      if (!ids.length) return;
-      const bt = state.batchLogType;
-      if (bt === "meal") {
-        logFeedEvent(ids, "Meal", state.batchMealKind + " · " + state.batchMealAmt, "Logged for " + ids.length + " " + (ids.length === 1 ? "child" : "children") + " in " + state.teacherRoomId + ".");
-        toast("Logged " + state.batchMealKind + " (" + state.batchMealAmt + ") for " + ids.length + " children");
-      } else if (bt === "nap") {
-        logFeedEvent(ids, "Nap", "Nap · " + state.batchNapState, "Rest time update from " + state.teacherRoomId + ".");
-        toast("Logged Nap (" + state.batchNapState + ") for " + ids.length + " children");
-      } else if (bt === "potty") {
-        logFeedEvent(ids, "Potty", "Potty · " + state.batchPottyKind, "Care log recorded in " + state.teacherRoomId + ".");
-        toast("Logged Potty (" + state.batchPottyKind + ") for " + ids.length + " children");
-      } else if (bt === "learning" || bt === "joy") {
-        const txt = (state.batchCustomNote || "").trim() || (bt === "learning" ? "Hands-on classroom discovery activity" : "Wonderful classroom joy moment!");
-        logFeedEvent(ids, bt === "learning" ? "Learning" : "Joy", bt === "learning" ? "Learning Moment" : "Joy Note", txt);
-        ids.forEach((cid) => logComment(cid, bt === "learning" ? "Progress" : "Win / Joy", txt));
-        toast("Shared " + (bt === "learning" ? "Learning Moment" : "Joy Note") + " for " + ids.length + " children");
-      }
-      state.batchCustomNote = "";
-      state.batchLogType = null;
-      state.teacherSelectedIds = [];
-      render();
-    };
-
-    // Feed filter chips
-    document.querySelectorAll("[data-teacher-feed-filter]").forEach((b) => {
-      b.onclick = () => { state.teacherFeedFilter = b.getAttribute("data-teacher-feed-filter"); render(); };
-    });
-    document.querySelectorAll("[data-parent-feed-filter]").forEach((b) => {
-      b.onclick = () => { state.parentFeedFilter = b.getAttribute("data-parent-feed-filter"); render(); };
-    });
-
-    // 2-Way Messaging Hub & Broadcast Announcements
-    document.querySelectorAll("[data-msg-select]").forEach((b) => {
-      b.onclick = () => {
-        const cid = b.getAttribute("data-msg-select");
-        state.activeMsgChildId = cid;
-        state.unreadByChild[cid] = 0;
-        render();
-      };
-    });
-    const hubInp = document.getElementById("hub-msg-input");
-    if (hubInp) hubInp.oninput = (e) => { state.msgDraft = e.target.value; };
-    const hubForm = document.getElementById("hub-msg-form");
-    if (hubForm) {
-      hubForm.onsubmit = (e) => {
-        e.preventDefault();
-        const cid = hubForm.getAttribute("data-child-id");
-        const inp = document.getElementById("hub-msg-input");
-        const txt = inp ? inp.value.trim() : state.msgDraft.trim();
-        if (!txt) return;
-        sendThreadMessage(cid, txt, state.role);
-        state.msgDraft = "";
-        toast("Message sent");
-        render();
-      };
-    }
-    const toggleAnn = document.getElementById("btn-toggle-ann-composer");
-    if (toggleAnn) toggleAnn.onclick = () => { state.showAnnouncementComposer = !state.showAnnouncementComposer; render(); };
-    const cancelAnn = document.getElementById("btn-cancel-ann");
-    if (cancelAnn) cancelAnn.onclick = () => { state.showAnnouncementComposer = false; render(); };
-    const annTarget = document.getElementById("ann-target-select");
-    if (annTarget) annTarget.onchange = (e) => { state.annTarget = e.target.value; };
-    const annTitle = document.getElementById("ann-title-input");
-    if (annTitle) annTitle.oninput = (e) => { state.annTitle = e.target.value; };
-    const annBody = document.getElementById("ann-body-input");
-    if (annBody) annBody.oninput = (e) => { state.annBody = e.target.value; };
-    const annForm = document.getElementById("announcement-form");
-    if (annForm) {
-      annForm.onsubmit = (e) => {
-        e.preventDefault();
-        const tgt = (document.getElementById("ann-target-select") || {}).value || "ALL";
-        const ttl = (document.getElementById("ann-title-input") || {}).value || "";
-        const bdy = (document.getElementById("ann-body-input") || {}).value || "";
-        const count = sendBroadcastAnnouncement(tgt, ttl, bdy);
-        if (count > 0) {
-          state.annTitle = "";
-          state.annBody = "";
-          state.showAnnouncementComposer = false;
-          toast("Announcement sent to " + count + " families");
-          render();
-        }
-      };
-    }
-
-
     document.querySelectorAll("[data-quick-room]").forEach((b) => {
       b.onclick = () => {
         const rm = b.getAttribute("data-quick-room");
-        if (state.role === "teacher") { state.teacherRoomId = rm; if (state.teacherTab === "more" && state.teacherMoreSub === "floater") state.teacherTab = "today"; }
+        if (state.role === "teacher") { state.teacherRoomId = rm; if (state.teacherTab === "floater") state.teacherTab = "classroom"; }
         else {
           if (!state.adminRoomView) state.adminRoomReturnTab = state.adminTab;
           state.adminRoomView = rm;
@@ -6255,7 +7143,20 @@
     });
 
     const signOutBtn = document.getElementById("btn-sign-out");
-    if (signOutBtn) signOutBtn.onclick = () => { state.signedIn = false; state.currentUser = null; state.spotlightChildId = null; render(); };
+    if (signOutBtn) signOutBtn.onclick = async () => {
+      if (state.liveBackend && window.LR_STORE) {
+        try { await window.LR_STORE.signOut(); } catch (_) {}
+      }
+      state.liveBackend = false;
+      state.signedIn = false;
+      state.currentUser = null;
+      state.spotlightChildId = null;
+      state.mobileNavOpen = false;
+      state.adminRoomView = null;
+      state.students = D.students.map((s) => ({ ...s, careTimeline: [...(s.careTimeline || [])] }));
+      recomputeClassroomCounts();
+      render();
+    };
 
     // Global Search
     const searchInput = document.getElementById("global-search-input");
@@ -6299,7 +7200,7 @@
 
     // Back to Director Command
     document.querySelectorAll("[data-back-director]").forEach((b) => {
-      b.onclick = () => { state.adminRoomView = null; state.adminTab = state.adminRoomReturnTab || "today"; render(); };
+      b.onclick = () => { state.adminRoomView = null; state.adminTab = state.adminRoomReturnTab || "command"; render(); };
     });
 
     // Comment & Win History
@@ -6410,40 +7311,7 @@
     document.querySelectorAll("[data-floater-room]").forEach((b) => { b.onclick = () => { state.floaterRoomFilter = b.getAttribute("data-floater-room"); render(); }; });
 
     const runScanBtn = document.getElementById("btn-run-batch-scan");
-    if (runScanBtn) runScanBtn.onclick = () => { state.batchScanStage = "ready"; toast("2:30 PM Batch Tray scanned — " + D.pendingBatchScans.length + " sheets ready for 1-tap verification"); render(); };
-
-    const scanCubbyBtn = document.getElementById("btn-scan-cubby");
-    if (scanCubbyBtn) scanCubbyBtn.onclick = () => {
-      const cubbyVal = (document.getElementById("cubby-qr-input")?.value || "").trim();
-      const masterVal = (document.getElementById("master-qr-input")?.value || "").trim();
-      state.cubbyQrDraft = cubbyVal;
-      state.masterQrDraft = masterVal;
-      const cubby = parseQrPayload(cubbyVal);
-      const sheet = parseQrPayload(masterVal);
-      if (!cubby || cubby.kind !== "cubby" || !cubby.student) {
-        toast("Unrecognized cubby sticker QR — expected LR|CUBBY|C4|C4-MC01");
-        return;
-      }
-      const st = cubby.student;
-      const subjLabel = sheet && sheet.subject ? sheet.subject : "LITERACY";
-      const scanId = "scan-cubby-" + st.id + "-" + (sheet ? "w" + sheet.week + "d" + sheet.day : "w1d1");
-      if (!D.pendingBatchScans.some((x) => x.id === scanId)) {
-        D.pendingBatchScans.unshift({
-          id: scanId,
-          childId: st.id,
-          classroomId: st.classroomId,
-          qrCode: cubby.raw,
-          subject: (sheet ? "W" + sheet.week + " D" + sheet.day + " · " : "") + subjLabel + " (Cubby Sticker)",
-          aiConfidence: 0.99,
-          defaultSupport: "Independent",
-          suggestedNote: "Routed via cubby sticker " + cubby.childCode + (sheet ? " + Master sheet " + sheet.raw : "") + "."
-        });
-      }
-      state.lastCubbyMatch = { studentName: st.name, classroomId: st.classroomId, childCode: cubby.childCode };
-      state.batchScanStage = "ready";
-      toast("Cubby QR " + cubby.childCode + " matched " + st.name + " (" + st.classroomId + ") — ready to verify");
-      render();
-    };
+    if (runScanBtn) runScanBtn.onclick = () => { state.batchScanStage = "ready"; toast("2:30 PM Batch Tray scanned — 3 sheets ready for 1-tap verification"); render(); };
 
     document.querySelectorAll("[data-verify-scan]").forEach((b) => {
       b.onclick = () => {
@@ -6497,9 +7365,9 @@
         const txt = inp ? inp.value.trim() : "";
         if (!txt) { toast("Write a quick note before sending"); if (inp) inp.focus(); return; }
         const child = getStudent(state.parentChildId);
-        parentThreadFor(child).push({ time: formatStamp(new Date()), sender: "You", text: txt });
+        sendTwoWayMessage(child.id, { senderRole: "parent", text: txt, kind: "note" });
         state.parentMsgDraft = "";
-        toast("Message sent to classroom teacher");
+        toast("Message sent to classroom teacher (read receipt enabled)");
         render();
       };
     }
@@ -6558,7 +7426,7 @@
 
     // Modals
     document.querySelectorAll("[data-open-modal]").forEach((b) => { b.onclick = () => { state.modal = { type: b.getAttribute("data-open-modal") }; render(); }; });
-    document.querySelectorAll("[data-open-release]").forEach((b) => { b.onclick = () => openPickupVerifyModal(b.getAttribute("data-open-release")); });
+    document.querySelectorAll("[data-open-release], [data-open-pickup-verify]").forEach((b) => { b.onclick = () => openPickupVerifyModal(b.getAttribute("data-open-release") || b.getAttribute("data-open-pickup-verify")); });
     document.querySelectorAll("[data-close-modal]").forEach((b) => { b.onclick = () => { state.modal = null; render(); }; });
     document.querySelectorAll("[data-confirm-release]").forEach((b) => {
       b.onclick = () => {
@@ -6625,10 +7493,10 @@
 
     const enrollForm = document.getElementById("enroll-student-form");
     if (enrollForm) {
-      enrollForm.onsubmit = (e) => {
+      enrollForm.onsubmit = async (e) => {
         e.preventDefault();
         const getVal = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
-        const res = submitEnrollment({
+        const payload = {
           parentName: getVal("enroll-parent-name"),
           parentEmail: getVal("enroll-parent-email"),
           phone: getVal("enroll-phone"),
@@ -6637,7 +7505,33 @@
           ageVal: getVal("enroll-child-age"),
           allergy: getVal("enroll-allergy"),
           avatar: state.enrollDraft.avatar
-        });
+        };
+        if (state.liveBackend && window.LR_STORE) {
+          try {
+            const ageVal = payload.ageVal || "4";
+            const recRoom = recommendedRoomForAge(ageVal);
+            const liveRes = await window.LR_STORE.submitEnrollment({
+              parentName: payload.parentName,
+              parentEmail: payload.parentEmail,
+              parentPhone: payload.phone,
+              emergencyContact: payload.emergencyContact,
+              childName: payload.childName,
+              ageLabel: ageVal + " yrs",
+              requestedClassroomId: recRoom,
+              allergies: payload.allergy || "None known",
+              photoConsent: "family_only"
+            });
+            state.modal = null;
+            toast("Live enrollment submitted for " + liveRes.child.full_name + " (Pending Admin Placement)");
+            await hydrateFromSupabase();
+            return;
+          } catch (err) {
+            state.enrollDraft.error = (err && err.message) ? err.message : "Live enrollment failed.";
+            render();
+            return;
+          }
+        }
+        const res = submitEnrollment(payload);
         if (res.error) {
           state.enrollDraft.error = res.error;
           render();
@@ -6661,25 +7555,54 @@
     if (goAdminBtn) {
       goAdminBtn.onclick = () => {
         state.modal = null;
-        state.adminTab = "today";
+        state.adminTab = "command";
         state.adminRoomView = null;
         signInAs("director@littleroots.demo");
       };
     }
 
     document.querySelectorAll("[data-approve-enroll]").forEach((b) => {
-      b.onclick = () => {
+      b.onclick = async () => {
         const sid = b.getAttribute("data-approve-enroll");
         const sel = document.querySelector('[data-place-room="' + sid + '"]');
-        const roomId = sel ? sel.value : "C3";
+        const roomId = sel ? sel.value : "C4";
+        if (state.liveBackend && window.LR_STORE) {
+          const st = getStudent(sid);
+          if (st && st.enrollmentId) {
+            try {
+              await window.LR_STORE.placeEnrollment(st.enrollmentId, roomId);
+              toast(st.name + " placed in " + roomId + " (live)");
+              await hydrateFromSupabase();
+              return;
+            } catch (err) {
+              toast("Placement failed: " + (err.message || err));
+              return;
+            }
+          }
+        }
         approveEnrollment(sid, roomId);
         render();
       };
     });
 
     document.querySelectorAll("[data-check-in]").forEach((b) => {
-      b.onclick = () => {
-        checkInStudent(b.getAttribute("data-check-in"));
+      b.onclick = async () => {
+        const sid = b.getAttribute("data-check-in");
+        if (state.liveBackend && window.LR_STORE) {
+          const st = getStudent(sid);
+          if (st) {
+            try {
+              await window.LR_STORE.checkInChild(st.id, st.classroomId || state.teacherRoomId, "Checked in via Teacher Cockpit");
+              toast(st.name + " checked in live");
+              await hydrateFromSupabase();
+              return;
+            } catch (err) {
+              toast("Check-in failed: " + (err.message || err));
+              return;
+            }
+          }
+        }
+        checkInStudent(sid);
         render();
       };
     });
@@ -6800,6 +7723,308 @@
         }
       };
     }
+
+
+    // ========================================================================
+    // Frost9 Event Bindings: Compliance · Subsidy · Messaging · Staff · Emergency
+    // ========================================================================
+    document.querySelectorAll("[data-ops-sub]").forEach((b) => {
+      b.onclick = () => { state.opsSubTab = b.getAttribute("data-ops-sub"); render(); };
+    });
+
+    const editLicBtn = document.getElementById("btn-edit-license");
+    if (editLicBtn) {
+      editLicBtn.onclick = () => { state.modal = { type: "edit-license" }; render(); };
+    }
+    const updLicForm = document.getElementById("form-update-license");
+    if (updLicForm) {
+      updLicForm.onsubmit = (e) => {
+        e.preventDefault();
+        const lic = Object.assign({}, state.centerLicense || loadCenterLicense(), {
+          licenseNumber: (document.getElementById("lic-num") || {}).value || "TN-DHS-74-04182",
+          expirationDate: (document.getElementById("lic-exp") || {}).value || "2027-03-01",
+          capacity: Number((document.getElementById("lic-cap") || {}).value) || 64,
+          renewalStatus: (document.getElementById("lic-status") || {}).value || "Renewal Packet In Progress"
+        });
+        saveCenterLicense(lic);
+        state.modal = null;
+        toast("Center license renewal details updated");
+        render();
+      };
+    }
+
+    const drillForm = document.getElementById("form-log-drill");
+    if (drillForm) {
+      drillForm.onsubmit = (e) => {
+        e.preventDefault();
+        const rec = {
+          id: "dr-" + Date.now(),
+          type: (document.getElementById("drill-type") || {}).value || "Tornado",
+          date: (document.getElementById("drill-date") || {}).value || todayIsoDate(),
+          time: (document.getElementById("drill-time") || {}).value || nowTimeLabel(),
+          durationLabel: (document.getElementById("drill-duration") || {}).value || "1m 52s",
+          staffCount: Number((document.getElementById("drill-staff") || {}).value) || 9,
+          childrenCount: Number((document.getElementById("drill-kids") || {}).value) || 49,
+          notes: "Logged by Director; synced to TN DHS Audit Export."
+        };
+        saveDrills([rec].concat(loadDrills()));
+        toast(rec.type + " drill logged (" + rec.durationLabel + ") · Audit Export updated");
+        render();
+      };
+    }
+
+    document.querySelectorAll("[data-renew-cpr]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute("data-renew-cpr");
+        const next = loadStaffCredentials().map((c) => c.id === id ? Object.assign({}, c, { cprExp: "2028-12-29" }) : c);
+        saveStaffCredentials(next);
+        toast("CPR / First Aid credential renewed through 2028-12-29");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-add-training]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute("data-add-training");
+        const next = loadStaffCredentials().map((c) => c.id === id ? Object.assign({}, c, { trainingHours: (Number(c.trainingHours) || 0) + 2 }) : c);
+        saveStaffCredentials(next);
+        toast("+2 annual training hours recorded");
+        render();
+      };
+    });
+
+    document.querySelectorAll("[data-meal-adj]").forEach((b) => {
+      b.onclick = () => {
+        const parts = (b.getAttribute("data-meal-adj") || "").split("|");
+        if (parts.length === 2) {
+          adjustMealCount(parts[0], Number(parts[1]));
+          render();
+        }
+      };
+    });
+    const syncMealsBtn = document.getElementById("btn-sync-meals-present");
+    if (syncMealsBtn) {
+      syncMealsBtn.onclick = () => {
+        const present = state.classrooms.reduce((a, c) => a + (Number(c.presentCount) || 0), 0);
+        const mc = loadMealCounts();
+        ["breakfast", "amSnack", "lunch", "pmSnack"].forEach((k) => {
+          const diff = present - (Number(mc.today[k]) || 0);
+          mc.today[k] = present;
+          mc.monthToDate[k] = Math.max(0, (Number(mc.monthToDate[k]) || 0) + diff);
+        });
+        saveMealCounts(mc);
+        toast("CACFP meal counts synced to " + present + " present children");
+        render();
+      };
+    }
+
+    // Subsidy Billing
+    document.querySelectorAll("[data-billing-sub]").forEach((b) => {
+      b.onclick = () => { state.billingSubTab = b.getAttribute("data-billing-sub"); render(); };
+    });
+    document.querySelectorAll("[data-toggle-subsidy]").forEach((b) => {
+      b.onclick = () => {
+        const sid = b.getAttribute("data-toggle-subsidy");
+        const res = toggleSubsidyStudent(sid);
+        const st = getStudent(sid);
+        toast((st ? st.name : "Student") + (res.funded ? " marked TN Child Care Certificate (" + res.certificateId + ")" : " switched to Private Pay"));
+        render();
+      };
+    });
+    const subHrsForm = document.getElementById("form-log-subsidy-hours");
+    if (subHrsForm) {
+      subHrsForm.onsubmit = (e) => {
+        e.preventDefault();
+        const sid = (document.getElementById("sub-child-select") || {}).value;
+        const dt = (document.getElementById("sub-date") || {}).value || todayIsoDate();
+        const tin = (document.getElementById("sub-in") || {}).value || "7:50 AM";
+        const tout = (document.getElementById("sub-out") || {}).value || "4:50 PM";
+        const hrs = Number((document.getElementById("sub-hours") || {}).value) || 9.0;
+        if (sid) {
+          logSubsidyHours(sid, dt, tin, tout, hrs);
+          const st = getStudent(sid);
+          toast("Logged " + hrs.toFixed(1) + " exact attendance hours for " + (st ? st.name : "student"));
+          render();
+        }
+      };
+    }
+    const dlSubCsv = document.getElementById("btn-download-subsidy-csv");
+    if (dlSubCsv) {
+      dlSubCsv.onclick = () => {
+        downloadFile("little-roots-subsidy-attendance-" + todayIsoDate() + ".csv", buildSubsidyAttendanceCsv(), "text/csv;charset=utf-8");
+        toast("Monthly Subsidy Attendance Billing CSV downloaded");
+      };
+    }
+    const printSubBtn = document.getElementById("btn-print-subsidy-report");
+    if (printSubBtn) {
+      printSubBtn.onclick = () => { state.modal = { type: "subsidy-report" }; render(); };
+    }
+
+    // Two-Way Parent Messaging + Quick Actions
+    document.querySelectorAll("[data-select-msg-child]").forEach((b) => {
+      b.onclick = () => {
+        state.activeMsgChildId = b.getAttribute("data-select-msg-child");
+        markThreadRead(state.activeMsgChildId, state.role);
+        render();
+      };
+    });
+    document.querySelectorAll("[data-msg-room]").forEach((b) => {
+      b.onclick = () => { state.msgRoomFilter = b.getAttribute("data-msg-room"); render(); };
+    });
+    const staffReplyForm = document.getElementById("staff-msg-reply-form");
+    if (staffReplyForm) {
+      staffReplyForm.onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("staff-msg-reply-input");
+        const txt = inp ? inp.value.trim() : "";
+        if (!txt || !state.activeMsgChildId) return;
+        sendTwoWayMessage(state.activeMsgChildId, { senderRole: state.role, text: txt, kind: "note" });
+        state.msgReplyDraft = "";
+        toast("Reply sent to parent with read receipt tracking");
+        render();
+      };
+    }
+    document.querySelectorAll("[data-parent-quick]").forEach((b) => {
+      b.onclick = () => {
+        const val = b.getAttribute("data-parent-quick");
+        state.parentQuickAction = (val === "close" || state.parentQuickAction === val) ? null : val;
+        render();
+      };
+    });
+    const absForm = document.getElementById("parent-absence-form");
+    if (absForm) {
+      absForm.onsubmit = (e) => {
+        e.preventDefault();
+        const child = getStudent(state.parentChildId);
+        const reason = (document.getElementById("absence-reason") || {}).value || "Sick Day";
+        const note = ((document.getElementById("absence-note") || {}).value || "").trim();
+        const text = "Reporting absence today (" + reason + ")" + (note ? " — " + note : ".");
+        sendTwoWayMessage(child.id, { senderRole: "parent", text, kind: "absence", meta: { reason } });
+        state.parentQuickAction = null;
+        toast("Absence notice sent to " + child.classroomId + " teacher & Director");
+        render();
+      };
+    }
+    const altForm = document.getElementById("parent-alt-pickup-form");
+    if (altForm) {
+      altForm.onsubmit = (e) => {
+        e.preventDefault();
+        const child = getStudent(state.parentChildId);
+        const pickupName = ((document.getElementById("alt-pickup-name") || {}).value || "").trim();
+        const relation = ((document.getElementById("alt-pickup-rel") || {}).value || "Alternate Pickup").trim();
+        const phone = ((document.getElementById("alt-pickup-phone") || {}).value || "(615) 555-0199").trim();
+        if (!pickupName) return;
+        const text = "Today-only alternate pickup approved: " + pickupName + " (" + relation + ", " + phone + "). Please verify photo ID & our 4-digit Kiosk PIN.";
+        sendTwoWayMessage(child.id, { senderRole: "parent", text, kind: "alt-pickup", meta: { pickupName, relation, phone } });
+        state.parentQuickAction = null;
+        toast(pickupName + " added as Today-Only Authorized Pickup for Kiosk PIN check-out");
+        render();
+      };
+    }
+
+    // Staff Clock-In/Out & Weekly Ratio Forecast
+    document.querySelectorAll("[data-toggle-staff-clock]").forEach((b) => {
+      b.onclick = () => {
+        const res = toggleStaffClock(b.getAttribute("data-toggle-staff-clock"));
+        if (res) toast(res.name + (res.status === "in" ? " clocked IN at " + res.clockInTime : " clocked OUT at " + res.clockOutTime));
+        render();
+      };
+    });
+    document.querySelectorAll("[data-staff-day]").forEach((b) => {
+      b.onclick = () => { state.staffDay = b.getAttribute("data-staff-day"); render(); };
+    });
+    document.querySelectorAll("[data-assign-cover]").forEach((b) => {
+      b.onclick = () => {
+        const parts = (b.getAttribute("data-assign-cover") || "").split("|");
+        if (parts.length === 4) {
+          assignScheduleCover(parts[0], parts[1], Number(parts[2]), parts[3]);
+          toast("Assigned " + parts[3] + " to cover " + parts[1] + " on " + parts[0] + " · Ratio cleared!");
+          render();
+        }
+      };
+    });
+
+    // Emergency Broadcast & Printable Emergency Contact Roster
+    document.querySelectorAll("[data-open-emergency-modal]").forEach((b) => {
+      b.onclick = () => {
+        const mode = b.getAttribute("data-open-emergency-modal") || "weather";
+        state.modal = mode === "status"
+          ? { type: "emergency-broadcast", mode: "status", step: "tracker" }
+          : { type: "emergency-broadcast", templateKey: mode, step: "compose" };
+        render();
+      };
+    });
+    document.querySelectorAll("[data-em-tpl]").forEach((b) => {
+      b.onclick = () => {
+        const k = b.getAttribute("data-em-tpl");
+        const t = EMERGENCY_TEMPLATES[k] || EMERGENCY_TEMPLATES.weather;
+        state.modal = { type: "emergency-broadcast", templateKey: k, step: "compose", title: t.title, message: t.message };
+        render();
+      };
+    });
+    document.querySelectorAll("[data-em-step]").forEach((b) => {
+      b.onclick = () => {
+        if (state.modal && state.modal.type === "emergency-broadcast") {
+          state.modal.step = b.getAttribute("data-em-step");
+          render();
+        }
+      };
+    });
+    const emReviewBtn = document.getElementById("btn-em-review");
+    if (emReviewBtn) {
+      emReviewBtn.onclick = () => {
+        if (state.modal && state.modal.type === "emergency-broadcast") {
+          state.modal.title = (document.getElementById("em-title-input") || {}).value || state.modal.title;
+          state.modal.message = (document.getElementById("em-msg-input") || {}).value || state.modal.message;
+          state.modal.step = "confirm";
+          render();
+        }
+      };
+    }
+    const emSendBtn = document.getElementById("btn-em-send-confirmed");
+    if (emSendBtn) {
+      emSendBtn.onclick = () => {
+        if (state.modal && state.modal.type === "emergency-broadcast") {
+          createEmergencyBroadcast(state.modal.templateKey || "weather", state.modal.title, state.modal.message);
+          state.modal.step = "tracker";
+          toast("Emergency alert sent to all enrolled families · Tracking acknowledgements");
+          render();
+        }
+      };
+    }
+    document.querySelectorAll("[data-clear-emergency]").forEach((b) => {
+      b.onclick = () => {
+        clearActiveEmergency(b.getAttribute("data-clear-emergency"));
+        state.modal = null;
+        toast("All-Clear sent · Emergency alert closed");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-ack-emergency]").forEach((b) => {
+      b.onclick = () => {
+        const child = getStudent(state.parentChildId);
+        acknowledgeEmergencyAlert(b.getAttribute("data-ack-emergency"), familyKeyForStudent(child));
+        toast("Thank you — your acknowledgement has been logged with the Director");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-open-emergency-roster]").forEach((b) => {
+      b.onclick = () => {
+        const rm = b.getAttribute("data-open-emergency-roster") || "C4";
+        state.emergencyRosterRoom = rm;
+        state.modal = { type: "emergency-roster", roomId: rm };
+        render();
+      };
+    });
+    document.querySelectorAll("[data-roster-room]").forEach((b) => {
+      b.onclick = () => {
+        const rm = b.getAttribute("data-roster-room");
+        state.emergencyRosterRoom = rm;
+        if (state.modal && state.modal.type === "emergency-roster") {
+          state.modal.roomId = rm;
+          render();
+        }
+      };
+    });
 
     document.querySelectorAll("[data-rn-tab]").forEach((b) => {
       b.onclick = () => {

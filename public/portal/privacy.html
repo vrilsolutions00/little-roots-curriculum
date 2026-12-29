@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Little Roots Early Learning Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --ink: #252624;
+      --muted: #5B6059;
+      --sprout: #79BC3A;
+      --sprout-soft: #EEF6E5;
+      --coral: #EE7356;
+      --coral-soft: #FDEEE9;
+      --line: rgba(37, 38, 36, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 32px;
+    }
+    .brand {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .back-link {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
+    }
+    .back-link:hover { border-color: var(--sprout); }
+    .draft-banner {
+      background: var(--coral-soft);
+      border-left: 4px solid var(--coral);
+      color: var(--ink);
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      margin-bottom: 28px;
+    }
+    .draft-banner strong { color: #B84227; }
+    h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.9rem, 4vw, 2.5rem);
+      font-weight: 600;
+      line-height: 1.15;
+      margin: 0 0 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 1.02rem;
+      margin: 0 0 36px;
+    }
+    h2 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 36px 0 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+    }
+    p, li { color: #363934; font-size: 0.98rem; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 6px;
+    }
+    .pill {
+      background: var(--sprout-soft);
+      color: #2E5211;
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+    footer {
+      margin-top: 52px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./index.html">Little Roots Early Learning Academy</a>
+      <a class="back-link" href="./index.html">← Back to Portal</a>
+    </header>
+
+    <div class="draft-banner" role="note">
+      <strong>DRAFT FOR ATTORNEY REVIEW:</strong> This plain-language privacy policy is a working draft prepared for Little Roots Early Learning Academy (White House, TN) and must be reviewed by qualified Tennessee legal counsel prior to production enrollment.
+    </div>
+
+    <h1>Family Data &amp; Privacy Policy</h1>
+    <p class="subtitle">How Little Roots Early Learning Academy collects, protects, and limits access to your child’s information in our family portal. Last updated: December 29, 2026.</p>
+
+    <h2>1. What Information We Store</h2>
+    <p>To care for your child safely and meet Tennessee Department of Human Services (TN-DHS) child care licensing requirements, the portal stores:</p>
+    <ul>
+      <li><strong>Child &amp; Family Profile:</strong> Child’s name, date of birth, classroom placement, allergies, dietary notes, and parent/guardian contact details.</li>
+      <li><strong>Daily Care &amp; Attendance:</strong> Check-in and check-out timestamps, classroom transitions, meal counts, and daily progress notes.</li>
+      <li><strong>Safety &amp; Health Records:</strong> Authorized pickup contacts, one-way hashed pickup PINs (we never store plaintext PINs), court-ordered custody alerts, RN/teacher incident reports, medication logs, and parent digital signatures.</li>
+      <li><strong>Classroom Photos:</strong> Photos uploaded by teachers, governed strictly by your child’s photo consent setting.</li>
+      <li><strong>Messages &amp; Billing:</strong> Parent–teacher messages, tuition invoices, and (where applicable) TN Child Care Certificate attendance/subsidy billing records.</li>
+    </ul>
+
+    <h2>2. Who Can See Your Child’s Information</h2>
+    <p>Every account requires an individual email and password. Access is enforced at the database level using Postgres Row-Level Security (RLS) so unauthorized accounts cannot read your data even via direct API calls:</p>
+    <ul>
+      <li><strong>Parents &amp; Guardians:</strong> Can see <em>only</em> their own child(ren)’s records, attendance, health logs, billing, and consented photos.</li>
+      <li><strong>Classroom Teachers:</strong> Can see <em>only</em> children currently assigned to their classroom(s). Teachers cannot view children in other classrooms or family billing records.</li>
+      <li><strong>Academy Director (Admin):</strong> Has full administrative access to manage enrollment placement, licensing audits, safety drills, staff credentials, and center-wide operations.</li>
+      <li><strong>Third Parties:</strong> We never sell, rent, or use children’s data or photos for advertising. Data is hosted on encrypted cloud infrastructure (Supabase / AWS US-East) and disclosed only when required by TN-DHS licensing inspection or law.</li>
+    </ul>
+
+    <h2>3. Per-Child Photo Consent Controls</h2>
+    <p>Parents choose one of three photo consent levels for each child and may change it at any time in the portal:</p>
+    <div class="pill-list">
+      <span class="pill">No photos</span>
+      <span class="pill">Photos for my family only</span>
+      <span class="pill">OK in classroom group posts</span>
+    </div>
+    <ul>
+      <li><strong>No photos:</strong> The portal blocks teachers from tagging your child in any photo upload at both the app and database levels.</li>
+      <li><strong>Photos for my family only:</strong> Photos of your child are visible only to your family, your child’s classroom teacher, and the director—never to other families.</li>
+      <li><strong>OK in classroom group posts:</strong> Your child may appear in classroom group moments shared with other families in the same room. If a group photo includes any child without group consent, it is automatically hidden from other families.</li>
+    </ul>
+
+    <h2>4. Data Retention</h2>
+    <ul>
+      <li><strong>Active Enrollment:</strong> Records remain available in your portal while your child is enrolled.</li>
+      <li><strong>TN-DHS Statutory Records:</strong> Attendance logs, incident reports, medication records, and safety drill logs are retained for at least 3 years (or longer where required by Tennessee child care licensing rules).</li>
+      <li><strong>Photos &amp; Messages:</strong> Classroom photos and parent messages may be removed earlier upon written parent request once a child withdraws, unless part of an active licensing or safety record.</li>
+    </ul>
+
+    <h2>5. How to Request Export or Deletion</h2>
+    <p>You may request a copy of your child’s portal records or ask us to delete non-statutory personal data (such as photos, messages, or withdrawn portal accounts) at any time:</p>
+    <ul>
+      <li>Message the Academy Director inside the portal or email <strong>privacy@growlittleroots.com</strong> (placeholder — confirm prior to launch).</li>
+      <li>We will verify your identity as a legal guardian and complete your export or deletion request within <strong>30 calendar days</strong>, noting any records Tennessee law requires us to retain.</li>
+    </ul>
+
+    <footer>
+      Little Roots Early Learning Academy · White House, Robertson County, TN · Draft Privacy Policy (Attorney Review Pending)
+    </footer>
+  </main>
+</body>
+</html>
