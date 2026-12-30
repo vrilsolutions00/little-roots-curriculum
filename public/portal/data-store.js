@@ -1396,6 +1396,22 @@
     return data;
   }
 
+  async function updateTeacherComment(id, entry) {
+    const sb = await requireClient();
+    const { data, error } = await sb
+      .from("teacher_comments")
+      .update({
+        body: entry.text || "",
+        category: entry.category || "Care",
+        visibility: entry.visibility === "staff" ? "staff" : "family"
+      })
+      .eq("id", id)
+      .select("*")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
   async function deleteTeacherComment(id) {
     const sb = await requireClient();
     const { error } = await sb.from("teacher_comments").delete().eq("id", id);
@@ -1582,6 +1598,7 @@
     updateFamilyAutopay,
     loadTeacherComments,
     insertTeacherComment,
+    updateTeacherComment,
     deleteTeacherComment,
     uploadMomentPhoto,
     updatePhotoDetails,

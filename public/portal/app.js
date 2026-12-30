@@ -93,6 +93,7 @@
     // Teacher & Floater
     teacherTab: "classroom", // classroom | kpis | scan | floater
     teacherRoomId: "C4",
+    careSelectedIds: [],
     floaterRoomFilter: "ALL",
     offlineMode: false,
     offlineQueue: [],
@@ -3071,6 +3072,372 @@
     const list = Array.isArray(s.comments) ? s.comments : [];
     return audience === "family" ? list.filter((c) => c.visibility !== "staff" && c.category !== "Coaching") : list;
   }
+
+  const NAP_QUALITIES = ["Slept well", "Short nap", "Rested but didn't sleep", "Restless or upset"];
+  const MEAL_TYPES = ["Breakfast", "AM snack", "Lunch", "PM snack"];
+  const MEAL_AMOUNTS = ["All", "Most", "Some", "A little", "None"];
+  const POTTY_RESULTS = ["Wet", "BM", "Dry", "Tried"];
+
+  function clockValue(d) {
+    const dt = d || new Date();
+    return pad2(dt.getHours()) + ":" + pad2(dt.getMinutes());
+  }
+  function clockLabel(hhmm) {
+    if (!hhmm) return "";
+    const parts = String(hhmm).split(":");
+    let h = Number(parts[0]);
+    const m = parts[1] || "00";
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return h + ":" + m + " " + ap;
+  }
+  function defaultMealType() {
+    const h = new Date().getHours();
+    if (h < 9) return "Breakfast";
+    if (h < 11) return "AM snack";
+    if (h < 14) return "Lunch";
+    return "PM snack";
+  }
+  function ateLabel(amount) {
+    if (amount === "All") return "Ate all";
+    if (amount === "Most") return "Ate most";
+    if (amount === "Some") return "Ate some";
+    if (amount === "A little") return "Ate a little";
+    return "Ate none";
+  }
+  function careSummary(details) {
+    if (!details) return "";
+    const note = details.note ? " · " + details.note : "";
+    if (details.kind === "Nap") {
+      const start = clockLabel(details.start);
+      const span = details.end ? start.replace(/ (AM|PM)$/, "") + "–" + clockLabel(details.end) : "from " + start;
+      return "Napped " + span + " · " + (details.quality || "Slept well") + note;
+    }
+    if (details.kind === "Meal") {
+      const served = details.served ? " · " + details.served : "";
+      return (details.mealType || "Lunch") + " · " + ateLabel(details.amount || "Most") + served + note;
+    }
+    if (details.kind === "Potty") {
+      return "Potty · " + (details.result || "Wet") + note;
+    }
+    return details.note || "";
+  }
+  function blankCareDetails(kind) {
+    if (kind === "Nap") return { kind: "Nap", quality: "Slept well", start: clockValue(), end: "", note: "" };
+    if (kind === "Meal") return { kind: "Meal", mealType: defaultMealType(), amount: "Most", served: "", note: "" };
+    return { kind: "Potty", result: "Wet", note: "" };
+  }
+  function openCareSheet(kind, childIds, existing) {
+    const ids = (childIds || []).filter(Boolean);
+    if (!ids.length) return;
+    const base = existing && existing.details ? Object.assign({}, existing.details) : blankCareDetails(kind);
+    const perChild = {};
+    ids.forEach((id) => { perChild[id] = Object.assign({}, base); });
+    state.modal = {
+      type: "care-log",
+      kind: kind,
+      childIds: ids,
+      details: base,
+      perChild: perChild,
+      editId: existing ? existing.id : null,
+      editChildId: existing ? existing.childId : null,
+      confirmDelete: false
+    };
+    render();
+  }
+  function stampFromClock(hhmm, baseDate) {
+    const d = baseDate ? new Date(baseDate) : new Date();
+    const parts = String(hhmm || clockValue()).split(":");
+    d.setHours(Number(parts[0]) || 0, Number(parts[1]) || 0, 0, 0);
+    return d;
+  }
+  function syncCareTimeline(st, entry, remove) {
+    if (!st) return;
+    if (!Array.isArray(st.careTimeline)) st.careTimeline = [];
+    st.careTimeline = st.careTimeline.filter((ev) => ev.commentId !== entry.id);
+    if (!remove) {
+      st.careTimeline.unshift({
+        commentId: entry.id,
+        time: clockLabel(clockValue(new Date(entry.dateISO))),
+        type: (entry.details && entry.details.kind) || "Care",
+        note: entry.text
+      });
+    }
+  }
+  function persistCareComment(st, entry, isNew) {
+    if (!liveOpsActive() || !st.dbId || !window.LR_STORE) return;
+    if (isNew) {
+      const localId = entry.id;
+      window.LR_STORE.insertTeacherComment(st.dbId, st.classroomId, entry).then((row) => {
+        if (row && row.id) {
+          const cur = getStudent(st.id);
+          const c = cur && (cur.comments || []).find((x) => x.id === localId);
+          if (c) {
+            c.id = row.id;
+            syncCareTimeline(cur, c, false);
+            saveCommentStore();
+          }
+        }
+      }).catch((err) => toast("Could not save care log: " + (err.message || err)));
+      return;
+    }
+    if (window.LR_STORE.isUuid(entry.id) && window.LR_STORE.updateTeacherComment) {
+      window.LR_STORE.updateTeacherComment(entry.id, entry).catch((err) => toast("Could not update care log: " + (err.message || err)));
+    }
+  }
+  function saveCareSheet() {
+    const m = state.modal;
+    if (!m || m.type !== "care-log") return;
+    if (m.editId) {
+      const st = getStudent(m.editChildId);
+      const entry = st && (st.comments || []).find((c) => c.id === m.editId);
+      if (!st || !entry) return;
+      const details = Object.assign({}, m.perChild[st.id] || m.details);
+      entry.details = details;
+      entry.careKind = details.kind;
+      entry.text = careSummary(details);
+      entry.edited = true;
+      const when = stampFromClock(details.kind === "Nap" ? details.start : clockValue(), entry.dateISO);
+      if (details.kind !== "Nap") {
+        // keep original clock unless the teacher changed the entry time field
+        if (m.details.loggedAt) {
+          const next = stampFromClock(m.details.loggedAt, entry.dateISO);
+          entry.dateISO = localISO(next);
+          entry.timestamp = formatStamp(next);
+        }
+      } else {
+        entry.dateISO = localISO(when);
+        entry.timestamp = formatStamp(when);
+      }
+      sortComments(st);
+      st.lastCare = entry.text + " · " + entry.timestamp.split(" · ")[1];
+      syncCareTimeline(st, entry, false);
+      saveCommentStore();
+      persistCareComment(st, entry, false);
+      state.modal = null;
+      toast("Updated " + st.name.split(" ")[0] + " · " + entry.text);
+      render();
+      return;
+    }
+    m.childIds.forEach((id) => {
+      const st = getStudent(id);
+      if (!st) return;
+      const details = Object.assign({}, m.details, m.perChild[id] || {});
+      const when = details.kind === "Nap" ? stampFromClock(details.start) : new Date();
+      const entry = {
+        id: "c-" + st.id + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        dateISO: localISO(when),
+        timestamp: formatStamp(when),
+        author: authorName(),
+        category: "Care",
+        text: careSummary(details),
+        visibility: "family",
+        seed: false,
+        offline: !!state.offlineMode,
+        edited: false,
+        careKind: details.kind,
+        details: details
+      };
+      if (!Array.isArray(st.comments)) st.comments = [];
+      st.comments.unshift(entry);
+      sortComments(st);
+      st.lastCare = entry.text;
+      syncCareTimeline(st, entry, false);
+      persistCareComment(st, entry, true);
+    });
+    saveCommentStore();
+    state.careSelectedIds = [];
+    state.modal = null;
+    toast(m.kind + " logged for " + m.childIds.length + (m.childIds.length === 1 ? " child" : " children"));
+    render();
+  }
+  function deleteCareEntry(childId, entryId) {
+    const st = getStudent(childId);
+    const entry = st && (st.comments || []).find((c) => c.id === entryId);
+    if (!st || !entry) return;
+    removeComment(childId, entryId);
+    syncCareTimeline(st, entry, true);
+    const latest = (st.comments || []).find((c) => !c.seed);
+    st.lastCare = latest ? latest.text : "Care updated";
+    state.modal = null;
+    toast("Deleted care log for " + st.name.split(" ")[0]);
+    render();
+  }
+  function findCareEntry(entryId) {
+    for (let i = 0; i < state.students.length; i++) {
+      const st = state.students[i];
+      const entry = (st.comments || []).find((c) => c.id === entryId);
+      if (entry) return { st: st, entry: entry };
+    }
+    return null;
+  }
+  function renderCareChipRow(label, values, current, attr) {
+    return `
+      <div class="care-field">
+        <div class="kicker">${esc(label)}</div>
+        <div class="care-chips">
+          ${values.map((v) => `<button type="button" class="care-chip ${current === v ? "active" : ""}" ${attr}="${esc(v)}">${esc(v)}</button>`).join("")}
+        </div>
+      </div>`;
+  }
+  function renderCareSheet() {
+    const m = state.modal;
+    const editing = !!m.editId;
+    const names = m.childIds.map((id) => {
+      const st = getStudent(id);
+      return st ? st.name.split(" ")[0] : "";
+    }).filter(Boolean);
+    const d = m.details;
+    let fields = "";
+    if (m.kind === "Nap") {
+      fields = `
+        ${renderCareChipRow("How did rest go?", NAP_QUALITIES, d.quality, "data-care-quality")}
+        <div class="care-time-row">
+          <label>Start <input id="care-start" class="input" type="time" value="${esc(d.start || "")}" /></label>
+          <label>End <input id="care-end" class="input" type="time" value="${esc(d.end || "")}" /></label>
+          <button type="button" class="btn btn-secondary" id="btn-woke-now">Woke up now</button>
+        </div>`;
+    } else if (m.kind === "Meal") {
+      fields = `
+        ${renderCareChipRow("Meal", MEAL_TYPES, d.mealType, "data-care-meal")}
+        ${renderCareChipRow("How much eaten", MEAL_AMOUNTS, d.amount, "data-care-amount")}
+        <label class="care-field">What was served <input id="care-served" class="input" value="${esc(d.served || "")}" placeholder="Optional" /></label>`;
+    } else {
+      fields = renderCareChipRow("Potty", POTTY_RESULTS, d.result, "data-care-potty");
+    }
+    const batchAdjust = !editing && m.childIds.length > 1 ? `
+      <div class="care-field">
+        <div class="kicker">Adjust one child</div>
+        ${m.childIds.map((id) => {
+          const st = getStudent(id);
+          const cd = m.perChild[id] || d;
+          const current = m.kind === "Nap" ? cd.quality : m.kind === "Meal" ? cd.amount : cd.result;
+          const values = m.kind === "Nap" ? NAP_QUALITIES : m.kind === "Meal" ? MEAL_AMOUNTS : POTTY_RESULTS;
+          return `<div class="care-child-adjust"><strong>${esc(st ? st.name.split(" ")[0] : id)}</strong><div class="care-chips">${values.map((v) => `<button type="button" class="care-chip ${current === v ? "active" : ""}" data-care-child="${esc(id)}" data-care-child-val="${esc(v)}">${esc(v)}</button>`).join("")}</div></div>`;
+        }).join("")}
+      </div>` : "";
+    return `
+      <div class="modal-backdrop care-sheet-backdrop" data-close-modal>
+        <div class="care-sheet" role="dialog" aria-modal="true" aria-label="${esc(m.kind)} details" onclick="event.stopPropagation()">
+          <div class="care-sheet-head">
+            <div>
+              <div class="kicker">${editing ? "Edit care log" : "Quick log"}</div>
+              <h2>${esc(m.kind)} · ${esc(names.join(", "))}</h2>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
+          </div>
+          ${fields}
+          <label class="care-field">Note <input id="care-note" class="input" value="${esc(d.note || "")}" placeholder="Optional" /></label>
+          ${editing ? `<label class="care-field">Time <input id="care-logged-at" class="input" type="time" value="${esc(d.loggedAt || d.start || clockValue())}" /></label>` : ""}
+          ${batchAdjust}
+          <div class="care-sheet-actions">
+            ${editing ? `<button type="button" class="btn btn-secondary" id="btn-care-delete">${m.confirmDelete ? "Confirm delete" : "Delete"}</button>` : `<button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>`}
+            <button type="button" class="btn btn-primary" id="btn-care-save">${editing ? "Save changes" : "Log " + esc(m.kind)}</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  function renderDailyCareFeed(roomId) {
+    const today = localISO(new Date()).slice(0, 10);
+    const rows = [];
+    enrolledStudents().filter((s) => s.classroomId === roomId).forEach((s) => {
+      (s.comments || []).forEach((c) => {
+        if (c.seed || c.category !== "Care") return;
+        if (String(c.dateISO || "").slice(0, 10) !== today) return;
+        rows.push({ st: s, c: c });
+      });
+    });
+    rows.sort((a, b) => String(b.c.dateISO).localeCompare(String(a.c.dateISO)));
+    return `
+      <section class="panel" id="daily-care-feed">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">${esc(roomId)} · Today</div>
+            <div class="panel-title">Daily Feed</div>
+            <div class="panel-sub">Tap a nap, meal, or potty entry to edit or delete it. Families see the same details.</div>
+          </div>
+        </div>
+        <div class="care-feed-list">
+          ${rows.length ? rows.map(({ st, c }) => `
+            <button type="button" class="care-feed-item" data-edit-care="${esc(c.id)}">
+              <span><strong>${esc(st.name.split(" ")[0])}</strong> · ${esc(c.text)}${c.edited ? ' <em class="care-edited">edited</em>' : ""}</span>
+              <span class="mono">${esc((c.timestamp || "").split(" · ")[1] || "")}</span>
+            </button>`).join("") : '<div class="hist-empty">No care logs yet today.</div>'}
+        </div>
+      </section>`;
+  }
+  function bindCareLogEvents() {
+    document.querySelectorAll("[data-care-select]").forEach((b) => {
+      b.onclick = () => {
+        const id = b.getAttribute("data-care-select");
+        const cur = state.careSelectedIds || [];
+        state.careSelectedIds = cur.includes(id) ? cur.filter((x) => x !== id) : cur.concat([id]);
+        render();
+      };
+    });
+    document.querySelectorAll("[data-care-batch]").forEach((b) => {
+      b.onclick = () => openCareSheet(b.getAttribute("data-care-batch"), state.careSelectedIds || []);
+    });
+    document.querySelectorAll("[data-edit-care]").forEach((b) => {
+      b.onclick = () => {
+        if (state.role === "parent") return;
+        const found = findCareEntry(b.getAttribute("data-edit-care"));
+        if (!found || found.entry.seed) return;
+        const details = found.entry.details || blankCareDetails(found.entry.careKind || "Nap");
+        details.loggedAt = clockValue(new Date(found.entry.dateISO));
+        openCareSheet(details.kind || "Nap", [found.st.id], { id: found.entry.id, childId: found.st.id, details: details });
+      };
+    });
+    const m = state.modal;
+    if (!m || m.type !== "care-log") return;
+    const syncFields = () => {
+      const note = document.getElementById("care-note");
+      const served = document.getElementById("care-served");
+      const start = document.getElementById("care-start");
+      const end = document.getElementById("care-end");
+      const logged = document.getElementById("care-logged-at");
+      if (note) m.details.note = note.value.trim();
+      if (served) m.details.served = served.value.trim();
+      if (start) m.details.start = start.value;
+      if (end) m.details.end = end.value;
+      if (logged) m.details.loggedAt = logged.value;
+      m.childIds.forEach((id) => {
+        m.perChild[id] = Object.assign({}, m.details, m.perChild[id] || {}, {
+          note: m.details.note,
+          served: m.details.served,
+          start: m.details.start,
+          end: m.details.end,
+          mealType: m.details.mealType,
+          loggedAt: m.details.loggedAt
+        });
+      });
+    };
+    document.querySelectorAll("[data-care-quality]").forEach((b) => { b.onclick = () => { syncFields(); m.details.quality = b.getAttribute("data-care-quality"); m.childIds.forEach((id) => { m.perChild[id].quality = m.details.quality; }); render(); }; });
+    document.querySelectorAll("[data-care-meal]").forEach((b) => { b.onclick = () => { syncFields(); m.details.mealType = b.getAttribute("data-care-meal"); render(); }; });
+    document.querySelectorAll("[data-care-amount]").forEach((b) => { b.onclick = () => { syncFields(); m.details.amount = b.getAttribute("data-care-amount"); m.childIds.forEach((id) => { m.perChild[id].amount = m.details.amount; }); render(); }; });
+    document.querySelectorAll("[data-care-potty]").forEach((b) => { b.onclick = () => { syncFields(); m.details.result = b.getAttribute("data-care-potty"); m.childIds.forEach((id) => { m.perChild[id].result = m.details.result; }); render(); }; });
+    document.querySelectorAll("[data-care-child]").forEach((b) => {
+      b.onclick = () => {
+        syncFields();
+        const id = b.getAttribute("data-care-child");
+        const val = b.getAttribute("data-care-child-val");
+        if (!m.perChild[id]) m.perChild[id] = Object.assign({}, m.details);
+        if (m.kind === "Nap") m.perChild[id].quality = val;
+        else if (m.kind === "Meal") m.perChild[id].amount = val;
+        else m.perChild[id].result = val;
+        render();
+      };
+    });
+    const woke = document.getElementById("btn-woke-now");
+    if (woke) woke.onclick = () => { syncFields(); m.details.end = clockValue(); render(); };
+    const save = document.getElementById("btn-care-save");
+    if (save) save.onclick = () => { syncFields(); saveCareSheet(); };
+    const del = document.getElementById("btn-care-delete");
+    if (del) del.onclick = () => {
+      if (!m.confirmDelete) { m.confirmDelete = true; render(); return; }
+      deleteCareEntry(m.editChildId, m.editId);
+    };
+  }
   function catBadgeClass(cat) {
     return cat === "Win / Joy" ? "badge-ok" : cat === "Sensory" ? "badge-aurora" : cat === "Coaching" ? "badge-warn" : "badge-info";
   }
@@ -3080,14 +3447,14 @@
     const o = opts || {};
     if (!entries.length) return '<div class="hist-empty">No entries yet' + (o.filter && o.filter !== "ALL" ? " in this category" : "") + '.</div>';
     return '<ol class="hist-list">' + entries.map((c, i) => `
-      <li class="hist-item ${i === 0 ? 'is-latest' : ''}" data-comment-id="${esc(c.id)}" data-comment-cat="${esc(c.category)}">
+      <li class="hist-item ${i === 0 ? 'is-latest' : ''}" data-comment-id="${esc(c.id)}" data-comment-cat="${esc(c.category)}" ${o.editable && !c.seed ? 'data-edit-care="' + esc(c.id) + '"' : ''}>
         <div class="hist-meta">
           <span class="badge ${catBadgeClass(c.category)}">${esc(catLabel(c.category))}</span>
           <time class="mono hist-stamp">${esc(c.timestamp)}</time>
           ${i === 0 ? '<span class="hist-latest">Latest</span>' : ''}
         </div>
-        <div class="hist-text">${esc(c.text)}</div>
-        <div class="hist-author">${esc(c.author)}${c.offline ? ' · logged offline' : ''}</div>
+        <div class="hist-text">${esc(c.text)}${c.edited ? ' <em class="care-edited">edited</em>' : ''}</div>
+        <div class="hist-author">${esc(c.author)}${c.offline ? ' · logged offline' : ''}${o.editable && !c.seed ? ' · Tap to edit' : ''}</div>
       </li>`).join("") + '</ol>';
   }
 
@@ -3123,7 +3490,7 @@
           ${filtered.length > LIMIT ? `<button type="button" class="btn btn-ghost btn-xs" data-hist-toggle>${state.historyShowAll ? 'Show Recent' : 'Show All (' + filtered.length + ')'}</button>` : ''}
         </div>
 
-        <div class="hist-scroll">${renderHistoryList(shown, { filter: f })}</div>
+        <div class="hist-scroll">${renderHistoryList(shown, { filter: f, editable: true })}</div>
       </section>
     `;
   }
@@ -6469,6 +6836,12 @@
               <div class="panel-title">Today's Attendance &amp; Classroom Roster (${roomStudents.length})</div>
               <div class="panel-sub">Tap Check In as children arrive — updates ratios &amp; Parent Portal immediately</div>
             </div>
+            <div class="care-batch-bar">
+              <span>${(state.careSelectedIds || []).length} selected</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-care-batch="Nap" ${(state.careSelectedIds || []).length ? "" : "disabled"}>Batch Nap</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-care-batch="Meal" ${(state.careSelectedIds || []).length ? "" : "disabled"}>Batch Meal</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-care-batch="Potty" ${(state.careSelectedIds || []).length ? "" : "disabled"}>Batch Potty</button>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" class="btn-rn-quick" data-open-rn-modal="${room.id}">+ Log Incident / Med</button>
               <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan" style="min-height:44px">2:30 PM Batch Scan →</button>
@@ -6507,6 +6880,7 @@
                 </div>`; })()}
 
                 <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-secondary btn-xs ${(state.careSelectedIds || []).includes(s.id) ? "btn-primary" : ""}" data-care-select="${s.id}">${(state.careSelectedIds || []).includes(s.id) ? "Selected" : "Select"}</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Meal">Meal</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Nap">Nap</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Potty">Potty</button>
@@ -6546,7 +6920,7 @@
           </div>
         </div>
       </div>
-    ` + renderSafetyHistory(null) + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
+    ` + renderDailyCareFeed(room.id) + renderSafetyHistory(null) + renderRnWellnessPanel(room.id) + renderTeacherPhotoStudio();
   }
 
   // ==========================================================================
@@ -7303,6 +7677,7 @@
     if (!state.modal) { root.innerHTML = ""; return; }
     const m = state.modal;
     if (m.type === "photo-lightbox") { root.innerHTML = renderPhotoLightbox(); bindPhotoEvents(); return; }
+    if (m.type === "care-log") { root.innerHTML = renderCareSheet(); bindCareLogEvents(); document.querySelectorAll("[data-close-modal]").forEach((b) => { b.onclick = () => { state.modal = null; render(); }; }); return; }
     let body = "";
 
     if (m.type === "ws-preview" && state.role !== "parent" && !isParentSession()) {
@@ -8721,6 +9096,7 @@
       window.scrollTo(0, 0);
     }
     bindEvents();
+    bindCareLogEvents();
   }
 
   function bindChartTooltips() {
@@ -9011,6 +9387,10 @@
         const [sid, kind] = b.getAttribute("data-care").split("|");
         const st = getStudent(sid);
         if (!st) return;
+        if (kind === "Nap" || kind === "Meal" || kind === "Potty") {
+          openCareSheet(kind, [sid]);
+          return;
+        }
         const prev = st.lastCare;
         const catMap = { Joy: "Win / Joy", Meal: "Care", Nap: "Care", Potty: "Care" };
         const fn = st.name.split(" ")[0];
