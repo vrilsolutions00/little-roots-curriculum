@@ -4943,7 +4943,7 @@
             <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">One-click interactive tour across all three live roles—Director, Lead Teacher, and Parent.</p>
           </div>
 
-          ${state.showDemoTour ? `<div class="role-cards-stack">
+          ${state.showDemoTour ? `<div class="role-cards-stack" id="signin-demo-roles">
             <!-- 1. Academy Director -->
             <button type="button" class="role-card" data-demo-login="director@littleroots.demo">
               <div class="role-card-top">
@@ -5061,8 +5061,15 @@
             </div>
             ${state.loginError ? '<div style="font-size:12px;color:var(--danger);font-weight:600" role="alert">' + esc(state.loginError) + '</div>' : ''}
             <button type="submit" id="btn-signin-submit" class="btn btn-primary" style="width:100%;min-height:44px" ${state.loginBusy ? 'disabled' : ''}>${state.loginBusy ? 'Signing In...' : 'Sign In to Portal'}</button>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:4px">
-              <button type="button" id="btn-toggle-demo-tour" class="btn btn-ghost btn-xs" style="min-height:36px">${state.showDemoTour ? 'Hide Demo Tour' : 'Launch Interactive Demo Tour →'}</button>
+            <button type="button" id="btn-toggle-demo-tour" class="btn signin-demo-btn" aria-expanded="${state.showDemoTour ? 'true' : 'false'}" ${state.showDemoTour ? 'aria-controls="signin-demo-roles"' : ''}>
+              <span class="signin-demo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7 8.5 4 4 4c0 5 3 8 8 8Z"/><path d="M12 14c0-4.5 3.5-7.5 8-7.5 0 4.5-3 7.5-8 7.5Z"/></svg></span>
+              <span class="signin-demo-copy">
+                <span class="signin-demo-title">${state.showDemoTour ? 'Hide Interactive Demo' : 'Try the Interactive Demo'}</span>
+                <span class="signin-demo-sub">${state.showDemoTour ? 'Choose Director, Teacher or Parent above to begin' : 'No login needed — explore as Director, Teacher or Parent'}</span>
+              </span>
+              <span class="signin-demo-arrow" aria-hidden="true">${state.showDemoTour ? '↑' : '→'}</span>
+            </button>
+            <div class="signin-privacy">
               <a href="./privacy.html" style="font-size:12px;color:var(--text-muted);text-decoration:underline;font-weight:500">Family Privacy Policy (Draft)</a>
             </div>
           </form>
@@ -9189,8 +9196,24 @@
     const toggleDemoBtn = document.getElementById("btn-toggle-demo-tour");
     if (toggleDemoBtn) {
       toggleDemoBtn.onclick = () => {
+        const emailEl = document.getElementById("login-email");
+        const passEl = document.getElementById("login-pass");
+        if (emailEl) state.loginEmail = emailEl.value;
+        if (passEl) state.loginPass = passEl.value;
         state.showDemoTour = !state.showDemoTour;
         render();
+        if (state.showDemoTour) {
+          const roles = document.getElementById("signin-demo-roles");
+          if (roles) {
+            const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            roles.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+            const first = roles.querySelector("[data-demo-login]");
+            if (first) first.focus({ preventScroll: true });
+          }
+        } else {
+          const btn = document.getElementById("btn-toggle-demo-tour");
+          if (btn) btn.focus({ preventScroll: true });
+        }
       };
     }
     const form = document.getElementById("signin-form");
