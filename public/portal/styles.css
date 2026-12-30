@@ -3615,3 +3615,8 @@ img, svg, video { max-width: 100%; }
 }
 .care-edited { color: #0F766E; font-style: normal; font-weight: 700; font-size: 12px; }
 .hist-item[data-edit-care] { cursor: pointer; }
+
+/* frost14 — parent PIN hidden by default, with an accessible reveal control */
+.parent-pin-control { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.parent-pin-toggle { display: inline-flex; align-items: center; justify-content: center; width: 42px; min-height: 42px; padding: 0; border-radius: 12px; }
+.parent-pin-toggle:focus-visible { outline: 3px solid #356114; outline-offset: 2px; }

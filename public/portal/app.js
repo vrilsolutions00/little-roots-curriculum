@@ -7099,6 +7099,28 @@
     `;
   }
 
+  let parentPinReveal = null;
+  function parentPinKey(child) {
+    return String((state.currentUser && (state.currentUser.id || state.currentUser.email)) || "") + "|" + String(child ? child.id : "");
+  }
+  function hideParentPin() {
+    if (parentPinReveal) clearTimeout(parentPinReveal.timer);
+    parentPinReveal = null;
+  }
+  function renderParentKioskPin(child, pin) {
+    const value = String(pin || "");
+    const available = /^\d{4}$/.test(value);
+    const revealed = available && parentPinReveal && parentPinReveal.key === parentPinKey(child);
+    const eye = revealed
+      ? '<path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 4.2A10.7 10.7 0 0 1 12 4c7 0 10 8 10 8a16 16 0 0 1-3 3.9M6.6 6.6C3.5 8.5 2 12 2 12s3 8 10 8a10.7 10.7 0 0 0 5.4-1.6"/>'
+      : '<path d="M2 12s3-8 10-8 10 8 10 8-3 8-10 8S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+    const label = revealed ? "Hide family PIN" : "Show family PIN";
+    return '<span class="parent-pin-control"><span id="parent-kiosk-pin" class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ' +
+      esc(available ? (revealed ? value : "••••") : (value || "Not set")) + '</span>' +
+      (available ? '<button type="button" class="btn btn-secondary parent-pin-toggle" id="btn-toggle-parent-pin" aria-label="' + label + '" title="' + label + '" aria-pressed="' + (revealed ? "true" : "false") + '" aria-controls="parent-kiosk-pin"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + eye + '</svg></button>' : '') +
+      '</span>';
+  }
+
   function renderParent() {
     const allowedIds = allowedParentChildIds();
     if (!allowedIds.includes(state.parentChildId)) state.parentChildId = allowedIds[0];
@@ -7257,7 +7279,7 @@
               <div class="panel-sub">Share your 4-digit PIN only with approved pickup adults</div>
             </div>
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              ${state.role === "parent" && !staffPrivacyActive() ? '<span class="badge badge-sprout mono" style="font-size:13px;padding:7px 12px">Kiosk PIN: ' + esc(comp.kioskPin) + '</span>' : ''}
+              ${state.role === "parent" && !staffPrivacyActive() ? renderParentKioskPin(child, comp.kioskPin) : ''}
               ${liveOpsActive() && child.dbId ? '<button type="button" class="btn btn-secondary btn-xs" data-reset-kiosk-pin="' + esc(child.id) + '" style="min-height:38px">Reset PIN</button>' : ''}
             </div>
           </div>
@@ -9437,7 +9459,7 @@
     });
 
     // Parent Controls
-    document.querySelectorAll("[data-parent-child]").forEach((b) => { b.onclick = () => { state.parentChildId = b.getAttribute("data-parent-child"); state.historyShowAll = false; state.mobileNavOpen = false; render(); }; });
+    document.querySelectorAll("[data-parent-child]").forEach((b) => { b.onclick = () => { hideParentPin(); state.parentChildId = b.getAttribute("data-parent-child"); state.historyShowAll = false; state.mobileNavOpen = false; render(); }; });
     document.querySelectorAll("[data-trend-range]").forEach((b) => { b.onclick = () => { state.trendRange = b.getAttribute("data-trend-range"); render(); }; });
     document.querySelectorAll("[data-trend-domain]").forEach((b) => { b.onclick = () => { state.trendDomain = b.getAttribute("data-trend-domain"); render(); }; });
     document.querySelectorAll("[data-mark-home-done]").forEach((b) => {
@@ -10004,6 +10026,7 @@
     if (absForm) {
       absForm.onsubmit = (e) => {
         e.preventDefault();
+        if (e.submitter && e.submitter.type !== "submit") return false;
         const child = getStudent(state.parentChildId);
         const reason = (document.getElementById("absence-reason") || {}).value || "Sick Day";
         const note = ((document.getElementById("absence-note") || {}).value || "").trim();
@@ -10197,6 +10220,27 @@
       };
     }
 
+    const parentPinButton = document.getElementById("btn-toggle-parent-pin");
+    if (!parentPinButton) {
+      hideParentPin();
+    } else {
+      parentPinButton.onclick = () => {
+        const pinChild = getStudent(state.parentChildId);
+        if (!pinChild || !state.signedIn || state.role !== "parent" || staffPrivacyActive()) return;
+        const key = parentPinKey(pinChild);
+        const wasRevealed = parentPinReveal && parentPinReveal.key === key;
+        hideParentPin();
+        if (!wasRevealed) {
+          parentPinReveal = {
+            key,
+            timer: setTimeout(() => { parentPinReveal = null; render(); }, 15000)
+          };
+        }
+        render();
+        const next = document.getElementById("btn-toggle-parent-pin");
+        if (next) next.focus({ preventScroll: true });
+      };
+    }
     document.querySelectorAll("[data-reset-kiosk-pin]").forEach((b) => {
       b.onclick = () => resetKioskPinLive(b.getAttribute("data-reset-kiosk-pin"));
     });
