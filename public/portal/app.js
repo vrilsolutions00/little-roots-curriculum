@@ -21,9 +21,10 @@
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
         theme: state.theme,
-        brandMode: state.brandMode,
-        customBrandName: state.customBrandName,
-        customBrandAccent: state.customBrandAccent,
+        brandSaved: !!state.brandSaved,
+        brandMode: state.brandSaved ? state.savedBrandMode : "littleroots",
+        customBrandName: state.brandSaved ? state.savedCustomBrandName : state.customBrandName,
+        customBrandAccent: state.brandSaved ? state.savedCustomBrandAccent : state.customBrandAccent,
         ritualLoggedByRoom: state.ritualLoggedByRoom,
         homeDoneByChild: state.homeDoneByChild
       }));
@@ -53,9 +54,13 @@
 
   const state = {
     theme: THEME_ORDER.includes(saved.theme) ? saved.theme : "frost",
-    brandMode: saved.brandMode || "littleroots",
-    customBrandName: saved.customBrandName || "Willow Creek Academy",
-    customBrandAccent: saved.customBrandAccent || "#10B981",
+    brandSaved: saved.brandSaved === true,
+    savedBrandMode: saved.brandSaved === true ? (saved.brandMode || "littleroots") : "littleroots",
+    savedCustomBrandName: saved.customBrandName || "Willow Creek Academy",
+    savedCustomBrandAccent: saved.customBrandAccent || "#10B981",
+    brandMode: saved.brandSaved === true ? (saved.brandMode || "littleroots") : "littleroots",
+    customBrandName: saved.brandSaved === true ? (saved.customBrandName || "Willow Creek Academy") : "Willow Creek Academy",
+    customBrandAccent: saved.brandSaved === true ? (saved.customBrandAccent || "#10B981") : "#10B981",
     showBrandEditor: false,
     mobileNavOpen: false,
 
@@ -261,6 +266,26 @@
     }
     root.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.remove(); }, undoFn ? 5000 : 2800);
+  }
+
+
+  function savedBrandMode() {
+    return state.brandSaved ? (state.savedBrandMode || "littleroots") : "littleroots";
+  }
+
+  function isBrandPreview() {
+    return state.brandMode !== savedBrandMode();
+  }
+
+  function brandPreviewLabel() {
+    if (state.brandMode === "oakridge") return "Oakridge";
+    if (state.brandMode === "custom") return (state.customBrandName || "Custom").trim() || "Custom";
+    return "Little Roots";
+  }
+
+  function renderBrandPreviewChip() {
+    if (!isBrandPreview()) return "";
+    return '<button type="button" class="brand-preview-chip" id="btn-exit-brand-preview" title="Leave this white-label preview">Previewing as ' + esc(brandPreviewLabel()) + ' · Exit</button>';
   }
 
   function getBrand() {
@@ -5147,6 +5172,7 @@
             <div class="brand-sub">${esc(brand.tagline)}</div>
           </div>
         </div>
+        ${renderBrandPreviewChip()}
 
         <div class="sidebar-section">
           <div class="sidebar-label">${state.role === "admin" ? "Director OS" : state.role === "teacher" ? "Educator Cockpit" : "Family Portal"}</div>
@@ -5295,6 +5321,7 @@
           <div style="display:flex;gap:6px">
             ${D.customSwatches.map((sw) => `<button type="button" class="swatch ${state.customBrandAccent===sw.hex?'active':''}" style="background:${sw.hex}" data-swatch="${sw.hex}" aria-label="${sw.name}"></button>`).join("")}
           </div>
+          <button type="button" class="btn btn-secondary btn-xs" id="btn-save-brand">Save as academy brand</button>
           <button type="button" class="btn btn-ghost btn-xs" id="btn-close-brand-bar" style="margin-left:auto">Done ✕</button>
         </div>
       ` : ""}
@@ -6938,6 +6965,106 @@
   // CURRICULUM & WORKSHEETS HUB (TEACHER + ADMIN ONLY · 100% BLOCKED FOR PARENTS)
   // ==========================================================================
 
+
+  const wsSignedCache = new Map();
+
+  function worksheetDemoMode() {
+    return !state.liveBackend;
+  }
+
+  function demoSampleSrc(storagePath) {
+    const m = /c(\d)-/.exec(String(storagePath || ""));
+    const c = m ? m[1] : "1";
+    return "./samples/w1-c" + c + "-d1-literacy.png";
+  }
+
+  function renderSheetFrame(storagePath, alt) {
+    return '<div class="ws-sheet-frame is-loading">' +
+      '<div class="ws-sheet-shimmer" aria-hidden="true"></div>' +
+      '<img class="ws-sheet-img" data-ws-sheet="' + esc(storagePath) + '" alt="' + esc(alt) + '" />' +
+      '<div class="ws-sheet-error" hidden><strong>Preview unavailable</strong><span>This sheet could not be loaded right now.</span><span class="btn btn-secondary btn-xs" role="button" tabindex="0" data-ws-retry>Try again</span></div>' +
+      '</div>';
+  }
+
+  function markSheetReady(img) {
+    const frame = img.closest(".ws-sheet-frame");
+    if (!frame) return;
+    frame.classList.remove("is-loading", "is-error");
+    frame.classList.add("is-ready");
+    img.classList.add("is-ready");
+    const err = frame.querySelector(".ws-sheet-error");
+    if (err) err.hidden = true;
+  }
+
+  function markSheetError(img) {
+    const frame = img.closest(".ws-sheet-frame");
+    if (!frame) return;
+    frame.classList.remove("is-loading", "is-ready");
+    frame.classList.add("is-error");
+    const err = frame.querySelector(".ws-sheet-error");
+    if (err) err.hidden = false;
+  }
+
+  function bindSheetImage(img) {
+    if (img.dataset.wsBound === "1") return;
+    img.dataset.wsBound = "1";
+    img.addEventListener("load", () => markSheetReady(img));
+    img.addEventListener("error", () => markSheetError(img));
+    if (img.complete && img.naturalWidth > 0) markSheetReady(img);
+  }
+
+  async function ensureMasterSignedUrls(paths) {
+    const now = Date.now();
+    const missing = [];
+    paths.forEach((path) => {
+      const hit = wsSignedCache.get(path);
+      if (!hit || hit.exp < now + 30000) missing.push(path);
+    });
+    if (!missing.length) return;
+    if (!window.LR_STORE || typeof window.LR_STORE.createMasterSignedUrls !== "function") {
+      throw new Error("Private curriculum store unavailable");
+    }
+    const rows = await window.LR_STORE.createMasterSignedUrls(missing, 600);
+    rows.forEach((row) => {
+      if (row && row.signedUrl && !row.error) {
+        wsSignedCache.set(row.path, { url: row.signedUrl, exp: now + 9 * 60 * 1000 });
+      }
+    });
+  }
+
+  async function hydrateWorksheetImages() {
+    const imgs = Array.from(document.querySelectorAll("img[data-ws-sheet]"));
+    if (!imgs.length) return;
+    const token = (hydrateWorksheetImages.token = (hydrateWorksheetImages.token || 0) + 1);
+    if (worksheetDemoMode()) {
+      imgs.forEach((img) => {
+        bindSheetImage(img);
+        img.src = demoSampleSrc(img.getAttribute("data-ws-sheet"));
+      });
+      return;
+    }
+    const paths = imgs.map((img) => img.getAttribute("data-ws-sheet"));
+    try {
+      await ensureMasterSignedUrls(paths);
+    } catch (_) {
+      if (token !== hydrateWorksheetImages.token) return;
+      imgs.forEach((img) => markSheetError(img));
+      return;
+    }
+    if (token !== hydrateWorksheetImages.token) return;
+    imgs.forEach((img) => {
+      if (!img.isConnected) return;
+      const path = img.getAttribute("data-ws-sheet");
+      const hit = wsSignedCache.get(path);
+      bindSheetImage(img);
+      if (!hit || !hit.url) {
+        markSheetError(img);
+        return;
+      }
+      img.src = hit.url;
+    });
+  }
+
   function getWorksheetMeta(weekNum, roomId, dayNum, subjId) {
     const cur = D.curriculum || {};
     const weekObj = (cur.weeks || []).find((w) => w.week === weekNum) || { week: weekNum, theme: "Week " + weekNum, emoji: "🌱", verse: "", focus: [] };
@@ -6946,9 +7073,10 @@
     const dayTopic = (weekObj.focus && weekObj.focus[dayNum - 1]) || ("Day " + dayNum + " Activity");
     const tnElds = (cur.tnEldsMap && cur.tnEldsMap[roomObj.id + "|" + subjObj.id]) || "TN-ELDS";
     const mEntry = cur.manifestIndex && cur.manifestIndex[weekNum + "|" + roomObj.num + "|" + dayNum + "|" + subjObj.id];
-    const file = mEntry ? "../worksheets/" + mEntry.file : "../worksheets/w" + weekNum + "/c" + roomObj.num + "-d" + dayNum + "-" + subjObj.id + ".svg";
+    const storagePath = mEntry ? mEntry.file : "w" + weekNum + "/c" + roomObj.num + "-d" + dayNum + "-" + subjObj.id + ".svg";
+    const file = storagePath;
     const qr = mEntry ? mEntry.qr : "LR|W" + weekNum + "|D" + dayNum + "|" + roomObj.id + "|" + subjObj.qrCode + "|MASTER";
-    return { weekObj, roomObj, subjObj, dayTopic, tnElds, file, qr, weekNum, dayNum };
+    return { weekObj, roomObj, subjObj, dayTopic, tnElds, file, storagePath, qr, weekNum, dayNum };
   }
 
   function renderWorksheetsHub(viewMode) {
@@ -6993,15 +7121,11 @@
               : esc(activeWeekObj.emoji) + " Week " + activeWeekObj.week + " · " + esc(activeWeekObj.theme)}
           </h2>
           ${!isRoadmap && activeWeekObj.verse ? `<div class="ws-hero-verse">${esc(activeWeekObj.verse)}</div>` : `<div class="ws-hero-verse">Full-year TN-ELDS aligned scope &amp; sequence across all 5 Little Roots classrooms.</div>`}
-          ${!isRoadmap && activeWeekObj.focus && activeWeekObj.focus.length ? `
-            <div class="ws-focus-pills">
-              ${activeWeekObj.focus.map((f, idx) => `
-                <button type="button" class="ws-focus-pill ${state.wsDay === (idx + 1) ? 'active' : ''}" data-ws-day="${idx + 1}" style="cursor:pointer">
-                  Day ${idx + 1}: ${esc(f)}
-                </button>
-              `).join("")}
-            </div>
-          ` : ""}
+          ${!isRoadmap && activeWeekObj.focus && activeWeekObj.focus.length ? (
+            state.wsDay === 'ALL'
+              ? '<div class="ws-focus-line">' + activeWeekObj.focus.map((f, idx) => 'Day ' + (idx + 1) + ': ' + esc(f)).join(' · ') + '</div>'
+              : '<div class="ws-focus-line">Day ' + state.wsDay + ': ' + esc(activeWeekObj.focus[Number(state.wsDay) - 1] || '') + '</div>'
+          ) : ""}
         </div>
 
         <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
@@ -7012,45 +7136,27 @@
         </div>
       </div>
 
-      <div class="ws-filters-panel">
-        <div class="ws-filter-row">
-          <span class="ws-filter-label">Week</span>
-          <div class="ws-pill-group">
-            ${liveWeeks.map((w) => {
-              const wk = (cur.weeks || []).find((x) => x.week === w);
-              return `<button type="button" class="ws-pill ${!isRoadmap && activeWeekNum === w ? 'active' : ''}" data-ws-week="${w}" title="${wk ? esc(wk.theme) : 'Week ' + w}">W${w}${wk ? ' · ' + esc(wk.theme.split(' ')[0].replace(/,$/, '')) : ''}</button>`;
-            }).join("")}
-            <button type="button" class="ws-pill ws-pill-gold ${isRoadmap ? 'active' : ''}" data-ws-week="roadmap">W${maxLiveWeek + 1}–52 Roadmap (${roadmapWeeks.length})</button>
+      <div class="ws-filters-panel ws-toolbar">
+        <div class="ws-week-picker">
+          <button type="button" class="ws-week-step" data-ws-week-step="-1" aria-label="Previous week">‹</button>
+          <div class="ws-combo" id="ws-week-combo">
+            <button type="button" class="ws-combo-btn" id="ws-week-combo-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="ws-week-list">
+              <span class="ws-combo-copy">
+                <span class="ws-combo-value">${isRoadmap ? 'Curriculum roadmap' : ('Week ' + activeWeekObj.week + ' · ' + esc(activeWeekObj.theme))}</span>
+                <span class="ws-combo-theme">${isRoadmap ? 'Weeks still in planning' : esc(activeWeekObj.verse || '')}</span>
+              </span>
+              <span class="ws-combo-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="ws-combo-pop" id="ws-week-combo-pop" hidden>
+              <input id="ws-week-search" class="ws-combo-search" type="search" placeholder="Search week or theme" autocomplete="off" aria-label="Search week or theme" />
+              <div class="ws-combo-list" role="listbox" id="ws-week-list">
+                ${liveWeeks.map((w) => { const wk = (cur.weeks || []).find((x) => x.week === w) || { theme: 'Week ' + w, verse: '' }; const label = 'Week ' + w + ' · ' + wk.theme; return '<button type="button" class="ws-combo-option' + (!isRoadmap && activeWeekNum === w ? ' is-selected' : '') + '" role="option" data-ws-week="' + w + '" data-ws-search="' + esc(String(w) + ' ' + wk.theme.toLowerCase()) + '" aria-selected="' + (!isRoadmap && activeWeekNum === w ? 'true' : 'false') + '"><span class="ws-combo-option-title">' + esc(label) + '</span><span class="ws-combo-option-sub">' + esc(wk.verse || '') + '</span></button>'; }).join('')}${roadmapWeeks.length ? '<button type="button" class="ws-combo-option' + (isRoadmap ? ' is-selected' : '') + '" role="option" data-ws-week="roadmap" data-ws-search="roadmap"><span class="ws-combo-option-title">Roadmap</span><span class="ws-combo-option-sub">Upcoming weeks</span></button>' : ''}
+              </div>
+            </div>
           </div>
+          <button type="button" class="ws-week-step" data-ws-week-step="1" aria-label="Next week">›</button>
         </div>
-
-        ${!isRoadmap ? `
-          <div class="ws-filter-row">
-            <span class="ws-filter-label">Classroom</span>
-            <div class="ws-pill-group">
-              ${(cur.classroomsMeta || []).map((c) => `
-                <button type="button" class="ws-pill ${activeRoom.id === c.id ? 'active' : ''}" data-ws-room="${c.id}">
-                  ${c.id} · ${esc(c.age)}
-                </button>
-              `).join("")}
-            </div>
-          </div>
-
-          <div class="ws-filter-row">
-            <span class="ws-filter-label">Day &amp; Subject</span>
-            <div class="ws-pill-group">
-              ${[1, 2, 3, 4, 5].map((d) => `
-                <button type="button" class="ws-pill ${state.wsDay === d ? 'active' : ''}" data-ws-day="${d}">Day ${d}</button>
-              `).join("")}
-              <button type="button" class="ws-pill ${state.wsDay === 'ALL' ? 'active' : ''}" data-ws-day="ALL">All 5 Days</button>
-              <span style="width:1px;background:var(--border);margin:0 4px"></span>
-              <button type="button" class="ws-pill ws-pill-gold ${state.wsSubject === 'ALL' ? 'active' : ''}" data-ws-subject="ALL">All Subjects</button>
-              ${(cur.subjects || []).map((s) => `
-                <button type="button" class="ws-pill ws-pill-gold ${state.wsSubject === s.id ? 'active' : ''}" data-ws-subject="${s.id}">${esc(s.label)}</button>
-              `).join("")}
-            </div>
-          </div>
-        ` : ""}
+        ${!isRoadmap ? '<div class="ws-seg-group"><span class="ws-filter-label">Classroom</span><div class="ws-seg" role="group" aria-label="Classroom">' + (cur.classroomsMeta || []).map((c) => '<button type="button" class="ws-seg-btn' + (activeRoom.id === c.id ? ' active' : '') + '" data-ws-room="' + c.id + '" title="' + esc(c.age) + '">' + c.id + '</button>').join('') + '</div></div><div class="ws-seg-group"><span class="ws-filter-label">Day</span><div class="ws-seg" role="group" aria-label="Day">' + [1,2,3,4,5].map((d) => '<button type="button" class="ws-seg-btn' + (state.wsDay === d ? ' active' : '') + '" data-ws-day="' + d + '">Day ' + d + '</button>').join('') + '<button type="button" class="ws-seg-btn' + (state.wsDay === 'ALL' ? ' active' : '') + '" data-ws-day="ALL">All</button></div></div><div class="ws-seg-group"><span class="ws-filter-label">Subject</span><div class="ws-seg" role="group" aria-label="Subject">' + '<button type="button" class="ws-seg-btn' + (state.wsSubject === 'ALL' ? ' active' : '') + '" data-ws-subject="ALL">All</button>' + (cur.subjects || []).map((sbj) => '<button type="button" class="ws-seg-btn' + (state.wsSubject === sbj.id ? ' active' : '') + '" data-ws-subject="' + sbj.id + '">' + esc(sbj.label) + '</button>').join('') + '</div></div>' : ''}
       </div>
 
       ${isRoadmap ? `
@@ -7083,7 +7189,7 @@
                 <span class="ws-thumb-badge">${m.roomObj.id} · Day ${m.dayNum}</span>
                 <span class="ws-thumb-elds">${esc(m.tnElds)}</span>
                 <div class="ws-thumb-paper">
-                  <img src="${m.file}" alt="Week ${m.weekNum} ${m.roomObj.id} Day ${m.dayNum} ${esc(m.subjObj.label)} Worksheet" loading="lazy" />
+                  ${renderSheetFrame(m.storagePath, "Week " + m.weekNum + " " + m.roomObj.id + " Day " + m.dayNum + " " + m.subjObj.label + " worksheet")}
                 </div>
               </div>
               <div class="ws-card-body">
@@ -7721,14 +7827,15 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <button type="button" class="btn btn-secondary btn-sm" data-ws-compare="${meta.weekNum}|${meta.dayNum}|${meta.subjObj.id}">Compare C1 → C5</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-download-svg" data-svg-url="${meta.file}" data-svg-name="LR-W${meta.weekNum}-${meta.roomObj.id}-D${meta.dayNum}-${meta.subjObj.id}.svg">Download SVG</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-print">Print Master Sheet</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-ws-download-svg" data-svg-path="${meta.storagePath}" data-svg-name="LR-W${meta.weekNum}-${meta.roomObj.id}-D${meta.dayNum}-${meta.subjObj.id}.svg"${worksheetDemoMode() ? " disabled aria-disabled=\"true\"" : ""}>Download SVG</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-trigger-print" data-ws-print="1"${worksheetDemoMode() ? " disabled aria-disabled=\"true\"" : ""}>Print Master Sheet</button>
               <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
             </div>
           </div>
+          ${worksheetDemoMode() ? "<p class=\"ws-demo-note\">Demo tour shows a watermarked sample only. Sign in as a teacher or director to preview, download, and print the real master sheet.</p>" : ""}
           <div class="ws-preview-layout">
             <div class="ws-preview-stage">
-              <img src="${meta.file}" alt="Full-size worksheet preview" />
+              ${renderSheetFrame(meta.storagePath, "Full-size worksheet preview")}
             </div>
             <div class="ws-preview-meta no-print">
               <div class="ws-meta-box">
@@ -7795,7 +7902,7 @@
                   <div style="font-size:10.5px;color:var(--text-muted);line-height:1.35;min-height:28px">${esc(col.roomObj.skill)}</div>
                 </div>
                 <button type="button" class="ws-compare-img-btn" data-ws-preview="${col.weekNum}|${col.roomObj.id}|${col.dayNum}|${col.subjObj.id}" title="Click to open full-page preview & print">
-                  <img src="${col.file}" alt="${col.roomObj.id} ${esc(col.subjObj.label)} preview" />
+                  ${renderSheetFrame(col.storagePath, col.roomObj.id + " " + col.subjObj.label + " preview")}
                 </button>
                 <button type="button" class="btn btn-secondary btn-xs" style="width:100%" data-ws-preview="${col.weekNum}|${col.roomObj.id}|${col.dayNum}|${col.subjObj.id}">Inspect &amp; Print →</button>
               </div>
@@ -9126,6 +9233,7 @@
     }
     bindEvents();
     bindCareLogEvents();
+    hydrateWorksheetImages();
   }
 
   function bindChartTooltips() {
@@ -9167,6 +9275,29 @@
         render();
       };
     });
+    const exitBrandPreview = document.getElementById("btn-exit-brand-preview");
+    if (exitBrandPreview) {
+      exitBrandPreview.onclick = () => {
+        state.brandMode = savedBrandMode();
+        if (state.brandSaved) {
+          state.customBrandName = state.savedCustomBrandName;
+          state.customBrandAccent = state.savedCustomBrandAccent;
+        }
+        render();
+      };
+    }
+    const saveBrandBtn = document.getElementById("btn-save-brand");
+    if (saveBrandBtn) {
+      saveBrandBtn.onclick = () => {
+        state.savedBrandMode = state.brandMode;
+        state.savedCustomBrandName = state.customBrandName;
+        state.savedCustomBrandAccent = state.customBrandAccent;
+        state.brandSaved = state.brandMode !== "littleroots";
+        savePrefs();
+        toast(state.brandSaved ? "Academy brand saved" : "Little Roots is the academy brand");
+        render();
+      };
+    }
 
     const toggleBrandRibbon = document.getElementById("btn-toggle-brand-ribbon");
     if (toggleBrandRibbon) toggleBrandRibbon.onclick = () => { state.showBrandEditor = !state.showBrandEditor; render(); };
@@ -9525,6 +9656,114 @@
     }
 
     // Curriculum & Worksheets Hub filters & modals (Teacher + Admin only)
+
+    const comboBtn = document.getElementById("ws-week-combo-btn");
+    const comboPop = document.getElementById("ws-week-combo-pop");
+    const comboSearch = document.getElementById("ws-week-search");
+    const comboList = document.getElementById("ws-week-list");
+    function comboOptions() {
+      if (!comboList) return [];
+      return Array.from(comboList.querySelectorAll(".ws-combo-option")).filter((el) => !el.hidden);
+    }
+    function setComboOpen(open) {
+      if (!comboPop || !comboBtn) return;
+      comboPop.hidden = !open;
+      comboBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && comboSearch) {
+        comboSearch.value = "";
+        comboList.querySelectorAll(".ws-combo-option").forEach((el) => { el.hidden = false; });
+        const selected = comboList.querySelector(".ws-combo-option.is-selected") || comboOptions()[0];
+        comboOptions().forEach((el) => el.classList.remove("is-active"));
+        if (selected) selected.classList.add("is-active");
+        setTimeout(() => comboSearch.focus(), 0);
+      }
+    }
+    function moveCombo(delta) {
+      const opts = comboOptions();
+      if (!opts.length) return;
+      let idx = opts.findIndex((el) => el.classList.contains("is-active"));
+      if (idx < 0) idx = 0;
+      else idx = (idx + delta + opts.length) % opts.length;
+      opts.forEach((el) => el.classList.remove("is-active"));
+      opts[idx].classList.add("is-active");
+      opts[idx].scrollIntoView({ block: "nearest" });
+    }
+    function chooseCombo(el) {
+      if (!el) return;
+      const val = el.getAttribute("data-ws-week");
+      state.wsWeek = val === "roadmap" ? "roadmap" : Number(val);
+      render();
+    }
+    if (comboBtn && comboPop) {
+      comboBtn.onclick = (e) => {
+        e.stopPropagation();
+        setComboOpen(comboPop.hidden);
+      };
+      comboBtn.onkeydown = (e) => {
+        if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setComboOpen(true);
+        }
+      };
+    }
+    if (comboSearch) {
+      comboSearch.oninput = () => {
+        const q = comboSearch.value.trim().toLowerCase();
+        comboList.querySelectorAll(".ws-combo-option").forEach((el) => {
+          const hay = (el.getAttribute("data-ws-search") || el.textContent || "").toLowerCase();
+          el.hidden = q ? !hay.includes(q) : false;
+        });
+        const opts = comboOptions();
+        opts.forEach((el) => el.classList.remove("is-active"));
+        if (opts[0]) opts[0].classList.add("is-active");
+      };
+      comboSearch.onkeydown = (e) => {
+        if (e.key === "ArrowDown") { e.preventDefault(); moveCombo(1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); moveCombo(-1); }
+        else if (e.key === "Enter") {
+          e.preventDefault();
+          const active = comboOptions().find((el) => el.classList.contains("is-active")) || comboOptions()[0];
+          chooseCombo(active);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          setComboOpen(false);
+          comboBtn.focus();
+        }
+      };
+    }
+    if (comboList) {
+      comboList.querySelectorAll(".ws-combo-option").forEach((el) => {
+        el.onclick = () => chooseCombo(el);
+      });
+    }
+    if (!window.__lrWeekComboOutside) {
+      window.__lrWeekComboOutside = true;
+      document.addEventListener("click", (e) => {
+        const pop = document.getElementById("ws-week-combo-pop");
+        const combo = document.getElementById("ws-week-combo");
+        const btn = document.getElementById("ws-week-combo-btn");
+        if (!pop || pop.hidden) return;
+        if (combo && !combo.contains(e.target)) {
+          pop.hidden = true;
+          if (btn) btn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+    document.querySelectorAll("[data-ws-week-step]").forEach((b) => {
+      b.onclick = () => {
+        const curData = D.curriculum || {};
+        const weeks = (curData.liveWeeks || []).slice().sort((a, c) => a - c);
+        if (!weeks.length) return;
+        const step = Number(b.getAttribute("data-ws-week-step"));
+        let idx = weeks.indexOf(state.wsWeek === "roadmap" ? weeks[weeks.length - 1] : Number(state.wsWeek));
+        if (idx < 0) idx = 0;
+        idx = Math.max(0, Math.min(weeks.length - 1, idx + step));
+        state.wsWeek = weeks[idx];
+        render();
+      };
+    });
+
+
     document.querySelectorAll("[data-ws-week]").forEach((b) => {
       b.onclick = () => {
         const val = b.getAttribute("data-ws-week");
@@ -9562,12 +9801,17 @@
     const dlSvgBtn = document.getElementById("btn-ws-download-svg");
     if (dlSvgBtn) {
       dlSvgBtn.onclick = async () => {
-        const url = dlSvgBtn.getAttribute("data-svg-url");
         const name = dlSvgBtn.getAttribute("data-svg-name") || "worksheet.svg";
+        if (worksheetDemoMode()) {
+          toast("Demo tour shows watermarked samples only. Sign in as staff to download master sheets.");
+          return;
+        }
+        const path = dlSvgBtn.getAttribute("data-svg-path");
         try {
-          const resp = await fetch(url);
-          if (!resp.ok) throw new Error("HTTP " + resp.status);
-          const svgText = await resp.text();
+          if (!window.LR_STORE || typeof window.LR_STORE.downloadMasterSvg !== "function") throw new Error("store unavailable");
+          const blob = await window.LR_STORE.downloadMasterSvg(path);
+          const svgText = await blob.text();
+          if (!svgText.includes("<svg")) throw new Error("not a worksheet");
           downloadFile(name, svgText, "image/svg+xml;charset=utf-8");
           toast("Downloaded " + name);
         } catch (err) {
@@ -9587,7 +9831,28 @@
       };
     });
     const trigPrint = document.getElementById("btn-trigger-print");
-    if (trigPrint) trigPrint.onclick = () => window.print();
+    if (trigPrint) {
+      trigPrint.onclick = () => {
+        if (trigPrint.getAttribute("data-ws-print") === "1" && worksheetDemoMode()) {
+          toast("Demo tour shows watermarked samples only. Sign in as staff to print master sheets.");
+          return;
+        }
+        window.print();
+      };
+    }
+    document.querySelectorAll("[data-ws-retry]").forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const frame = b.closest(".ws-sheet-frame");
+        const img = frame && frame.querySelector("img[data-ws-sheet]");
+        if (!img) return;
+        const path = img.getAttribute("data-ws-sheet");
+        wsSignedCache.delete(path);
+        frame.classList.add("is-loading");
+        frame.classList.remove("is-error", "is-ready");
+        hydrateWorksheetImages();
+      };
+    });
     const b2bForm = document.getElementById("b2b-form");
     if (b2bForm) {
       b2bForm.onsubmit = (e) => { e.preventDefault(); state.b2bSubmitted = true; toast("Walkthrough request saved"); render(); };

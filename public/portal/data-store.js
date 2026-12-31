@@ -1515,6 +1515,31 @@
     return realtimeChannel;
   }
 
+
+  const MASTER_BUCKET = "curriculum-masters";
+
+  async function createMasterSignedUrls(paths, expiresIn) {
+    const sb = getClient();
+    if (!sb) throw new Error("Store unavailable");
+    const unique = Array.from(new Set((paths || []).filter(Boolean)));
+    if (!unique.length) return [];
+    const { data, error } = await sb.storage.from(MASTER_BUCKET).createSignedUrls(unique, expiresIn || 600);
+    if (error) throw error;
+    return (data || []).map((row) => {
+      let url = row && row.signedUrl ? row.signedUrl : "";
+      if (url && url.startsWith("/")) url = SUPABASE_URL + "/storage/v1" + url;
+      return { path: row.path, signedUrl: url, error: row.error || null };
+    });
+  }
+
+  async function downloadMasterSvg(path) {
+    const sb = getClient();
+    if (!sb) throw new Error("Store unavailable");
+    const { data, error } = await sb.storage.from(MASTER_BUCKET).download(path);
+    if (error) throw error;
+    return data;
+  }
+
   window.LR_STORE = {
     SUPABASE_URL,
     getClient,
@@ -1603,5 +1628,7 @@
     uploadMomentPhoto,
     updatePhotoDetails,
     deletePhoto,
+    createMasterSignedUrls,
+    downloadMasterSvg,
   };
 })();
