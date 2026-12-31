@@ -245,7 +245,7 @@
     return rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
   }
 
-  function toast(msg, undoFn) {
+  function toast(msg, undoFn, duration) {
     const root = document.getElementById("toast-root");
     if (!root) return;
     while (root.children.length >= 1) root.removeChild(root.firstChild);
@@ -257,6 +257,7 @@
       btn.type = "button";
       btn.className = "btn btn-secondary btn-xs";
       btn.textContent = "Undo";
+      if (duration) el.classList.add("cp-toast");
       btn.style.minHeight = "34px";
       btn.onclick = () => {
         undoFn();
@@ -265,7 +266,7 @@
       el.appendChild(btn);
     }
     root.appendChild(el);
-    setTimeout(() => { if (el.parentNode) el.remove(); }, undoFn ? 5000 : 2800);
+    setTimeout(() => { if (el.parentNode) el.remove(); }, duration || (undoFn ? 5000 : 2800));
   }
 
 
@@ -1761,11 +1762,680 @@
     return warnings;
   }
   function assignScheduleCover(day, roomId, slotIdx, staffName) {
-    const sched = loadWeeklySchedule();
-    const cell = sched[day] && sched[day][roomId] && sched[day][roomId][slotIdx];
-    if (!cell) return;
-    if (!cell.staff.includes(staffName)) cell.staff.push(staffName);
-    saveWeeklySchedule(sched);
+    if (!cpAdmin()) return;
+    const person = cpRoster().find((p) => p.key === cpKey(staffName));
+    if (!person) return;
+    cpOpen("shortage", day, roomId, slotIdx, person.key);
+  }
+
+  // ==========================================================================
+  // FROST17 — searchable cover picker and editable forecast blocks
+  // ==========================================================================
+  const CP_HOURS = [2, 3, 3, 3];
+  const CP_DEMO_KEY = "lr_weekly_schedule_demo_v1";
+  let cp = null;
+  let cpExtra = null;
+  let cpRevision = 0;
+  let cpSaving = 0;
+
+  function cpClone(v) { return JSON.parse(JSON.stringify(v)); }
+  function cpSame(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function cpKey(name) {
+    const parts = String(name || "").trim().split(/\s+/);
+    if (/^(Ms\.|Mr\.|Mrs\.|Dr\.)$/i.test(parts[0]) && parts.length > 1) return parts[0] + " " + parts[1];
+    return parts.join(" ");
+  }
+  function cpAdmin() { return !!(state.signedIn && state.role === "admin"); }
+  function cpSched() { return state.weeklySchedule || loadWeeklySchedule(); }
+  function cpCell(sched, day, room, idx) {
+    return sched && sched[day] && sched[day][room] && sched[day][room][idx];
+  }
+  function cpHas(cell, name) {
+    return !!(cell && (cell.staff || []).some((n) => cpKey(n) === cpKey(name)));
+  }
+  function cpWithout(cell, name) {
+    return (cell.staff || []).filter((n) => cpKey(n) !== cpKey(name));
+  }
+  function cpRatio(roomId) {
+    const r = (state.classrooms || []).find((x) => x.id === roomId);
+    return (r && r.tnRatioMax) || 10;
+  }
+  function cpShort(cell, roomId) {
+    return cell ? Math.max(0, Number(cell.expectedKids) - (cell.staff || []).length * cpRatio(roomId)) : 0;
+  }
+  function cpDemoSchedule() {
+    try {
+      const raw = localStorage.getItem(CP_DEMO_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return defaultWeeklySchedule();
+  }
+
+  function cpRoster() {
+    const map = new Map();
+    const add = (name, info) => {
+      if (!name) return;
+      const key = cpKey(name);
+      const prev = map.get(key) || { key, fullName: String(name), role: "", homeRoom: "", status: "", knownClock: false };
+      if (info) Object.assign(prev, Object.fromEntries(Object.entries(info).filter(([, v]) => v !== "" && v != null)));
+      if (String(name).length > prev.fullName.length) prev.fullName = String(name);
+      map.set(key, prev);
+    };
+    const cards = state.staffTimecards || loadStaffTimecards();
+    cards.forEach((t) => add(t.name, { fullName: t.name, role: t.role || "", homeRoom: t.homeRoom || "", status: t.status || "out", knownClock: true }));
+    (state.staffCredentials || loadStaffCredentials()).forEach((c) => add(c.name, { fullName: c.name, role: map.has(cpKey(c.name)) ? map.get(cpKey(c.name)).role : (c.role || "") }));
+    if (liveOpsActive() && cpExtra) {
+      (cpExtra.staff || []).filter((s) => s.active !== false).forEach((s) => {
+        const existing = map.get(cpKey(s.full_name));
+        add(s.full_name, existing ? {} : {
+          fullName: s.full_name, role: s.role_title || "Staff",
+          homeRoom: "", status: s.clocked_in_at ? "in" : "out", knownClock: true
+        });
+      });
+    }
+    const sched = cpSched();
+    Object.keys(sched).forEach((d) => Object.keys(sched[d] || {}).forEach((r) => {
+      (sched[d][r] || []).forEach((c) => { if (c) (c.staff || []).forEach((n) => add(n)); });
+    }));
+    return Array.from(map.values());
+  }
+
+  function cpHours(sched, name) {
+    let total = 0;
+    SCHEDULE_DAYS.forEach((d) => SCHEDULE_SLOTS.forEach((_, i) => {
+      const working = Object.keys(sched[d] || {}).some((r) => cpHas(cpCell(sched, d, r, i), name));
+      if (working) total += CP_HOURS[i];
+    }));
+    return total;
+  }
+
+  function cpTargetDate(day) {
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7;
+    const idx = SCHEDULE_DAYS.indexOf(day);
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow + idx);
+    const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return iso > todayIsoDate() ? iso : todayIsoDate();
+  }
+
+  function cpCredentials(name, day) {
+    const out = [];
+    const today = todayIsoDate();
+    const target = cpTargetDate(day);
+    const check = (label, exp, status) => {
+      let msg = "";
+      if (exp && exp < today) msg = label + " expired";
+      else if (String(status || "").toLowerCase() === "expired") msg = label + " expired";
+      else if (exp && exp < target) msg = label + " expires before " + day;
+      if (msg && !out.includes(msg)) out.push(msg);
+    };
+    (state.staffCredentials || loadStaffCredentials()).forEach((c) => {
+      if (cpKey(c.name) !== cpKey(name)) return;
+      check("CPR", c.cprExp);
+      check("Background check", c.bgCheckExp);
+    });
+    if (liveOpsActive() && cpExtra) {
+      (cpExtra.credentials || []).forEach((c) => {
+        if (cpKey(c.staff_name) !== cpKey(name)) return;
+        const type = String(c.credential_type || "Credential");
+        check(/cpr/i.test(type) ? "CPR" : type, c.expires_on, c.status);
+      });
+    }
+    return out;
+  }
+
+  function cpOtherRooms(sched, day, room, idx, name) {
+    return Object.keys(sched[day] || {}).filter((r) => r !== room && cpHas(cpCell(sched, day, r, idx), name));
+  }
+
+  // Swapping with someone in another room exchanges the two educators.
+  function cpBuild(sched, ctx, name) {
+    const next = cpClone(sched);
+    const target = cpCell(next, ctx.day, ctx.room, ctx.idx);
+    if (!target) return null;
+    if (ctx.action === "remove") {
+      target.staff = cpWithout(target, name);
+      return next;
+    }
+    const key = cpKey(name);
+    if (cpHas(target, key)) return null;
+    const others = cpOtherRooms(next, ctx.day, ctx.room, ctx.idx, key);
+    others.forEach((r, n) => {
+      const c = cpCell(next, ctx.day, r, ctx.idx);
+      c.staff = c.staff.flatMap((s) => {
+        if (cpKey(s) !== key) return [s];
+        if (ctx.action === "swap" && ctx.swap && n === 0 && !cpHas(c, ctx.swap)) return [ctx.swap];
+        return [];
+      });
+    });
+    if (ctx.action === "swap") {
+      if (!ctx.swap || !cpHas(target, ctx.swap)) return null;
+      target.staff = target.staff.map((s) => cpKey(s) === cpKey(ctx.swap) ? key : s);
+    } else {
+      target.staff = (target.staff || []).concat([key]);
+    }
+    return next;
+  }
+
+  function cpDiff(before, after) {
+    const changes = [];
+    Object.keys(after || {}).forEach((day) => Object.keys(after[day] || {}).forEach((room) => {
+      (after[day][room] || []).forEach((cell, idx) => {
+        const old = cpCell(before, day, room, idx);
+        if (cell && old && !cpSame(old, cell)) changes.push({ day, room, idx, before: cpClone(old), after: cpClone(cell) });
+      });
+    }));
+    return changes;
+  }
+
+  function cpWeekday() {
+    const d = new Date().getDay();
+    return d >= 1 && d <= 5 ? SCHEDULE_DAYS[d - 1] : "";
+  }
+
+  function cpEvaluate(ctx, person) {
+    const sched = cpSched();
+    const name = person.key;
+    const target = cpCell(sched, ctx.day, ctx.room, ctx.idx);
+    const notes = [];
+    const warnings = [];
+    const warn = (text) => { notes.push({ text, tone: "warn" }); if (!warnings.includes(text)) warnings.push(text); };
+    if (!target) return null;
+    if (cpHas(target, name)) {
+      return { person, disabled: true, notes: [{ text: "Already in " + ctx.room + " this block", tone: "muted" }], warnings: [], score: 1000, hours: cpHours(sched, name) };
+    }
+    const next = cpBuild(sched, ctx, name);
+    if (!next) return null;
+    const others = cpOtherRooms(sched, ctx.day, ctx.room, ctx.idx, name);
+    let score = 0;
+    if (!others.length) {
+      notes.push({ text: "Free this block", tone: "good" });
+    } else {
+      others.forEach((r) => {
+        const a = cpCell(sched, ctx.day, r, ctx.idx);
+        const b = cpCell(next, ctx.day, r, ctx.idx);
+        const short = cpShort(b, r);
+        const exchange = ctx.action === "swap" && ctx.swap && cpHas(b, ctx.swap);
+        if (short > 0) {
+          warn("Covering " + r + " now — moving leaves " + r + " short by " + short);
+          score += 100 + short;
+        } else {
+          notes.push({
+            text: exchange
+              ? "Covering " + r + " now — " + ctx.swap + " moves to " + r + " · ratio stays covered"
+              : "Covering " + r + " now — " + r + " stays covered",
+            tone: "neutral"
+          });
+          score += 20;
+        }
+        if (exchange) {
+          cpCredentials(ctx.swap, ctx.day).forEach((w) => { warn(ctx.swap + ": " + w); score += 150; });
+        }
+      });
+    }
+
+    const scheduledThatDay = Object.keys(sched[ctx.day] || {}).some((r) =>
+      (sched[ctx.day][r] || []).some((c) => cpHas(c, name))
+    );
+    const clockedOut = !person.knownClock || person.status !== "in";
+    if (clockedOut || !scheduledThatDay) {
+      // The forecast plans ahead, so a scheduled educator who is currently clocked out
+      // can still be assigned. Someone with no scheduled blocks that day needs confirmation.
+      if (!scheduledThatDay) {
+        warn("Clocked out / not scheduled");
+        score += 30;
+      } else {
+        notes.push({ text: "Clocked out / not scheduled", tone: "muted" });
+        score += 5;
+      }
+    }
+
+    const beforeHours = cpHours(sched, name);
+    const afterHours = cpHours(next, name);
+    if (afterHours > 40 && afterHours > beforeHours) {
+      warn("Would exceed 40 hrs this week (" + afterHours + " hrs)");
+      score += 60;
+    }
+    if (ctx.action === "swap" && ctx.swap) {
+      const swBefore = cpHours(sched, ctx.swap);
+      const swAfter = cpHours(next, ctx.swap);
+      if (swAfter > 40 && swAfter > swBefore) {
+        warn(ctx.swap + " would exceed 40 hrs this week");
+        score += 60;
+      }
+    }
+    cpCredentials(name, ctx.day).forEach((w) => { warn(w); score += 200; });
+    const dest = cpCell(next, ctx.day, ctx.room, ctx.idx);
+    const destShort = cpShort(dest, ctx.room);
+    if (ctx.action === "swap" && destShort > cpShort(target, ctx.room)) {
+      warn(ctx.room + " would be short by " + destShort);
+      score += 100;
+    }
+    return { person, disabled: false, notes, warnings, score, hours: beforeHours, afterHours, next };
+  }
+
+  function cpOptions(ctx) {
+    return cpRoster().map((p, i) => {
+      const o = cpEvaluate(ctx, p);
+      if (o) o.order = i;
+      return o;
+    }).filter(Boolean).sort((a, b) => a.score - b.score || a.warnings.length - b.warnings.length || a.order - b.order);
+  }
+
+  function cpAnchor() {
+    if (!cp) return null;
+    const all = Array.from(document.querySelectorAll("[data-cp-open]"));
+    return all.find((el) => el.getAttribute("data-cp-open") === cp.anchor) ||
+      (cpCell(cpSched(), cp.day, cp.room, cp.idx)
+        ? all.find((el) => el.getAttribute("data-cp-open") === "cell|" + cp.day + "|" + cp.room + "|" + cp.idx)
+        : null);
+  }
+
+  function cpPosition() {
+    const el = document.getElementById("cp-popover");
+    if (!el || !cp) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const margin = 12;
+    const width = Math.min(440, vw - margin * 2);
+    el.style.width = width + "px";
+    el.style.maxHeight = Math.min(600, vh - margin * 2) + "px";
+    const h = el.getBoundingClientRect().height;
+    const a = cpAnchor();
+    let left = (vw - width) / 2, top = (vh - h) / 2;
+    if (a) {
+      const r = a.getBoundingClientRect();
+      left = r.right - width;
+      if (r.width < 200 && cp.origin === "cell") left = r.left + r.width / 2 - width / 2;
+      const below = r.bottom + 8;
+      const above = r.top - h - 8;
+      if (below + h <= vh - margin) top = below;
+      else if (above >= margin) top = above;
+      else top = Math.max(margin, (vh - h) / 2);
+    }
+    el.style.left = Math.max(margin, Math.min(left, vw - width - margin)) + "px";
+    el.style.top = Math.max(margin, Math.min(top, vh - h - margin)) + "px";
+  }
+
+  function cpClose(restoreFocus) {
+    const a = restoreFocus ? cpAnchor() : null;
+    cp = null;
+    const el = document.getElementById("cp-popover");
+    if (el) el.remove();
+    document.querySelectorAll("[data-cp-open]").forEach((b) => {
+      b.setAttribute("aria-expanded", "false");
+      b.classList.remove("cp-active");
+    });
+    if (a) a.focus({ preventScroll: true });
+  }
+
+  function cpOpen(origin, day, room, idx, initialConfirm) {
+    if (!cpAdmin()) return;
+    if (state.liveBackend && !liveOpsHydrated) {
+      toast("The schedule is still loading. Please try again in a moment.");
+      return;
+    }
+    const same = cp && cp.anchor === origin + "|" + day + "|" + room + "|" + idx;
+    if (same && !initialConfirm) { cpClose(true); return; }
+    cp = {
+      origin, day, room, idx, anchor: origin + "|" + day + "|" + room + "|" + idx,
+      view: origin === "cell" ? "cell" : "pick", action: "add", swap: null,
+      query: "", confirm: null
+    };
+    if (initialConfirm) cpSelect(initialConfirm, true);
+    else cpDraw(true);
+  }
+
+  function cpInitials(name) {
+    return String(name).replace(/^(Ms\.|Mr\.|Mrs\.|Dr\.)\s*/i, "").split(/\s+/).map((p) => p[0] || "").join("").slice(0, 2).toUpperCase();
+  }
+
+  function cpListHtml() {
+    if (!cp) return "";
+    const q = cp.query.trim().toLowerCase();
+    const opts = cpOptions(cp).filter((o) => {
+      if (!q) return true;
+      const p = o.person;
+      return [p.key, p.fullName, p.role, p.homeRoom].concat(o.notes.map((n) => n.text)).join(" ").toLowerCase().includes(q);
+    });
+    if (!opts.length) return '<div class="cp-empty">No staff match that search.</div>';
+    return opts.map((o) => {
+      const p = o.person;
+      return '<button type="button" class="cp-option" data-cp-pick="' + esc(p.key) + '"' + (o.disabled ? " disabled" : "") + '>' +
+        '<span class="cp-avatar" aria-hidden="true">' + esc(cpInitials(p.fullName)) + '</span>' +
+        '<span class="cp-option-main"><span class="cp-name">' + esc(p.fullName) + '</span>' +
+        '<span class="cp-role">' + esc(p.role || "Staff") + ' · ' + o.hours + ' hrs/wk</span>' +
+        o.notes.map((n) => '<span class="cp-note cp-' + n.tone + '">' + (n.tone === "warn" ? "⚠ " : "") + esc(n.text) + '</span>').join("") +
+        '</span><span class="cp-chevron" aria-hidden="true">' + (o.disabled ? "✓" : "›") + '</span></button>';
+    }).join("");
+  }
+
+  function cpImpactHtml(changes) {
+    return '<div class="cp-impact">' + changes.map((c) => {
+      const ratio = cpRatio(c.room);
+      const short = cpShort(c.after, c.room);
+      return '<div class="cp-impact-row"><strong>' + esc(c.room) + '</strong><span>' +
+        esc(c.after.staff.join(" + ") || "No staff") + '</span><span class="' + (short ? "cp-warn" : "cp-good") + '">' +
+        c.after.expectedKids + ' / ' + (c.after.staff.length * ratio) + ' kids</span></div>';
+    }).join("") + '</div>';
+  }
+
+  function cpDraw(focus) {
+    if (!cp) return;
+    if (!cpAdmin() || state.adminTab !== "staff") { cpClose(false); return; }
+    const sched = cpSched();
+    const cell = cpCell(sched, cp.day, cp.room, cp.idx);
+    if (!cell) { cpClose(false); return; }
+    let el = document.getElementById("cp-popover");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "cp-popover";
+      el.className = "cp-popover no-print";
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-modal", "false");
+      el.setAttribute("aria-labelledby", "cp-title");
+      document.body.appendChild(el);
+    }
+    const active = document.activeElement;
+    const searching = active && active.id === "cp-search";
+    const selStart = searching ? active.selectionStart : null;
+    const selEnd = searching ? active.selectionEnd : null;
+    const oldList = el.querySelector(".cp-body");
+    const scroll = oldList ? oldList.scrollTop : 0;
+
+    const room = (state.classrooms || []).find((r) => r.id === cp.room) || {};
+    const cap = cell.staff.length * cpRatio(cp.room);
+    const short = cpShort(cell, cp.room);
+    let title = cp.room + (room.name ? " · " + room.name : "");
+    let body = "";
+    let back = "";
+
+    if (cp.view === "cell") {
+      body = '<div class="cp-section-label">Assigned this block</div>' +
+        (cell.staff.length ? cell.staff.map((n) => {
+          const p = cpRoster().find((x) => x.key === cpKey(n));
+          return '<div class="cp-assigned"><span class="cp-avatar" aria-hidden="true">' + esc(cpInitials(p ? p.fullName : n)) + '</span>' +
+            '<span class="cp-assigned-name">' + esc(n) + '</span>' +
+            '<button type="button" class="cp-text-btn" data-cp-swap="' + esc(n) + '" aria-label="Swap ' + esc(n) + '">Swap</button>' +
+            '<button type="button" class="cp-text-btn cp-remove" data-cp-remove="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">Remove</button></div>';
+        }).join("") : '<div class="cp-empty">No staff assigned yet.</div>') +
+        '<button type="button" class="cp-confirm cp-add" data-cp-add>+ Add staff</button>';
+    } else if (cp.view === "pick") {
+      title = cp.action === "swap" ? "Swap " + cp.swap : "Choose cover for " + cp.room;
+      if (cp.origin === "cell") back = '<button type="button" class="cp-back" data-cp-back>‹ Back to ' + esc(cp.room) + '</button>';
+      body = '<label class="cp-search-wrap"><span class="cp-sr">Search staff</span>' +
+        '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+        '<input id="cp-search" type="search" autocomplete="off" placeholder="Search staff, role, or classroom" value="' + esc(cp.query) + '"></label>' +
+        (cp.action === "swap" ? '<p class="cp-help">Replaces ' + esc(cp.swap) + '. If the new person is in another room, the two exchange rooms.</p>' : '<p class="cp-help">Best options first. Staff in another room move here.</p>') +
+        '<div class="cp-list">' + cpListHtml() + '</div>';
+    } else if (cp.view === "confirm") {
+      title = "Check before changing";
+      const c = cp.confirm;
+      body = '<div class="cp-confirm-title">' + esc(c.title) + '</div>' +
+        '<ul class="cp-warnings">' + c.warnings.map((w) => '<li>' + esc(w) + '</li>').join("") + '</ul>' +
+        '<div class="cp-section-label">After this change</div>' + cpImpactHtml(c.changes) +
+        '<div class="cp-confirm-actions"><button type="button" class="cp-cancel" data-cp-cancel>Cancel</button>' +
+        '<button type="button" class="cp-confirm" data-cp-confirm>' + esc(c.button || "Assign anyway") + '</button></div>';
+    }
+
+    el.innerHTML = '<div class="cp-head"><div class="cp-head-text">' + back +
+      '<div id="cp-title" class="cp-title">' + esc(title) + '</div>' +
+      '<div class="cp-sub">' + esc(cp.day + " · " + cpCell(sched, cp.day, cp.room, cp.idx).slot) +
+      ' · <span class="' + (short ? "cp-warn" : "cp-good") + '">' + cell.expectedKids + ' / ' + cap + ' kids</span></div></div>' +
+      '<button type="button" class="cp-close" data-cp-close aria-label="Close">×</button></div>' +
+      '<div class="cp-body">' + body + '</div>';
+    document.querySelectorAll("[data-cp-open]").forEach((b) => {
+      const on = b.getAttribute("data-cp-open") === cp.anchor;
+      b.setAttribute("aria-expanded", on ? "true" : "false");
+      b.classList.toggle("cp-active", on);
+    });
+    const input = el.querySelector("#cp-search");
+    if (input) {
+      input.addEventListener("input", () => {
+        cp.query = input.value;
+        el.querySelector(".cp-list").innerHTML = cpListHtml();
+        cpPosition();
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") {
+          const first = el.querySelector("[data-cp-pick]:not(:disabled)");
+          if (first) { e.preventDefault(); first.focus(); }
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const first = el.querySelector("[data-cp-pick]:not(:disabled)");
+          if (first && cp.query.trim()) first.click();
+        }
+      });
+    }
+    const list = el.querySelector(".cp-body");
+    if (list && !focus) list.scrollTop = scroll;
+    cpPosition();
+    if (focus) {
+      // Avoid opening the on-screen keyboard until a tablet user taps search.
+      const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      const target = input && !touch ? input : (el.querySelector("[data-cp-cancel]") || el.querySelector(".cp-close"));
+      if (target) target.focus({ preventScroll: true });
+    } else if (searching && input) {
+      input.focus({ preventScroll: true });
+      try { input.setSelectionRange(selStart, selEnd); } catch (_) {}
+    }
+  }
+
+  function cpLocalWrite(changes, direction, demo) {
+    const sched = cpClone(cpSched());
+    changes.forEach((c) => {
+      if (sched[c.day] && sched[c.day][c.room]) sched[c.day][c.room][c.idx] = cpClone(c[direction]);
+    });
+    state.weeklySchedule = sched;
+    cpRevision++;
+    try { localStorage.setItem(demo ? CP_DEMO_KEY : WEEKLY_SCHEDULE_KEY, JSON.stringify(sched)); } catch (_) {}
+    if (!demo && liveOpsBaseline) {
+      if (!liveOpsBaseline.weeklySchedule) liveOpsBaseline.weeklySchedule = cpClone(sched);
+      changes.forEach((c) => {
+        const b = liveOpsBaseline.weeklySchedule;
+        if (b[c.day] && b[c.day][c.room]) b[c.day][c.room][c.idx] = cpClone(c[direction]);
+      });
+    }
+  }
+
+  function cpPersist(changes, direction) {
+    const demo = !liveOpsActive();
+    cpLocalWrite(changes, direction, demo);
+    if (demo) return Promise.resolve(true);
+    const reverse = direction === "after" ? "before" : "after";
+    cpSaving++;
+    return new Promise((resolve) => {
+      let ok = false;
+      queueOpsWrite("weekly schedule", async () => {
+        try {
+          await window.LR_STORE.saveScheduleCells(changes.map((c) => ({
+            day: c.day, room: c.room, idx: c.idx, cell: cpClone(c[direction]), expected: cpClone(c[reverse])
+          })));
+          ok = true;
+        } catch (err) {
+          const current = cpSched();
+          const reversible = changes.filter((c) => cpSame(cpCell(current, c.day, c.room, c.idx), c[direction]));
+          if (!state.liveBackend || state.role !== "admin") throw err;
+          if (reversible.length) {
+            cpLocalWrite(reversible, reverse, false);
+            render();
+          }
+          throw err;
+        } finally {
+          cpSaving--;
+        }
+      });
+      opsWriteChain = opsWriteChain.then(() => resolve(ok));
+    });
+  }
+
+  function cpCommit(ctx, changes, message) {
+    if (!cpAdmin() || !changes.length) return;
+    if (state.liveBackend && (!liveOpsActive() || !liveOpsHydrated)) {
+      toast("The schedule is still loading. Please try again in a moment.");
+      return;
+    }
+    const current = cpSched();
+    if (changes.some((c) => !cpSame(cpCell(current, c.day, c.room, c.idx), c.before))) {
+      toast("This block changed on another device. Please choose again.");
+      if (cp) { cp.view = cp.origin === "cell" ? "cell" : "pick"; cp.confirm = null; cpDraw(true); }
+      return;
+    }
+    const live = liveOpsActive();
+    const user = state.currentUser && (state.currentUser.id || state.currentUser.email);
+    // Show the affected day so the director can see the updated ratio.
+    state.staffDay = ctx.day;
+    cpClose(false);
+    const saved = cpPersist(changes, "after");
+    render();
+    let undone = false;
+    toast(message, () => {
+      if (undone) return;
+      undone = true;
+      if (!cpAdmin() || live !== liveOpsActive() || user !== (state.currentUser && (state.currentUser.id || state.currentUser.email))) return;
+      saved.then((ok) => {
+        if (!ok) return;
+        if (!cpAdmin() || live !== liveOpsActive() || user !== (state.currentUser && (state.currentUser.id || state.currentUser.email))) return;
+        const now = cpSched();
+        if (changes.some((c) => !cpSame(cpCell(now, c.day, c.room, c.idx), c.after))) {
+          toast("Can't undo because this block has changed since. Open the block to edit it.");
+          return;
+        }
+        cpClose(false);
+        const undoSaved = cpPersist(changes, "before");
+        render();
+        undoSaved.then((success) => { if (success) toast("Schedule change undone"); });
+      });
+    }, 9000);
+  }
+
+  function cpSelect(name, primary) {
+    if (!cp || !cpAdmin()) return;
+    const person = cpRoster().find((p) => p.key === cpKey(name));
+    if (!person) return;
+    const o = cpEvaluate(cp, person);
+    if (!o || o.disabled) return;
+    const ctx = cpClone(cp);
+    const changes = cpDiff(cpSched(), o.next);
+    const swap = ctx.action === "swap";
+    const message = swap
+      ? "Swapped " + ctx.swap + " for " + person.key + " in " + ctx.room + " · " + ctx.day + " " + SCHEDULE_SLOTS[ctx.idx]
+      : "Assigned " + person.key + " to " + ctx.room + " · " + ctx.day + " " + SCHEDULE_SLOTS[ctx.idx];
+    if (o.warnings.length) {
+      cp.view = "confirm";
+      cp.confirm = {
+        title: swap ? "Swap " + ctx.swap + " for " + person.fullName + "?" : "Assign " + person.fullName + " to " + ctx.room + "?",
+        warnings: o.warnings, changes, ctx, message,
+        button: swap ? "Swap anyway" : "Assign anyway",
+        returnView: primary ? "pick" : "pick"
+      };
+      cpDraw(true);
+    } else cpCommit(ctx, changes, message);
+  }
+
+  function cpRemove(name) {
+    if (!cp || !cpAdmin()) return;
+    const ctx = Object.assign(cpClone(cp), { action: "remove" });
+    const next = cpBuild(cpSched(), ctx, name);
+    if (!next) return;
+    const changes = cpDiff(cpSched(), next);
+    const message = "Removed " + name + " from " + ctx.room + " · " + ctx.day + " " + SCHEDULE_SLOTS[ctx.idx];
+    const cell = cpCell(next, ctx.day, ctx.room, ctx.idx);
+    const short = cpShort(cell, ctx.room);
+    if (short > 0) {
+      cp.view = "confirm";
+      cp.confirm = {
+        title: "Remove " + name + " from " + ctx.room + "?",
+        warnings: [ctx.room + " would be short by " + short + (cell.staff.length ? "" : " and have no staff")],
+        changes, ctx, message, button: "Remove anyway", returnView: "cell"
+      };
+      cpDraw(true);
+    } else cpCommit(ctx, changes, message);
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const opener = t.closest("[data-cp-open]");
+    if (opener) {
+      e.preventDefault();
+      const parts = opener.getAttribute("data-cp-open").split("|");
+      cpOpen(parts[0], parts[1], parts[2], Number(parts[3]));
+      return;
+    }
+    const pop = t.closest("#cp-popover");
+    if (!pop) {
+      if (cp && !t.closest("#toast-root")) cpClose(false);
+      return;
+    }
+    if (!cp) return;
+    const btn = t.closest("button");
+    if (!btn || btn.disabled) return;
+    if (btn.hasAttribute("data-cp-close")) cpClose(true);
+    else if (btn.hasAttribute("data-cp-pick")) cpSelect(btn.getAttribute("data-cp-pick"));
+    else if (btn.hasAttribute("data-cp-add")) {
+      cp.view = "pick"; cp.action = "add"; cp.swap = null; cp.query = ""; cpDraw(true);
+    } else if (btn.hasAttribute("data-cp-swap")) {
+      cp.view = "pick"; cp.action = "swap"; cp.swap = btn.getAttribute("data-cp-swap"); cp.query = ""; cpDraw(true);
+    } else if (btn.hasAttribute("data-cp-remove")) cpRemove(btn.getAttribute("data-cp-remove"));
+    else if (btn.hasAttribute("data-cp-back")) {
+      cp.view = "cell"; cp.action = "add"; cp.swap = null; cp.query = ""; cpDraw(true);
+    } else if (btn.hasAttribute("data-cp-cancel")) {
+      const c = cp.confirm;
+      cp.confirm = null;
+      cp.query = "";
+      cp.view = c ? c.returnView : "cell";
+      if (c && c.ctx) { cp.action = c.ctx.action; cp.swap = c.ctx.swap; }
+      cpDraw(true);
+    } else if (btn.hasAttribute("data-cp-confirm") && cp.confirm) {
+      const c = cp.confirm;
+      // Recalculate warnings in case credentials or availability changed while open.
+      if (c.ctx.action !== "remove") {
+        const incoming = (c.changes.find((x) => x.room === c.ctx.room && x.day === c.ctx.day && x.idx === c.ctx.idx) || {});
+        const added = incoming.after ? incoming.after.staff.find((n) => !cpHas(incoming.before, n)) : null;
+        const person = added && cpRoster().find((p) => p.key === cpKey(added));
+        const fresh = person ? cpEvaluate(c.ctx, person) : null;
+        const freshChanges = fresh && fresh.next ? cpDiff(cpSched(), fresh.next) : [];
+        if (!fresh || !cpSame(freshChanges, c.changes) || !cpSame(fresh.warnings, c.warnings)) {
+          if (fresh && !fresh.disabled) { cp.view = "pick"; cpSelect(person.key); }
+          else { toast("This block has changed. Please choose again."); cpClose(false); }
+          return;
+        }
+      }
+      cpCommit(c.ctx, c.changes, c.message);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (cp && e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      cpClose(true);
+    }
+  }, true);
+  window.addEventListener("resize", cpPosition);
+  window.addEventListener("scroll", (e) => {
+    if (!cp) return;
+    const el = document.getElementById("cp-popover");
+    if (el && e.target instanceof Node && el.contains(e.target)) return;
+    cpPosition();
+  }, true);
+
+  function cpAfterRender() {
+    if (!cp) return;
+    if (!cpAdmin() || state.adminTab !== "staff" || !cpAnchor()) { cpClose(false); return; }
+    const signature = JSON.stringify([cpSched(), state.staffCredentials, state.staffTimecards, cpExtra]);
+    if (cp.signature !== signature) {
+      const sig = signature;
+      cpDraw(false);
+      if (cp) cp.signature = sig;
+    } else {
+      document.querySelectorAll("[data-cp-open]").forEach((b) => {
+        const on = b.getAttribute("data-cp-open") === cp.anchor;
+        b.setAttribute("aria-expanded", on ? "true" : "false");
+        b.classList.toggle("cp-active", on);
+      });
+      cpPosition();
+    }
   }
 
   // --- 5. Emergency Broadcast & Parent Acknowledgement Tracking ---
@@ -2505,7 +3175,7 @@
           <div>
             <div class="kicker">Proactive Pre-Day Ratio Planning</div>
             <div class="panel-title">Weekly Classroom Ratio Coverage Forecast</div>
-            <div class="panel-sub">Flags upcoming hour blocks where expected attendance exceeds TN DHS ratio capacity</div>
+            <div class="panel-sub">Flags hour blocks over TN DHS ratio capacity · Tap any block to change its staff</div>
           </div>
           <div class="segmented">
             ${SCHEDULE_DAYS.map((d) => `
@@ -2518,12 +3188,15 @@
           <div class="overdue-banner" style="flex-direction:column;align-items:stretch;gap:10px">
             <div style="font-weight:700;font-size:13.5px;color:#A8381E">⚠ ${shortages.length} Upcoming Ratio Shortage${shortages.length > 1 ? 's' : ''} Forecasted This Week</div>
             ${shortages.map((w) => `
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.85);border:1px solid rgba(238,115,86,0.3)">
-                <div style="font-size:12.5px">
+              <div class="cp-shortage">
+                <div class="cp-shortage-text">
                   <strong>${esc(w.day)} · ${esc(w.slot)} · ${esc(w.roomId)}</strong> — ${w.expectedKids} expected kids vs. ${w.cap} cap (short by ${w.shortageBy}).
-                  <span style="color:#477A19;font-weight:600">Suggested cover: ${esc(w.suggestedCover)}</span>
+                  <span class="cp-suggested">Suggested cover: ${esc(w.suggestedCover)}</span>
                 </div>
-                <button type="button" class="btn-sprout" data-assign-cover="${w.day}|${w.roomId}|${w.slotIdx}|${esc(w.suggestedCover)}" style="min-height:36px;padding:6px 12px;font-size:12px">Assign ${esc(w.suggestedCover)} ✓</button>
+                <div class="cp-split" role="group" aria-label="Assign cover for ${esc(w.roomId)} on ${esc(w.day)}">
+                  <button type="button" class="cp-primary" data-assign-cover="${w.day}|${w.roomId}|${w.slotIdx}|${esc(w.suggestedCover)}">Assign ${esc(w.suggestedCover)} ✓</button>
+                  <button type="button" class="cp-secondary" data-cp-open="shortage|${w.day}|${w.roomId}|${w.slotIdx}" aria-haspopup="dialog" aria-expanded="false">Choose someone else <span aria-hidden="true">▾</span></button>
+                </div>
               </div>
             `).join("")}
           </div>
@@ -2552,16 +3225,16 @@
                       <strong>${rm.id} · ${esc(rm.ageLabel || '')}</strong>
                       <div style="font-size:10.5px;color:var(--text-muted)">1:${maxPer} max</div>
                     </td>
-                    ${slots.map((cell) => {
+                    ${slots.map((cell, slotIdx) => {
                       const cap = cell.staff.length * maxPer;
                       const cls = cell.expectedKids > cap ? "short" : (cap - cell.expectedKids <= 1 ? "tight" : "ok");
                       return `
                         <td>
-                          <div class="forecast-cell ${cls}">
-                            <div class="mono" style="font-weight:700">${cell.expectedKids} / ${cap} kids</div>
-                            <div style="font-size:10.5px;margin-top:2px">${esc(cell.staff.join(" + "))}</div>
-                            ${cls === "short" ? '<div style="font-size:10px;margin-top:2px">⚠ SHORT</div>' : ''}
-                          </div>
+                          <button type="button" class="forecast-cell cp-cell ${cls}" data-cp-open="cell|${activeDay}|${rm.id}|${slotIdx}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(rm.id + ', ' + activeDay + ' ' + cell.slot + ': ' + cell.expectedKids + ' of ' + cap + ' kids. ' + (cell.staff.join(', ') || 'No staff') + '. Edit staff')}">
+                            <span class="mono cp-cell-count">${cell.expectedKids} / ${cap} kids</span>
+                            <span class="cp-cell-staff">${esc(cell.staff.join(" + ") || "No staff")}</span>
+                            ${cls === "short" ? '<span class="cp-cell-short">⚠ SHORT</span>' : ''}
+                          </button>
                         </td>
                       `;
                     }).join("")}
@@ -3585,6 +4258,8 @@
     state.liveBackend = false;
     state.signedIn = true;
     state.currentUser = acct;
+    cpExtra = null;
+    state.weeklySchedule = cpDemoSchedule();
     state.role = acct.role;
     state.loginError = "";
     state.showBrandEditor = false;
@@ -3833,6 +4508,7 @@
     liveOpsInFlight = true;
     const S = window.LR_STORE;
     const before = opsSignature();
+    const scheduleRevision = cpRevision;
     try {
       const safe = (p, fallback) => p.then((v) => v, () => fallback);
       const [drills, creds, lic, meals, subsidy, threads, cards, sched, alerts, pickups, fam] = await Promise.all([
@@ -3848,7 +4524,17 @@
         safe(S.loadPickupRecords(), null),
         safe(S.loadFamilyLinks(), null)
       ]);
+      const coverExtra = state.role === "admin" ? await Promise.all([
+        safe(S.loadStaff(), null),
+        safe(S.loadStaffCredentials(), null)
+      ]) : null;
       if (!liveOpsActive()) return;
+      if (state.role === "admin" && coverExtra) {
+        cpExtra = {
+          staff: coverExtra[0] || (cpExtra && cpExtra.staff) || [],
+          credentials: coverExtra[1] || (cpExtra && cpExtra.credentials) || []
+        };
+      } else cpExtra = null;
       if (fam) liveFamilyLinks = fam;
       if (drills) state.drills = drills;
       if (creds && creds.length) state.staffCredentials = creds;
@@ -3866,7 +4552,8 @@
       }
       if (threads) state.messageThreads = threads;
       if (cards && cards.length) state.staffTimecards = cards;
-      if (sched) state.weeklySchedule = sched;
+      const keepSchedule = cpSaving > 0 || scheduleRevision !== cpRevision;
+      if (sched && !keepSchedule) state.weeklySchedule = sched;
       if (alerts) {
         state.emergencyAlerts = alerts.map((a) => Object.assign({}, a, { id: a.id }));
       }
@@ -8849,6 +9536,7 @@
   let demoPinLocks = {};
 
   function beginLiveSafetySession() {
+    state.weeklySchedule = loadWeeklySchedule();
     livePickupRows = [];
     livePickupRowsLoaded = false;
     clearCubbySession();
@@ -9234,6 +9922,7 @@
     bindEvents();
     bindCareLogEvents();
     hydrateWorksheetImages();
+    cpAfterRender();
   }
 
   function bindChartTooltips() {
@@ -10356,11 +11045,7 @@
     document.querySelectorAll("[data-assign-cover]").forEach((b) => {
       b.onclick = () => {
         const parts = (b.getAttribute("data-assign-cover") || "").split("|");
-        if (parts.length === 4) {
-          assignScheduleCover(parts[0], parts[1], Number(parts[2]), parts[3]);
-          toast("Assigned " + parts[3] + " to cover " + parts[1] + " on " + parts[0] + " · Ratio cleared!");
-          render();
-        }
+        if (parts.length === 4) assignScheduleCover(parts[0], parts[1], Number(parts[2]), parts[3]);
       };
     });
 

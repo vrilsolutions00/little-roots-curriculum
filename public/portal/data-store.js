@@ -1224,6 +1224,42 @@
     return true;
   }
 
+  // One statement keeps moves and swaps atomic across classroom blocks.
+  async function saveScheduleCells(changes) {
+    const sb = await requireClient();
+    if (!changes.length) return true;
+    const days = Array.from(new Set(changes.map((c) => c.day)));
+    const { data: current, error: readError } = await sb
+      .from("weekly_schedule_cells")
+      .select("day,classroom_id,slot_idx,slot,expected_kids,staff_names")
+      .in("day", days);
+    if (readError) throw readError;
+    changes.forEach((c) => {
+      const row = (current || []).find((r) => r.day === c.day && r.classroom_id === c.room && Number(r.slot_idx) === Number(c.idx));
+      if (!row) throw new Error("Schedule block is unavailable.");
+      if (c.expected && (JSON.stringify(row.staff_names || []) !== JSON.stringify(c.expected.staff || []) ||
+          Number(row.expected_kids) !== Number(c.expected.expectedKids))) {
+        throw new Error("This schedule block changed on another device.");
+      }
+    });
+    const now = new Date().toISOString();
+    const { data, error } = await sb.from("weekly_schedule_cells").upsert(
+      changes.map((c) => ({
+        day: c.day,
+        classroom_id: c.room,
+        slot_idx: c.idx,
+        slot: c.cell.slot,
+        expected_kids: Number(c.cell.expectedKids) || 0,
+        staff_names: c.cell.staff || [],
+        updated_at: now
+      })),
+      { onConflict: "day,classroom_id,slot_idx" }
+    ).select("day,classroom_id,slot_idx");
+    if (error) throw error;
+    if (!data || data.length !== changes.length) throw new Error("Schedule change was not saved.");
+    return true;
+  }
+
   async function loadEmergencyData() {
     const sb = await requireClient();
     const [alerts, acks] = await Promise.all([
@@ -1608,6 +1644,7 @@
     saveTimecard,
     loadScheduleCells,
     saveScheduleCell,
+    saveScheduleCells,
     loadEmergencyData,
     createEmergencyAlert,
     acknowledgeEmergency,
