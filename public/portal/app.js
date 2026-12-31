@@ -495,6 +495,8 @@
       age: ageInfo.ageText,
       ageVal: String(form.ageVal),
       recommendedRoomId: ageInfo.room,
+      requestedClassroomId: form.classroomId && getClassroom(form.classroomId) ? form.classroomId : ageInfo.room,
+      placementReason: form.classroomId && form.classroomId !== ageInfo.room ? String(form.placementReason || "").trim() : "",
       classroomId: null,
       avatar: form.avatar || "./assets/avatars/mini-fox.jpg",
       checkedIn: false,
@@ -3639,9 +3641,260 @@
       origin: origin || (isParentNow ? "parent" : "signin")
     };
     state.modal = { type: "enroll-student" };
+    if (state.liveBackend) state.enrollDraft.capacityStatus = "loading";
     render();
+    if (state.liveBackend) refreshEnrollmentCapacity();
   }
 
+
+  // ===== frost20: enrollment classroom picker =====
+  const ENROLL_AGE_BANDS = {
+    C1: { ages: ["2", "2.5"], range: "2", label: "Age 2" },
+    C2: { ages: ["2", "2.5", "3"], range: "2–3", label: "Ages 2–3" },
+    C3: { ages: ["3"], range: "3", label: "Age 3" },
+    C4: { ages: ["4"], range: "4", label: "Age 4 · Pre-K" },
+    C5: { ages: ["5", "6"], range: "5–6", label: "Ages 5–6 · K" }
+  };
+
+  function enrollDirector() {
+    return !!(state.signedIn && state.currentUser && state.currentUser.role === "admin");
+  }
+
+  function enrollmentChoice() {
+    const d = state.enrollDraft || {};
+    const rec = recommendedRoomForAge(d.ageVal || "3");
+    const chosen = d.classroomManual && getClassroom(d.classroomId) ? d.classroomId : rec;
+    return { rec, chosen, override: chosen !== rec };
+  }
+
+  function enrollRoomInfo(id) {
+    const c = getClassroom(id) || { id, name: id };
+    const band = ENROLL_AGE_BANDS[id] || { ages: [], range: c.ageLabel || "", label: c.ageLabel || "" };
+    const short = String(c.name || id).replace(/^Classroom\s+\d+\s*·\s*/, "").replace(/\s*\((Pre-K|K|Age[^)]*)\)\s*$/i, "");
+    let seats = null;
+    if (state.liveBackend) {
+      const live = state.enrollDraft && state.enrollDraft.liveCapacity;
+      if (live && live[id] && typeof live[id].seats === "number") seats = live[id].seats;
+    } else {
+      const cap = Number(c.tnRatioMax || c.maxRatio || 10) * Number(c.staffCount == null ? 1 : c.staffCount);
+      const waiting = state.students.filter((s) => s.isCustomEnrollment && !isPendingStudent(s) && s.classroomId === id && !s.checkedIn).length;
+      seats = Math.max(0, cap - Number(c.presentCount || 0) - waiting);
+    }
+    const status = state.enrollDraft && state.enrollDraft.capacityStatus;
+    const seatText = seats == null
+      ? (status === "loading" ? "Checking seats…" : "Director confirms seats")
+      : seats <= 0 ? "Full" : seats + (seats === 1 ? " seat left" : " seats left");
+    return { id, c, short, band, seats, seatText, full: seats != null && seats <= 0 };
+  }
+
+  function enrollPossessive(name) {
+    return name + (/s$/i.test(name) ? "'" : "'s");
+  }
+
+  async function refreshEnrollmentCapacity() {
+    const d = state.enrollDraft;
+    if (!state.liveBackend || !window.LR_STORE || !d) return;
+    d.capacityStatus = "loading";
+    try {
+      const sb = window.LR_STORE.getClient();
+      const rooms = await sb.from("classrooms").select("id, name, age_band, capacity").order("id");
+      if (rooms.error) throw rooms.error;
+      const result = {};
+      if (enrollDirector()) {
+        const kids = await sb.from("children").select("id, classroom_id, enrollment_status").eq("enrollment_status", "placed");
+        if (kids.error) throw kids.error;
+        (rooms.data || []).forEach((r) => {
+          const used = (kids.data || []).filter((k) => k.classroom_id === r.id).length;
+          result[r.id] = { seats: Math.max(0, Number(r.capacity || 0) - used) };
+        });
+      }
+      d.liveCapacity = result;
+      d.capacityStatus = "ready";
+    } catch (_) {
+      d.liveCapacity = null;
+      d.capacityStatus = "unavailable";
+    }
+    if (state.enrollDraft === d && document.getElementById("enroll-placement")) updateEnrollmentPicker();
+  }
+
+  function renderEnrollmentPicker() {
+    const d = state.enrollDraft || {};
+    const { rec, chosen } = enrollmentChoice();
+    const info = enrollRoomInfo(chosen);
+    return '<button type="button" class="enroll-room-trigger" id="enroll-room-trigger" aria-haspopup="listbox" aria-expanded="' + !!d.roomPickerOpen + '" aria-controls="enroll-room-options" aria-label="Classroom: ' +
+      esc(chosen + " · " + info.short + " · " + info.band.label + " · " + info.seatText + (chosen === rec ? " · Recommended" : "")) + '">' +
+      '<span class="enroll-room-main"><span class="enroll-room-title"><strong>' + esc(chosen + " · " + info.short) + '</strong>' +
+      (chosen === rec ? '<span class="enroll-rec-tag">Recommended</span>' : '') + '</span>' +
+      '<span class="enroll-room-meta">' + esc(info.band.label + " · " + info.seatText) + '</span></span>' +
+      '<svg class="enroll-room-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button>';
+  }
+
+  function renderEnrollmentOptions() {
+    const d = state.enrollDraft || {};
+    const { rec, chosen } = enrollmentChoice();
+    return '<div class="enroll-room-options" id="enroll-room-options" role="listbox" aria-label="Choose a classroom"' + (d.roomPickerOpen ? '' : ' hidden') + '>' +
+      state.classrooms.map((c) => {
+        const i = enrollRoomInfo(c.id);
+        return '<button type="button" role="option" tabindex="-1" class="enroll-room-option' + (c.id === chosen ? ' is-selected' : '') + (i.full ? ' is-full' : '') + '" data-enroll-room="' + esc(c.id) + '" aria-selected="' + (c.id === chosen) + '">' +
+          '<span class="enroll-option-check" aria-hidden="true">' + (c.id === chosen ? '✓' : '') + '</span>' +
+          '<span class="enroll-option-text"><strong>' + esc(c.id + " · " + i.short) + '</strong><span> · ' + esc(i.band.label) + '</span></span>' +
+          (c.id === rec ? '<span class="enroll-rec-tag">Recommended</span>' : '') +
+          '<span class="enroll-option-seats">' + esc(i.seatText) + '</span></button>';
+      }).join("") + '</div>';
+  }
+
+  function renderEnrollmentNotes() {
+    const d = state.enrollDraft || {};
+    const { rec, chosen, override } = enrollmentChoice();
+    const i = enrollRoomInfo(chosen);
+    const outside = i.band.ages.length > 0 && !i.band.ages.includes(String(d.ageVal || "3"));
+    let html = "";
+    if (override || outside || i.full || d.capacityConfirm) {
+      html += '<div class="enroll-placement-notes">';
+      if (override) {
+        const r = enrollRoomInfo(rec);
+        html += '<div class="enroll-rec-switch"><button type="button" class="enroll-link" id="enroll-use-recommended">Use recommended (' + esc(rec) + ')</button><span>' + esc(r.short + " · " + r.band.label) + '</span></div>';
+      }
+      if (outside) html += '<div class="enroll-gentle-note" id="enroll-age-note">Outside ' + esc(enrollPossessive(i.short)) + ' usual age range (' + esc(i.band.range) + ') — sibling placement or readiness? That’s okay.</div>';
+      if (i.full) html += '<div class="enroll-gentle-note" id="enroll-full-note">' + esc(i.short) + (enrollDirector() || !state.liveBackend ? ' is at capacity; this enrollment will put it over ratio.' : ' is at capacity; the director will review this placement.') + '</div>';
+      if (d.capacityConfirm === chosen && i.full) {
+        html += '<div class="enroll-capacity-confirm" id="enroll-capacity-confirm" role="group" aria-label="Confirm enrollment in a full classroom">' +
+          '<strong>Enroll in ' + esc(chosen + " · " + i.short) + ' anyway?</strong>' +
+          '<div><button type="button" class="btn btn-secondary btn-sm" id="enroll-capacity-cancel">Choose another room</button>' +
+          '<button type="button" class="btn-sprout btn-sm" id="enroll-capacity-yes">Confirm and enroll</button></div></div>';
+      }
+      html += '</div>';
+    }
+    return html;
+  }
+
+  function renderEnrollmentPlacement() {
+    const d = state.enrollDraft || {};
+    const { override } = enrollmentChoice();
+    return '<div class="full enroll-placement" id="enroll-placement">' +
+      '<div class="enroll-placement-row"><div class="enroll-field"><label for="enroll-child-age">Child Age *</label>' +
+      '<select id="enroll-child-age" class="select">' +
+      Object.keys(AGE_OPTIONS).map((k) => '<option value="' + k + '" ' + (String(d.ageVal || "3") === k ? "selected" : "") + '>' + esc(AGE_OPTIONS[k].label) + '</option>').join("") +
+      '</select></div><div class="enroll-field"><label for="enroll-room-trigger" id="enroll-room-label">Classroom *</label>' +
+      '<div id="enroll-room-control">' + renderEnrollmentPicker() + '</div></div></div>' +
+      '<div id="enroll-room-options-wrap">' + renderEnrollmentOptions() + '</div>' +
+      '<div id="enroll-placement-notes" aria-live="polite">' + renderEnrollmentNotes() + '</div>' +
+      '<div class="enroll-field enroll-reason" id="enroll-reason-wrap"' + (override ? '' : ' hidden') + '>' +
+      '<label for="enroll-placement-reason">Reason for placement (optional)</label>' +
+      '<input id="enroll-placement-reason" class="input" type="text" maxlength="160" value="' + esc(d.placementReason || "") + '" placeholder="e.g. Joining a sibling, or ready for the next group" /></div>' +
+      '</div>';
+  }
+
+  function updateEnrollmentPicker(focusId) {
+    const root = document.getElementById("enroll-placement");
+    if (!root) return;
+    const d = state.enrollDraft;
+    const active = document.activeElement;
+    const activeId = active && root.contains(active) ? active.id : "";
+    const activeRoom = active && root.contains(active) ? active.getAttribute("data-enroll-room") : null;
+    document.getElementById("enroll-room-control").innerHTML = renderEnrollmentPicker();
+    document.getElementById("enroll-room-options-wrap").innerHTML = renderEnrollmentOptions();
+    document.getElementById("enroll-placement-notes").innerHTML = renderEnrollmentNotes();
+    document.getElementById("enroll-reason-wrap").hidden = !enrollmentChoice().override;
+    bindEnrollmentPicker();
+    let target = null;
+    if (focusId === "selected") target = root.querySelector('.enroll-room-option[aria-selected="true"]');
+    else if (focusId) target = document.getElementById(focusId);
+    else if (activeId) target = document.getElementById(activeId);
+    else if (activeRoom) target = root.querySelector('[data-enroll-room="' + activeRoom + '"]');
+    if (target) target.focus({ preventScroll: true });
+    if (d.roomPickerOpen && focusId === "selected") {
+      const list = document.getElementById("enroll-room-options");
+      if (list) list.scrollIntoView({ block: "nearest", behavior: "auto" });
+    }
+  }
+
+  function bindEnrollmentPicker() {
+    const d = state.enrollDraft;
+    const trigger = document.getElementById("enroll-room-trigger");
+    if (!trigger || !d) return;
+    const options = Array.from(document.querySelectorAll("[data-enroll-room]"));
+    trigger.onclick = () => {
+      d.roomPickerOpen = !d.roomPickerOpen;
+      updateEnrollmentPicker(d.roomPickerOpen ? "selected" : "enroll-room-trigger");
+    };
+    trigger.onkeydown = (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        d.roomPickerOpen = true;
+        updateEnrollmentPicker("selected");
+      } else if (e.key === "Escape" && d.roomPickerOpen) {
+        e.preventDefault(); e.stopPropagation();
+        d.roomPickerOpen = false;
+        updateEnrollmentPicker("enroll-room-trigger");
+      }
+    };
+    options.forEach((o, idx) => {
+      o.onclick = () => {
+        d.classroomId = o.getAttribute("data-enroll-room");
+        d.classroomManual = true;
+        d.roomPickerOpen = false;
+        d.capacityConfirm = null;
+        updateEnrollmentPicker("enroll-room-trigger");
+      };
+      o.onkeydown = (e) => {
+        let next = -1;
+        if (e.key === "ArrowDown") next = (idx + 1) % options.length;
+        else if (e.key === "ArrowUp") next = (idx - 1 + options.length) % options.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = options.length - 1;
+        if (next >= 0) {
+          e.preventDefault();
+          options[next].focus();
+        } else if (e.key === "Escape") {
+          e.preventDefault(); e.stopPropagation();
+          d.roomPickerOpen = false;
+          updateEnrollmentPicker("enroll-room-trigger");
+        } else if (e.key === "Tab") {
+          d.roomPickerOpen = false;
+          // Return to the trigger without cancelling normal tab navigation.
+          updateEnrollmentPicker("enroll-room-trigger");
+        }
+        if (/^[1-5]$/.test(e.key)) {
+          e.preventDefault();
+          const match = options.find((x) => x.getAttribute("data-enroll-room") === "C" + e.key);
+          if (match) match.focus();
+        }
+      };
+    });
+    const reset = document.getElementById("enroll-use-recommended");
+    if (reset) reset.onclick = () => {
+      d.classroomManual = false;
+      d.classroomId = recommendedRoomForAge(d.ageVal || "3");
+      d.roomPickerOpen = false;
+      d.capacityConfirm = null;
+      updateEnrollmentPicker("enroll-room-trigger");
+    };
+    const cancel = document.getElementById("enroll-capacity-cancel");
+    if (cancel) cancel.onclick = () => {
+      d.capacityConfirm = null;
+      d.roomPickerOpen = true;
+      updateEnrollmentPicker("selected");
+    };
+    const yes = document.getElementById("enroll-capacity-yes");
+    if (yes) yes.onclick = () => {
+      const form = document.getElementById("enroll-student-form");
+      if (!form || d.submitting) return;
+      d.capacityAccepted = enrollmentChoice().chosen;
+      form.requestSubmit();
+    };
+  }
+
+  document.addEventListener("click", (e) => {
+    const d = state.enrollDraft;
+    if (!d || !d.roomPickerOpen || !document.getElementById("enroll-placement")) return;
+    const path = e.composedPath();
+    const inside = [document.getElementById("enroll-room-control"), document.getElementById("enroll-room-options-wrap")].some((el) => el && path.includes(el));
+    if (!inside) {
+      d.roomPickerOpen = false;
+      updateEnrollmentPicker();
+    }
+  }, true);
 
   // ===== frost19: calm teacher roster helpers =====
   function rosterHasAlert(s) {
@@ -4505,6 +4758,8 @@
       age: c.age_label || tpl.age || "3 yrs",
       classroomId: c.classroom_id || null,
       requestedClassroomId: (enr && enr.requested_classroom_id) || tpl.requestedClassroomId || "C4",
+      recommendedRoomId: enr ? recommendedRoomForAge(parseFloat(c.age_label || "") || tpl.ageVal || "3") : tpl.recommendedRoomId,
+      placementReason: (enr && enr.notes && enr.notes.startsWith("Reason for placement: ") ? enr.notes.slice("Reason for placement: ".length).split(String.fromCharCode(10))[0] : "") || tpl.placementReason || "",
       enrollmentStatus: isPending ? "Pending Placement" : "Enrolled",
       photoConsent: c.photo_consent || "family_only",
       allergies: c.allergies || tpl.allergies || "None known",
@@ -6525,6 +6780,7 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               ${pendingList.length ? '<span class="badge badge-coral">' + pendingList.length + ' Waiting Placement</span>' : '<span class="badge badge-ok">All Placed</span>'}
+              ${state.role === "admin" && alwaysShow ? '<button type="button" class="btn-sprout btn-sm" id="btn-admin-enroll" data-open-enroll="admin" style="min-height:44px">+ Enroll a Student</button>' : ''}
               ${hasDemoChanges() ? '<button type="button" class="btn btn-ghost btn-xs" data-open-modal="confirm-reset-demo" style="min-height:44px">Reset Demo Enrollments</button>' : ''}
             </div>
           </div>
@@ -6546,13 +6802,15 @@
                       </div>
                       <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
                         Submitted ${esc(s.enrolledAt || 'Today')} · Recommended: <strong>${esc(s.recommendedRoomId || 'C3')}</strong>
+                        ${s.requestedClassroomId ? ' · Requested: <strong>' + esc(s.requestedClassroomId) + '</strong>' : ''}
+                        ${s.placementReason ? '<div>Reason for placement: ' + esc(s.placementReason) + '</div>' : ''}
                       </div>
                     </div>
                   </div>
                   <div class="pending-card-controls">
                     <select class="select" data-place-room="${s.id}" aria-label="Select classroom for ${esc(s.name)}">
                       ${state.classrooms.map((c) => `
-                        <option value="${c.id}" ${(s.recommendedRoomId || "C3") === c.id ? "selected" : ""}>${c.id} · ${esc(c.name)} (${esc(c.ageLabel)})</option>
+                        <option value="${c.id}" ${(s.requestedClassroomId || s.recommendedRoomId || "C3") === c.id ? "selected" : ""}>${c.id} · ${esc(c.name)} (${esc(c.ageLabel)})</option>
                       `).join("")}
                     </select>
                     <button type="button" class="btn-sprout" data-approve-enroll="${s.id}">Approve &amp; Add to Classroom</button>
@@ -9182,15 +9440,13 @@
       `;
     } else if (m.type === "enroll-student") {
       const d = state.enrollDraft || {};
-      const recRoom = recommendedRoomForAge(d.ageVal || "3");
-      const recRoomObj = getClassroom(recRoom);
       body = `
         <div class="modal enroll-modal" role="dialog" aria-modal="true" aria-label="Enroll a Student">
           <div class="panel-head">
             <div>
-              <div class="kicker">Little Roots Self-Enrollment</div>
+              <div class="kicker">${enrollDirector() ? "Director Enrollment" : "Little Roots Self-Enrollment"}</div>
               <div class="panel-title panel-title-serif">Enroll a New Student</div>
-              <div class="panel-sub">Creates a working Parent Portal login and queues your child for Admin classroom placement</div>
+              <div class="panel-sub">${enrollDirector() ? "Adds the child directly to the classroom you choose" : "Creates a working Parent Portal login and queues your child for Admin classroom placement"}</div>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close">✕</button>
           </div>
@@ -9225,15 +9481,7 @@
                 <input id="enroll-emergency" class="input" type="text" value="${esc(d.emergencyContact || '')}" placeholder="e.g. Sam Hayes (Spouse)" />
               </div>
 
-              <div class="enroll-field full">
-                <label for="enroll-child-age">Child Age &amp; Recommended Classroom *</label>
-                <div class="enroll-age-row">
-                  <select id="enroll-child-age" class="select">
-                    ${Object.keys(AGE_OPTIONS).map((k) => `<option value="${k}" ${String(d.ageVal || "3") === k ? "selected" : ""}>${esc(AGE_OPTIONS[k].label)}</option>`).join("")}
-                  </select>
-                  <span class="enroll-room-rec" id="enroll-room-rec-pill">Recommended: ${recRoom} · ${esc(recRoomObj ? recRoomObj.name : recRoom)}</span>
-                </div>
-              </div>
+              ${renderEnrollmentPlacement()}
 
               <div class="enroll-field full">
                 <label for="enroll-allergy">Allergies / Wellness Notes (optional)</label>
@@ -9279,18 +9527,18 @@
               ${st ? miniAvatar(st.avatar, st.name, "sz-68") : ""}
               <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                  <span class="badge badge-coral">Pending Admin Classroom Placement</span>
+                  ${st && !isPendingStudent(st) ? '<span class="badge badge-ok">Placed in ' + esc(st.classroomId) + '</span>' : '<span class="badge badge-coral">Pending Admin Classroom Placement</span>'}
                   <span class="badge badge-aurora mono">${esc(st ? st.qrId : "")}</span>
                 </div>
                 <div style="font-size:18px;font-weight:700">${esc(st ? st.name : "Student")} <span style="font-size:13px;color:var(--text-muted);font-weight:500">· ${esc(st ? st.age : "")}</span></div>
-                <div style="font-size:12px;color:var(--text-secondary)">Recommended Classroom: <strong>${esc(st ? st.recommendedRoomId : "C3")}</strong></div>
+                <div style="font-size:12px;color:var(--text-secondary)">${st && !isPendingStudent(st) ? "Classroom" : "Requested Classroom"}: <strong>${esc(st ? (st.classroomId || st.requestedClassroomId || st.recommendedRoomId) : "C3")}</strong>${st && st.placementReason ? '<div>Reason for placement: ' + esc(st.placementReason) + '</div>' : ''}</div>
               </div>
             </div>
 
             <div class="enroll-creds-box">
               <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent-text)">Generic Parent Portal Login Created</div>
               <div class="enroll-creds-row"><span>Parent Email:</span><strong class="mono">${esc(acct.email || (st && st.parentEmail) || "")}</strong></div>
-              <div class="enroll-creds-row"><span>Status:</span><strong>Pending Director Classroom Placement</strong></div>
+              <div class="enroll-creds-row"><span>Status:</span><strong>${st && !isPendingStudent(st) ? 'Enrolled in ' + esc(st.classroomId) : 'Pending Director Classroom Placement'}</strong></div>
             </div>
 
             <div class="enroll-confirm-actions">
@@ -10832,11 +11080,12 @@
     if (ageSel) {
       ageSel.onchange = (e) => {
         state.enrollDraft.ageVal = e.target.value;
-        const rec = recommendedRoomForAge(e.target.value);
-        const recObj = getClassroom(rec);
-        const pill = document.getElementById("enroll-room-rec-pill");
-        if (pill) pill.textContent = "Recommended: " + rec + " · " + (recObj ? recObj.name : rec);
+        if (!state.enrollDraft.classroomManual) state.enrollDraft.classroomId = recommendedRoomForAge(e.target.value);
+        state.enrollDraft.capacityConfirm = null;
+        updateEnrollmentPicker();
       };
+      syncDraftField("enroll-placement-reason", "placementReason");
+      bindEnrollmentPicker();
     }
 
     document.querySelectorAll("[data-pick-avatar]").forEach((b) => {
@@ -10850,50 +11099,110 @@
     if (enrollForm) {
       enrollForm.onsubmit = async (e) => {
         e.preventDefault();
+        const d = state.enrollDraft;
+        if (d.submitting) return;
         const getVal = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+        d.ageVal = getVal("enroll-child-age") || d.ageVal || "3";
+        const choice = enrollmentChoice();
         const payload = {
           parentName: getVal("enroll-parent-name"),
           parentEmail: getVal("enroll-parent-email"),
           phone: getVal("enroll-phone"),
           emergencyContact: getVal("enroll-emergency"),
           childName: getVal("enroll-child-name"),
-          ageVal: getVal("enroll-child-age"),
+          ageVal: d.ageVal,
           allergy: getVal("enroll-allergy"),
-          avatar: state.enrollDraft.avatar
+          avatar: d.avatar,
+          classroomId: choice.chosen,
+          placementReason: choice.override ? getVal("enroll-placement-reason").trim() : ""
         };
+        const accepted = d.capacityAccepted === choice.chosen;
+        d.capacityAccepted = null;
+        const askCapacity = () => {
+          const info = enrollRoomInfo(choice.chosen);
+          if (!info.full || accepted) return false;
+          d.capacityConfirm = choice.chosen;
+          d.roomPickerOpen = false;
+          updateEnrollmentPicker("enroll-capacity-yes");
+          const confirm = document.getElementById("enroll-capacity-confirm");
+          if (confirm) confirm.scrollIntoView({ block: "nearest" });
+          return true;
+        };
+        const director = enrollDirector();
+        const room = enrollRoomInfo(choice.chosen);
         if (state.liveBackend && window.LR_STORE) {
+          const button = document.getElementById("btn-submit-enrollment");
+          d.submitting = true;
+          if (button) { button.disabled = true; button.textContent = "Saving…"; }
+          let liveRes = null;
           try {
-            const ageVal = payload.ageVal || "4";
-            const recRoom = recommendedRoomForAge(ageVal);
-            const liveRes = await window.LR_STORE.submitEnrollment({
+            if (director) {
+              await refreshEnrollmentCapacity();
+              if (!d.liveCapacity) throw new Error("Could not check classroom availability. Please try again.");
+            }
+            if (askCapacity()) return;
+            liveRes = await window.LR_STORE.submitEnrollment({
               parentName: payload.parentName,
               parentEmail: payload.parentEmail,
               parentPhone: payload.phone,
               emergencyContact: payload.emergencyContact,
               childName: payload.childName,
-              ageLabel: ageVal + " yrs",
-              requestedClassroomId: recRoom,
+              ageLabel: payload.ageVal + " yrs",
+              requestedClassroomId: payload.classroomId,
+              notes: payload.placementReason ? "Reason for placement: " + payload.placementReason : "",
               allergies: payload.allergy || "None known",
               photoConsent: "family_only"
             });
+            let message = "Live enrollment submitted for " + liveRes.child.full_name + " · Requested " + choice.chosen + " (Pending Admin Placement)";
+            if (director) {
+              try {
+                await window.LR_STORE.placeEnrollment(liveRes.enrollment.id, choice.chosen);
+                message = liveRes.child.full_name + " enrolled in " + choice.chosen + " · " + room.short;
+                state.adminTab = "enrollments";
+                state.adminRoomView = choice.chosen;
+                state.role = "admin";
+              } catch (placeErr) {
+                message = liveRes.child.full_name + " was saved as pending in " + choice.chosen + ". Please approve the placement: " + (placeErr.message || placeErr);
+              }
+            }
             state.modal = null;
-            toast("Live enrollment submitted for " + liveRes.child.full_name + " (Pending Admin Placement)");
+            toast(message);
             await hydrateFromSupabase();
-            return;
-          } catch (err) {
-            state.enrollDraft.error = (err && err.message) ? err.message : "Live enrollment failed.";
             render();
             return;
+          } catch (err) {
+            if (liveRes) {
+              console.error("Enrollment saved; refresh failed:", err);
+              toast("Enrollment saved. Refresh the portal to see the latest roster.");
+              state.modal = null;
+              render();
+              return;
+            }
+            d.error = (err && err.message) ? err.message : "Live enrollment failed.";
+            render();
+            return;
+          } finally {
+            d.submitting = false;
+            const current = document.getElementById("btn-submit-enrollment");
+            if (current) { current.disabled = false; current.textContent = "Submit Enrollment →"; }
           }
         }
+        if (askCapacity()) return;
         const res = submitEnrollment(payload);
         if (res.error) {
-          state.enrollDraft.error = res.error;
+          d.error = res.error;
           render();
           return;
         }
+        if (director) {
+          approveEnrollment(res.student.id, choice.chosen);
+          if (res.student.placementReason) {
+            res.student.careTimeline[0].note += " Reason for placement: " + res.student.placementReason;
+            saveEnrollmentStore();
+          }
+        }
         state.modal = { type: "enroll-confirm", studentId: res.student.id, account: res.account };
-        toast("Enrollment submitted for " + res.student.name);
+        if (!director) toast("Enrollment submitted for " + res.student.name);
         render();
       };
     }
