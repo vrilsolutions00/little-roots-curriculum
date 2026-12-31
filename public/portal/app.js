@@ -4255,6 +4255,7 @@
       render();
       return;
     }
+    if (state.showDemoTour) closeDemoChooser(false);
     state.liveBackend = false;
     state.signedIn = true;
     state.currentUser = acct;
@@ -5655,74 +5656,6 @@
             <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px">One-click interactive tour across all three live roles—Director, Lead Teacher, and Parent.</p>
           </div>
 
-          ${state.showDemoTour ? `<div class="role-cards-stack" id="signin-demo-roles">
-            <!-- 1. Academy Director -->
-            <button type="button" class="role-card" data-demo-login="director@littleroots.demo">
-              <div class="role-card-top">
-                <div class="role-card-left">
-                  <div class="mini-stack">
-                    ${miniAvatar("./assets/avatars/mini-fox.jpg", "Teri Huff", "sz-44")}
-                    ${miniAvatar("./assets/avatars/mini-bunny.jpg", "Campus", "sz-44")}
-                  </div>
-                  <div style="min-width:0">
-                    <div class="role-card-kicker">1 · Academy Director</div>
-                    <div class="role-card-title">Teri Huff</div>
-                    <div class="role-card-sub">All 5 Classrooms · Live TN DHS Ratios · School KPIs</div>
-                  </div>
-                </div>
-                <span class="badge badge-aurora">DIRECTOR →</span>
-              </div>
-              <div class="role-card-meta">
-                <span>Command Center · 9AM Print Engine · Zero-PII Outcomes</span>
-              </div>
-            </button>
-
-            <!-- 2. Lead Teacher (Highlighted!) -->
-            <button type="button" class="role-card role-teacher" data-demo-login="ms.claire@littleroots.demo">
-              <div class="role-card-top">
-                <div class="role-card-left">
-                  <div class="mini-stack">
-                    ${miniAvatar("./assets/avatars/mini-sprout.jpg", "Ms. Claire Vance", "sz-44")}
-                    ${miniAvatar("./assets/avatars/mini-raincoat.jpg", "Classroom 4", "sz-44")}
-                  </div>
-                  <div style="min-width:0">
-                    <div class="role-card-kicker">2 · Lead Teacher Cockpit</div>
-                    <div class="role-card-title">Ms. Claire Vance</div>
-                    <div class="role-card-sub">C4 Pre-K Cockpit · ${liveTotal} Differentiated Worksheets</div>
-                  </div>
-                </div>
-                <span class="badge badge-ok">TEACHER →</span>
-              </div>
-              <div class="role-card-meta">
-                <span>Live C1→C5 Curriculum Hub · 2:30 PM QR Batch Scan · Floater Mode</span>
-              </div>
-            </button>
-
-            <!-- 3. Parent Family View -->
-            <div class="role-card" style="cursor:default;gap:9px">
-              <button type="button" data-demo-login="sarah.chen@family.demo" style="background:none;border:none;padding:0;text-align:left;cursor:pointer;width:100%;color:inherit">
-                <div class="role-card-top">
-                  <div class="role-card-left">
-                    <div class="mini-stack">
-                      ${miniAvatar("./assets/avatars/mini-fox.jpg", "Maya Chen", "sz-44")}
-                      ${miniAvatar("./assets/avatars/mini-bear.jpg", "Noah Chen", "sz-44")}
-                    </div>
-                    <div style="min-width:0">
-                      <div class="role-card-kicker">3 · Parent Family View</div>
-                      <div class="role-card-title">Sarah Chen</div>
-                      <div class="role-card-sub">Maya (Age 4, C4) &amp; Noah (Age 2, C1) · Sibling Switcher</div>
-                    </div>
-                  </div>
-                  <span class="badge badge-info">PARENT →</span>
-                </div>
-              </button>
-              <div class="role-card-meta">
-                <span>5-Axis Growth Radar · Completed Keepsakes · 2-Min Home Ritual</span>
-                <button type="button" class="btn btn-ghost btn-xs" data-demo-login="david.brooks@family.demo" style="padding:3px 8px;height:auto">Or David Brooks (Leo · C3) →</button>
-              </div>
-            </div>
-          </div>` : ""}
-
           ${state.showBrandEditor ? `
             <div class="panel" style="padding:12px 14px">
               <div style="font-size:11px;font-weight:700;color:var(--accent-text);margin-bottom:8px">LIVE WHITE-LABEL PREVIEW</div>
@@ -5773,13 +5706,13 @@
             </div>
             ${state.loginError ? '<div style="font-size:12px;color:var(--danger);font-weight:600" role="alert">' + esc(state.loginError) + '</div>' : ''}
             <button type="submit" id="btn-signin-submit" class="btn btn-primary" style="width:100%;min-height:44px" ${state.loginBusy ? 'disabled' : ''}>${state.loginBusy ? 'Signing In...' : 'Sign In to Portal'}</button>
-            <button type="button" id="btn-toggle-demo-tour" class="btn signin-demo-btn" aria-expanded="${state.showDemoTour ? 'true' : 'false'}" ${state.showDemoTour ? 'aria-controls="signin-demo-roles"' : ''}>
+            <button type="button" id="btn-toggle-demo-tour" class="btn signin-demo-btn" aria-haspopup="dialog" aria-expanded="${state.showDemoTour ? 'true' : 'false'}" ${state.showDemoTour ? 'aria-controls="signin-demo-roles"' : ''}>
               <span class="signin-demo-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12C12 7 8.5 4 4 4c0 5 3 8 8 8Z"/><path d="M12 14c0-4.5 3.5-7.5 8-7.5 0 4.5-3 7.5-8 7.5Z"/></svg></span>
               <span class="signin-demo-copy">
-                <span class="signin-demo-title">${state.showDemoTour ? 'Hide Interactive Demo' : 'Try the Interactive Demo'}</span>
-                <span class="signin-demo-sub">${state.showDemoTour ? 'Choose Director, Teacher or Parent above to begin' : 'No login needed — explore as Director, Teacher or Parent'}</span>
+                <span class="signin-demo-title">Try the Interactive Demo</span>
+                <span class="signin-demo-sub">No login needed — explore as Director, Teacher or Parent</span>
               </span>
-              <span class="signin-demo-arrow" aria-hidden="true">${state.showDemoTour ? '↑' : '→'}</span>
+              <span class="signin-demo-arrow" aria-hidden="true">→</span>
             </button>
             <div class="signin-privacy">
               <a href="./privacy.html" style="font-size:12px;color:var(--text-muted);text-decoration:underline;font-weight:500">Family Privacy Policy (Draft)</a>
@@ -9884,7 +9817,129 @@
     }
   });
 
+  // frost18 — demo chooser opens above the unchanged sign-in screen
+  let demoChooserCleanup = null;
+
+  function closeDemoChooser(restoreFocus) {
+    state.showDemoTour = false;
+    if (demoChooserCleanup) {
+      const cleanup = demoChooserCleanup;
+      demoChooserCleanup = null;
+      cleanup();
+    }
+    const trigger = document.getElementById("btn-toggle-demo-tour");
+    if (trigger) {
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.removeAttribute("aria-controls");
+      if (restoreFocus) trigger.focus({ preventScroll: true });
+    }
+  }
+
+  function openDemoChooser() {
+    if (state.signedIn || document.getElementById("demo-chooser-overlay")) return;
+    const emailEl = document.getElementById("login-email");
+    const passEl = document.getElementById("login-pass");
+    if (emailEl) state.loginEmail = emailEl.value;
+    if (passEl) state.loginPass = passEl.value;
+    state.showDemoTour = true;
+
+    const choices = [
+      { key: "director", title: "Director", name: "Teri Huff", desc: "See all classrooms and manage your school.", img: "mini-fox.jpg", email: "director@littleroots.demo" },
+      { key: "teacher", title: "Teacher", name: "Ms. Claire Vance", desc: "Open Pre-K worksheets and scan student work.", img: "mini-sprout.jpg", email: "ms.claire@littleroots.demo" },
+      { key: "parent", title: "Parent", name: "Sarah Chen", desc: "Follow Maya and Noah's days and keepsakes.", img: "mini-bear.jpg", email: "sarah.chen@family.demo" }
+    ];
+    const overlay = document.createElement("div");
+    overlay.id = "demo-chooser-overlay";
+    overlay.className = "demo-chooser-overlay";
+    overlay.innerHTML = '<div class="demo-chooser" id="signin-demo-roles" role="dialog" aria-modal="true" aria-labelledby="demo-chooser-title" aria-describedby="demo-chooser-desc">' +
+      '<div class="demo-chooser-head">' +
+        '<span class="demo-chooser-kicker"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 7 8.5 4 4 4c0 5 3 8 8 8Z"/><path d="M14 15c0-4.5 3.5-7.5 8-7.5 0 4.5-3 7.5-8 7.5Z"/></svg>Interactive demo</span>' +
+        '<h2 id="demo-chooser-title">Who would you like to be today?</h2>' +
+        '<p id="demo-chooser-desc">Pick a view and step right in. No login needed.</p>' +
+      '</div><div class="demo-chooser-options">' +
+      choices.map((c) => '<button type="button" class="demo-choice demo-choice-' + c.key + '" data-demo-choice="' + c.email + '">' +
+        '<span class="demo-choice-avatar"><img src="./assets/avatars/' + c.img + '" alt=""></span>' +
+        '<span class="demo-choice-copy">' +
+          '<span class="demo-choice-title">' + c.title + '</span>' +
+          '<span class="demo-choice-name">' + c.name + '</span>' +
+          '<span class="demo-choice-desc">' + c.desc + '</span>' +
+        '</span>' +
+        '<span class="demo-choice-foot" aria-hidden="true"><span class="demo-choice-action">Explore as ' + c.title + '</span><span class="demo-choice-arrow"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span>' +
+      '</button>').join("") +
+      '</div><div class="demo-chooser-footer">' +
+        '<button type="button" class="demo-chooser-back" id="btn-demo-back"><span aria-hidden="true">←</span> Back to sign in</button>' +
+        '<button type="button" class="demo-chooser-alt" data-demo-choice="david.brooks@family.demo">Another parent: David Brooks (Leo · C3)</button>' +
+      '</div></div>';
+    document.body.appendChild(overlay);
+
+    const background = ["app", "drawer-root", "modal-root", "tour-root"]
+      .map((id) => document.getElementById(id)).filter(Boolean)
+      .map((el) => ({ el, inert: el.inert }));
+    background.forEach(({ el }) => { el.inert = true; });
+
+    const dialog = overlay.querySelector(".demo-chooser");
+    const trigger = document.getElementById("btn-toggle-demo-tour");
+    if (trigger) {
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.setAttribute("aria-controls", "signin-demo-roles");
+    }
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay || e.target.closest("#btn-demo-back")) {
+        closeDemoChooser(true);
+        return;
+      }
+      const choice = e.target.closest("[data-demo-choice]");
+      if (choice) {
+        const email = choice.getAttribute("data-demo-choice");
+        closeDemoChooser(false);
+        signInAs(email);
+        if (!state.signedIn) {
+          const back = document.getElementById("btn-toggle-demo-tour");
+          if (back) back.focus({ preventScroll: true });
+        }
+      }
+    });
+
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeDemoChooser(true);
+      } else if (e.key === "Tab") {
+        const items = Array.from(dialog.querySelectorAll("button:not([disabled])"));
+        const first = items[0], last = items[items.length - 1];
+        if (!dialog.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus({ preventScroll: true });
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      }
+    };
+    const blockScroll = (e) => {
+      if (dialog.scrollHeight <= dialog.clientHeight + 1 || !dialog.contains(e.target)) {
+        if (e.cancelable) e.preventDefault();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    overlay.addEventListener("wheel", blockScroll, { passive: false });
+    overlay.addEventListener("touchmove", blockScroll, { passive: false });
+    demoChooserCleanup = () => {
+      document.removeEventListener("keydown", onKey, true);
+      background.forEach(({ el, inert }) => { el.inert = inert; });
+      overlay.remove();
+    };
+    const first = dialog.querySelector(".demo-choice");
+    if (first) first.focus({ preventScroll: true });
+  }
+
   function render() {
+    if (state.signedIn && state.showDemoTour) closeDemoChooser(false);
     applyThemeAndBrand();
     const app = document.getElementById("app");
     const scanFocus = document.activeElement && ["cubby-qr-input", "master-qr-input"].includes(document.activeElement.id)
@@ -9923,6 +9978,13 @@
     bindCareLogEvents();
     hydrateWorksheetImages();
     cpAfterRender();
+    if (state.showDemoTour && !state.signedIn) {
+      const demoDialog = document.getElementById("signin-demo-roles");
+      if (demoDialog && !demoDialog.contains(document.activeElement)) {
+        const firstDemoChoice = demoDialog.querySelector(".demo-choice");
+        if (firstDemoChoice) firstDemoChoice.focus({ preventScroll: true });
+      }
+    }
   }
 
   function bindChartTooltips() {
@@ -10015,26 +10077,7 @@
     });
     const toggleDemoBtn = document.getElementById("btn-toggle-demo-tour");
     if (toggleDemoBtn) {
-      toggleDemoBtn.onclick = () => {
-        const emailEl = document.getElementById("login-email");
-        const passEl = document.getElementById("login-pass");
-        if (emailEl) state.loginEmail = emailEl.value;
-        if (passEl) state.loginPass = passEl.value;
-        state.showDemoTour = !state.showDemoTour;
-        render();
-        if (state.showDemoTour) {
-          const roles = document.getElementById("signin-demo-roles");
-          if (roles) {
-            const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            roles.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-            const first = roles.querySelector("[data-demo-login]");
-            if (first) first.focus({ preventScroll: true });
-          }
-        } else {
-          const btn = document.getElementById("btn-toggle-demo-tour");
-          if (btn) btn.focus({ preventScroll: true });
-        }
-      };
+      toggleDemoBtn.onclick = () => openDemoChooser();
     }
     const form = document.getElementById("signin-form");
     if (form) {
