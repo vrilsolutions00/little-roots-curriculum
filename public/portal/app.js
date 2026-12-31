@@ -3642,6 +3642,189 @@
     render();
   }
 
+
+  // ===== frost19: calm teacher roster helpers =====
+  function rosterHasAlert(s) {
+    const a = String(s.allergy || "").trim();
+    if (!a) return false;
+    return !/^(none|none known|no known allergies|n\/a|none reported|—|-)$/i.test(a);
+  }
+  function rosterCustody(s) {
+    try { const c = ensureChildCompliance(s); return c && c.custodyAlert && c.custodyAlert.active ? (c.custodyAlert.note || "Custody alert active") : ""; } catch (_) { return ""; }
+  }
+  function rosterPickupPerson(s) {
+    const logs = state.releaseLogs || [];
+    const hit = logs.find((r) => r.childId === s.id || r.childName === s.name || (r.child && String(r.child).indexOf(s.name) === 0));
+    if (!hit || !hit.pickedUpBy) return "";
+    return String(hit.pickedUpBy).replace(/\s*·\s*PIN.*$/i, "").trim();
+  }
+  function rosterStatusLine(s) {
+    const isIn = !!(s.checkedIn && !s.checkedOut);
+    if (isIn) {
+      const t = s.checkInTime && s.checkInTime !== "—" ? s.checkInTime : "";
+      return "In since " + (t || "today");
+    }
+    if (s.checkedOut) {
+      const t = s.checkOutTime && s.checkOutTime !== "—" ? s.checkOutTime : "";
+      const who = rosterPickupPerson(s);
+      return "Picked up" + (t ? " " + t : "") + (who ? " by " + who : "");
+    }
+    return "Not here yet";
+  }
+  function rosterClockMinutes(hhmm, fallbackAp) {
+    const m = String(hhmm || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (!m) return null;
+    let h = Number(m[1]);
+    const ap = (m[3] || fallbackAp || "").toUpperCase();
+    if (ap === "PM" && h < 12) h += 12;
+    if (ap === "AM" && h === 12) h = 0;
+    return h * 60 + Number(m[2]);
+  }
+  function rosterDurationLabel(mins) {
+    if (mins < 60) return mins + " min";
+    const h = Math.floor(mins / 60), m = mins % 60;
+    return h + " hr" + (m ? " " + m + " min" : "");
+  }
+  // Rewrites "Napped 7:20–7:20 PM · Slept well" into a duration; drops naps with no real length.
+  function rosterPrettyNote(text, details) {
+    const raw = String(text || "");
+    let startStr = null, endStr = null, rest = "";
+    if (details && details.kind === "Nap") {
+      startStr = details.start ? clockLabel(details.start) : null;
+      endStr = details.end ? clockLabel(details.end) : null;
+      rest = (details.quality ? " · " + details.quality : "") + (details.note ? " · " + details.note : "");
+    } else {
+      const m = raw.match(/^Napped\s+(\d{1,2}:\d{2}(?:\s*[AP]M)?)\s*[–-]\s*(\d{1,2}:\d{2}\s*(?:[AP]M)?)(.*)$/i);
+      if (m) { startStr = m[1]; endStr = m[2]; rest = m[3] || ""; }
+      else if (/^Napped\s+from\s+/i.test(raw)) return raw.replace(/^Napped\s+from\s+/i, "Napping since ");
+      else return raw;
+    }
+    if (!startStr) return raw;
+    if (!endStr) return "Napping since " + startStr;
+    const endAp = (endStr.match(/[AP]M/i) || [""])[0];
+    const a = rosterClockMinutes(startStr, /[AP]M/i.test(startStr) ? "" : endAp);
+    const b = rosterClockMinutes(endStr);
+    if (a == null || b == null) return raw;
+    let mins = b - a;
+    if (mins < 0) mins += 24 * 60;
+    if (mins <= 0 || mins > 4 * 60) {
+      const q = rest.replace(/^\s*·\s*/, "").trim();
+      return q ? "Rest time · " + q : "Rest time logged";
+    }
+    return "Napped " + rosterDurationLabel(mins) + rest;
+  }
+  function rosterLatestNote(s) {
+    const all = commentsFor(s, "staff");
+    const lw = all.find((c) => c.category === "Win / Joy") || all[0];
+    return { all, lw };
+  }
+  const ROSTER_ALERT_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3.2 22 20.2H2L12 3.2Z" fill="#D93A2B"/><path d="M12 9v5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.25" fill="#fff"/></svg>';
+
+  function renderRosterRow(s) {
+    const isIn = !!(s.checkedIn && !s.checkedOut);
+    const selected = (state.careSelectedIds || []).includes(s.id);
+    const alert = rosterHasAlert(s) ? String(s.allergy) : "";
+    const custody = rosterCustody(s);
+    const alertText = [alert ? "Allergy / medical: " + alert : "", custody ? "Custody alert: " + custody : ""].filter(Boolean).join(" · ");
+    const popOpen = state.rosterAlertPopId === s.id;
+    const pct = s.kpi && typeof s.kpi.masteryIndex === "number" ? s.kpi.masteryIndex : 0;
+    return `
+      <div class="lr-row ${selected ? "is-selected" : ""} ${isIn ? "is-in" : s.checkedOut ? "is-out" : "is-away"}" data-roster-row="${s.id}">
+        <label class="lr-check" title="Select ${esc(s.name)}">
+          <input type="checkbox" data-care-select="${s.id}" ${selected ? "checked" : ""} aria-label="Select ${esc(s.name)}" />
+          <span class="lr-check-box" aria-hidden="true"></span>
+        </label>
+        <button type="button" class="lr-row-main" data-roster-open="${s.id}" aria-label="Open ${esc(s.name)} details">
+          ${miniAvatar(s.avatar, s.name, "sz-44")}
+          <span class="lr-row-id">
+            <span class="lr-row-name"><span class="lr-row-name-text">${esc(s.name)}</span>${alertText ? `<span class="lr-alert" role="button" tabindex="0" data-roster-alert="${s.id}" title="${esc(alertText)}" aria-label="${esc(alertText)}">${ROSTER_ALERT_SVG}</span>` : ""}</span>
+            <span class="lr-row-meta"><span class="lr-row-age">${esc(s.age)}</span><span class="lr-sep" aria-hidden="true">·</span><span class="lr-status"><span class="lr-status-dot" aria-hidden="true"></span>${esc(rosterStatusLine(s))}</span></span>
+            ${popOpen && alertText ? `<span class="lr-alert-pop" role="status">${esc(alertText)}</span>` : ""}
+          </span>
+        </button>
+        <button type="button" class="lr-ring" data-open-spotlight="${s.id}" title="Mastery ${pct}% · open KPI spotlight" aria-label="Mastery ${pct} percent, open ${esc(s.name)} KPI spotlight">
+          ${renderKpiRing(pct, 42, "#79BC3A")}
+        </button>
+        ${isIn
+          ? `<button type="button" class="lr-act lr-act-out" data-check-out="${s.id}">Check Out</button>`
+          : `<button type="button" class="lr-act lr-act-in" data-check-in="${s.id}">Check In</button>`}
+        <button type="button" class="lr-chev" data-roster-open="${s.id}" aria-label="More for ${esc(s.name)}" tabindex="-1">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>`;
+  }
+
+  function renderRosterDrawer() {
+    const root = document.getElementById("drawer-root");
+    if (!root || state.spotlightChildId) return;
+    if (!state.rosterDrawerId || state.role === "parent") { if (root.querySelector(".lr-drawer")) root.innerHTML = ""; return; }
+    const s = getStudent(state.rosterDrawerId);
+    if (!s) { root.innerHTML = ""; return; }
+    const isIn = !!(s.checkedIn && !s.checkedOut);
+    const alert = rosterHasAlert(s) ? String(s.allergy) : "";
+    const custody = rosterCustody(s);
+    const { all, lw } = rosterLatestNote(s);
+    const k = s.kpi || {};
+    const careToday = all.filter((c) => c.careKind || (c.category === "Care" && /^(Napp|Nap|Rest time|Breakfast|AM snack|Lunch|PM snack|Meal|Potty)/.test(String(c.text || "")))).slice(0, 3);
+    root.innerHTML = `
+      <div class="lr-drawer-backdrop" data-roster-close>
+        <aside class="lr-drawer" role="dialog" aria-modal="true" aria-label="${esc(s.name)} details" onclick="event.stopPropagation()">
+          <div class="lr-drawer-grip" aria-hidden="true"></div>
+          <header class="lr-drawer-head">
+            ${miniAvatar(s.avatar, s.name, "sz-64")}
+            <div class="lr-drawer-title">
+              <h2>${esc(s.name)}</h2>
+              <div class="lr-drawer-sub">${esc(s.age)} · ${esc(s.classroomId || "")}</div>
+              <div class="lr-drawer-status ${isIn ? "is-in" : ""}"><span class="lr-status-dot" aria-hidden="true"></span>${esc(rosterStatusLine(s))}</div>
+            </div>
+            <div class="lr-drawer-ring">${renderKpiRing(k.masteryIndex || 0, 52, "#79BC3A")}</div>
+            <button type="button" class="lr-drawer-x" data-roster-close aria-label="Close">✕</button>
+          </header>
+
+          ${alert || custody ? `<div class="lr-drawer-alert">${ROSTER_ALERT_SVG}<div>${alert ? `<strong>Allergy / medical:</strong> ${esc(alert)}` : ""}${alert && custody ? "<br>" : ""}${custody ? `<strong>Custody alert:</strong> ${esc(custody)}` : ""}</div></div>` : ""}
+
+          <section class="lr-drawer-sec">
+            <div class="lr-drawer-kicker">Quick log</div>
+            <div class="lr-quick">
+              <button type="button" data-care="${s.id}|Meal"><span aria-hidden="true">🥣</span>Meal</button>
+              <button type="button" data-care="${s.id}|Nap"><span aria-hidden="true">🌙</span>Nap</button>
+              <button type="button" data-care="${s.id}|Potty"><span aria-hidden="true">🚽</span>Potty</button>
+              <button type="button" data-care="${s.id}|Joy"><span aria-hidden="true">★</span>Joy</button>
+            </div>
+            ${careToday.length ? `<ul class="lr-care-today">${careToday.map((c) => `<li><span>${esc(rosterPrettyNote(c.text, c.details))}</span><span class="lr-care-time">${esc(((c.timestamp || "").split(" · ")[1]) || "")}</span></li>`).join("")}</ul>` : ""}
+          </section>
+
+          <section class="lr-drawer-sec">
+            <div class="lr-drawer-kicker">Attendance</div>
+            <div class="lr-att-actions">
+              ${isIn
+                ? `<button type="button" class="lr-act lr-act-out" data-check-out="${s.id}">Check Out</button>`
+                : `<button type="button" class="lr-act lr-act-in" data-check-in="${s.id}">Check In</button>`}
+              ${(s.checkedIn || s.checkedOut) ? `<button type="button" class="lr-quiet-btn" data-undo-checkin="${s.id}">Undo</button>` : ""}
+              <button type="button" class="lr-quiet-btn" data-open-release="${s.id}">Release</button>
+            </div>
+          </section>
+
+          <section class="lr-drawer-sec">
+            <div class="lr-drawer-kicker">Progress</div>
+            <div class="lr-tags">
+              ${k.readiness ? readinessBadge(k.readiness) : ""}
+              ${k.qrStreak != null ? `<span class="badge badge-neutral">Streak ${k.qrStreak}d</span>` : ""}
+              ${k.domainBalance != null ? `<span class="badge badge-neutral">Balance ${k.domainBalance}</span>` : ""}
+            </div>
+          </section>
+
+          <section class="lr-drawer-sec">
+            <div class="lr-drawer-kicker">Latest note</div>
+            ${lw ? `<div class="lr-note"><div class="lr-note-meta"><span class="badge ${catBadgeClass(lw.category)}">${esc(catLabel(lw.category))}</span><span class="lr-care-time">${esc(lw.timestamp || "")}</span></div><p>${esc(rosterPrettyNote(lw.text, lw.details))}</p></div>` : '<p class="lr-note-empty">No notes yet.</p>'}
+            <button type="button" class="lr-link" data-open-history="${s.id}">View ${all.length} past note${all.length === 1 ? "" : "s"} →</button>
+          </section>
+
+          <button type="button" class="lr-link lr-spotlight-link" data-open-spotlight="${s.id}">Open full KPI spotlight →</button>
+        </aside>
+      </div>`;
+  }
+
   function renderAttendanceBar(s) {
     const isIn = !!(s.checkedIn && !s.checkedOut);
     const isOut = !!s.checkedOut;
@@ -7466,85 +7649,50 @@
     }
 
     // Default Teacher Classroom Cockpit
+    const rosterHere = roomStudents.filter((s) => s.checkedIn && !s.checkedOut).length;
+    const rosterSelCount = (state.careSelectedIds || []).length;
     const roomSwitcherBar = `
-      <section class="teacher-room-switcher" aria-label="Classroom Switcher">
-        <div>
-          <div class="kicker" style="margin-bottom:2px">Live Attendance &amp; Homeroom Cockpit</div>
-          <div style="font-size:13px;font-weight:700;color:var(--text)">Switch Classroom (C1–C5) · <span style="color:var(--text-muted);font-weight:500">${esc(room.name)} · ${room.presentCount}/${(room.tnRatioMax || 10) * room.staffCount} present</span></div>
-        </div>
-        <div class="room-switch-pills" role="group" aria-label="Select classroom">
+      <nav class="lr-rooms" aria-label="Classroom Switcher">
+        <span class="lr-rooms-label">Classroom</span>
+        <div class="lr-rooms-seg" role="group" aria-label="Select classroom">
           ${state.classrooms.map((c) => {
-            const cap = (c.tnRatioMax || 10) * c.staffCount;
-            return `<button type="button" class="room-pill-btn ${c.id === room.id ? 'active' : ''}" data-quick-room="${c.id}"><span>${c.id}</span><span class="room-pill-count">${c.presentCount}/${cap}</span></button>`;
+            const here = enrolledStudents().filter((s) => s.classroomId === c.id && s.checkedIn && !s.checkedOut).length;
+            const total = enrolledStudents().filter((s) => s.classroomId === c.id).length;
+            return `<button type="button" class="lr-room ${c.id === room.id ? "active" : ""}" data-quick-room="${c.id}" aria-pressed="${c.id === room.id}" title="${esc(c.name)} · ${here} of ${total} here"><span class="lr-room-id">${c.id}</span><span class="lr-room-count">${here}/${total}</span></button>`;
           }).join("")}
         </div>
-      </section>
+        <span class="lr-rooms-current">${esc(room.name)}</span>
+      </nav>
     `;
 
     return cockpitStrip + roomSwitcherBar + `
       <div class="grid-12">
-        <div class="panel span-8">
-          <div class="panel-head">
-            <div>
-              <div class="kicker">${room.id} · ${esc(room.name)} (${esc((room.ageLabel || room.ageBand || ''))})</div>
-              <div class="panel-title">Today's Attendance &amp; Classroom Roster (${roomStudents.length})</div>
-              <div class="panel-sub">Tap Check In as children arrive — updates ratios &amp; Parent Portal immediately</div>
+        <div class="span-8 lr-roster-panel ${state.rosterSelectMode || rosterSelCount ? "is-selecting" : ""}">
+          <header class="lr-roster-head">
+            <div class="lr-roster-heading">
+              <div class="lr-roster-kicker">${esc(room.name)}</div>
+              <h2 class="lr-roster-title">Today's Attendance <span class="lr-roster-count">${rosterHere} of ${roomStudents.length} here</span></h2>
             </div>
-            <div class="care-batch-bar">
-              <span>${(state.careSelectedIds || []).length} selected</span>
-              <button type="button" class="btn btn-secondary btn-sm" data-care-batch="Nap" ${(state.careSelectedIds || []).length ? "" : "disabled"}>Batch Nap</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-care-batch="Meal" ${(state.careSelectedIds || []).length ? "" : "disabled"}>Batch Meal</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-care-batch="Potty" ${(state.careSelectedIds || []).length ? "" : "disabled"}>Batch Potty</button>
+            <div class="lr-roster-tools">
+              <button type="button" class="lr-tool ${state.rosterSelectMode ? "is-on" : ""}" data-roster-select-mode aria-pressed="${!!state.rosterSelectMode}">${state.rosterSelectMode ? "Done" : "Select"}</button>
+              <button type="button" class="lr-tool lr-tool-alert" data-open-rn-modal="${room.id}">Log Incident</button>
+              <button type="button" class="lr-tool" data-nav-tab="scan">Batch Scan <span aria-hidden="true">→</span></button>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn-rn-quick" data-open-rn-modal="${room.id}">+ Log Incident / Med</button>
-              <button type="button" class="btn btn-primary btn-sm" data-nav-tab="scan" style="min-height:44px">2:30 PM Batch Scan →</button>
-            </div>
-          </div>
+          </header>
 
-          <div class="grid-2">
-            ${roomStudents.map((s) => `
-              <div class="roster-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                  <button type="button" data-open-spotlight="${s.id}" style="display:flex;align-items:center;gap:11px;background:none;border:none;padding:0;color:inherit;cursor:pointer;text-align:left;min-width:0">
-                    ${miniAvatar(s.avatar, s.name, "sz-52")}
-                    <div style="min-width:0">
-                      <div style="font-weight:700;font-size:14px;color:var(--text)">${esc(s.name)}</div>
-                      <div style="font-size:11px;color:var(--text-muted)">${esc(s.age)} · ${esc(s.lastCare)}</div>
-                    </div>
-                  </button>
-                  <button type="button" data-open-spotlight="${s.id}" style="background:none;border:none;padding:0;cursor:pointer" title="Open Individual KPI Spotlight">
-                    ${renderKpiRing(s.kpi.masteryIndex, 48)}
-                  </button>
-                </div>
-
-                ${renderAttendanceBar(s)}
-
-                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                  ${readinessBadge(s.kpi.readiness)}
-                  <span class="badge badge-neutral">Streak ${s.kpi.qrStreak}d</span>
-                  <span class="badge badge-neutral">Balance ${s.kpi.domainBalance}</span>
-                  ${s.allergy !== "None" ? '<span class="badge badge-danger">⚠ ' + esc(s.allergy) + '</span>' : ''}
-                </div>
-
-                ${(() => { const all = commentsFor(s, "staff"); const lw = all.find((c) => c.category === "Win / Joy") || all[0]; return `
-                <div class="card-win-row">
-                  ${lw ? `<div class="card-latest-win"><span class="badge ${catBadgeClass(lw.category)}" style="margin-right:4px">${esc(catLabel(lw.category))}</span><span class="mono hist-stamp">${esc(lw.timestamp)}</span><div class="card-latest-text">${esc(lw.text)}</div></div>` : ''}
-                  <button type="button" class="hist-pill" data-open-history="${s.id}">View ${all.length} past note${all.length === 1 ? '' : 's'} →</button>
-                </div>`; })()}
-
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
-                  <button type="button" class="btn btn-secondary btn-xs ${(state.careSelectedIds || []).includes(s.id) ? "btn-primary" : ""}" data-care-select="${s.id}">${(state.careSelectedIds || []).includes(s.id) ? "Selected" : "Select"}</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Meal">Meal</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Nap">Nap</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Potty">Potty</button>
-                  <button type="button" class="btn btn-secondary btn-xs" data-care="${s.id}|Joy">Joy ★</button>
-                  <button type="button" class="btn btn-ghost btn-xs" data-open-release="${s.id}">Release</button>
-                </div>
-              </div>
-            `).join("")}
+          <div class="lr-roster-list" id="lr-roster-list">
+            ${roomStudents.length ? roomStudents.map((s) => renderRosterRow(s)).join("") : '<div class="lr-roster-empty">No children enrolled in this classroom yet.</div>'}
           </div>
         </div>
+
+        ${rosterSelCount ? `
+        <div class="lr-batch-float" role="toolbar" aria-label="Batch care actions">
+          <span class="lr-batch-count">${rosterSelCount} selected</span>
+          <button type="button" data-care-batch="Nap">Batch Nap</button>
+          <button type="button" data-care-batch="Meal">Batch Meal</button>
+          <button type="button" data-care-batch="Potty">Batch Potty</button>
+          <button type="button" class="lr-batch-clear" data-roster-clear aria-label="Clear selection">✕</button>
+        </div>` : ""}
 
         <div class="span-4" style="display:flex;flex-direction:column;gap:14px">
           <div class="panel panel-glow">
@@ -9959,6 +10107,7 @@
       `;
     }
     renderSpotlightDrawer();
+    renderRosterDrawer();
     renderModal();
     scrubStaffPinDom();
     if (scanFocus) {
@@ -10177,6 +10326,66 @@
       };
     }
 
+    // frost19 roster redesign bindings
+    document.querySelectorAll("[data-roster-open]").forEach((b) => {
+      b.onclick = (e) => {
+        if (b.__lrLongPressed) { b.__lrLongPressed = false; return; }
+        const alertEl = e.target.closest && e.target.closest("[data-roster-alert]");
+        if (alertEl) {
+          const aid = alertEl.getAttribute("data-roster-alert");
+          state.rosterAlertPopId = state.rosterAlertPopId === aid ? null : aid;
+          render();
+          return;
+        }
+        state.rosterDrawerId = b.getAttribute("data-roster-open");
+        state.rosterAlertPopId = null;
+        render();
+      };
+      let timer = null;
+      const start = () => {
+        timer = setTimeout(() => {
+          timer = null;
+          b.__lrLongPressed = true;
+          const row = b.closest("[data-roster-row]");
+          const id = row && row.getAttribute("data-roster-row");
+          if (!id) return;
+          state.rosterSelectMode = true;
+          const cur = state.careSelectedIds || [];
+          if (!cur.includes(id)) state.careSelectedIds = cur.concat([id]);
+          render();
+        }, 550);
+      };
+      const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      b.addEventListener("touchstart", start, { passive: true });
+      b.addEventListener("touchend", cancel);
+      b.addEventListener("touchmove", cancel);
+      b.addEventListener("mousedown", start);
+      b.addEventListener("mouseup", cancel);
+      b.addEventListener("mouseleave", cancel);
+    });
+    document.querySelectorAll("[data-roster-alert]").forEach((el) => {
+      el.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          const aid = el.getAttribute("data-roster-alert");
+          state.rosterAlertPopId = state.rosterAlertPopId === aid ? null : aid;
+          render();
+        }
+      };
+    });
+    document.querySelectorAll("[data-roster-close]").forEach((el) => {
+      el.onclick = () => { state.rosterDrawerId = null; render(); };
+    });
+    document.querySelectorAll("[data-roster-select-mode]").forEach((b) => {
+      b.onclick = () => {
+        state.rosterSelectMode = !state.rosterSelectMode;
+        if (!state.rosterSelectMode) state.careSelectedIds = [];
+        render();
+      };
+    });
+    document.querySelectorAll("[data-roster-clear]").forEach((b) => {
+      b.onclick = () => { state.careSelectedIds = []; render(); };
+    });
     // Spotlight Drawer
     document.querySelectorAll("[data-open-spotlight]").forEach((el) => {
       el.onclick = () => { state.spotlightChildId = el.getAttribute("data-open-spotlight"); state.globalSearch = ""; state.historyFilter = "ALL"; state.historyShowAll = false; state.drawerNoteDraft = ""; render(); };
@@ -11330,6 +11539,17 @@
       };
     });
 
+    // close roster drawer when a modal action is launched from inside it
+    if (state.rosterDrawerId) {
+      document.querySelectorAll(".lr-drawer [data-check-out], .lr-drawer [data-open-release], .lr-drawer [data-open-history], .lr-drawer [data-open-spotlight], .lr-drawer [data-care]").forEach((b) => {
+        const prev = b.onclick;
+        b.onclick = (e) => { state.rosterDrawerId = null; if (prev) prev.call(b, e); };
+      });
+      document.querySelectorAll(".lr-drawer [data-undo-checkin], .lr-drawer [data-check-in]").forEach((b) => {
+        const prev = b.onclick;
+        b.onclick = async (e) => { if (prev) await prev.call(b, e); };
+      });
+    }
   }
 
   // Close drawer/modal on Escape
@@ -11337,6 +11557,7 @@
     if (e.key === "Escape") {
       if (state.modal) { state.modal = null; render(); }
       else if (state.spotlightChildId) { state.spotlightChildId = null; render(); }
+      else if (state.rosterDrawerId) { state.rosterDrawerId = null; render(); }
     }
   });
 
